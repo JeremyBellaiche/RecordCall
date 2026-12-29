@@ -112,6 +112,16 @@ private struct Sandbox {
     #expect(pending == [recording.lastPathComponent, recordedFolder.lastPathComponent])
 }
 
+@Test func allMeetingsIncludesFailedOnes() throws {
+    let box = Sandbox()
+    var (failed, folder) = try box.store.create(app: teams, at: meetingDate(minute: 10))
+    failed.status = .failed
+    try box.store.save(failed, in: folder)
+    _ = try box.store.create(app: teams, at: meetingDate(minute: 20))
+    #expect(box.store.allMeetings().count == 2)
+    #expect(box.store.pending().count == 1)
+}
+
 @Test func unusableMeetingsFolderFallsBack() throws {
     let box = Sandbox(meetingsFolder: URL(fileURLWithPath: "/dev/null/x"))
     #expect(box.store.usedFallbackFolder)

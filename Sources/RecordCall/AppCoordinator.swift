@@ -17,13 +17,16 @@ final class AppCoordinator {
         var meeting: Meeting
         let folder: URL
         let recorder: Recorder
+        /// Déjà signalé au démarrage : inutile de le redire à la fin.
+        var warnedMic = false
+        var warnedSystem = false
     }
 
     private var session: Session?
     private let engine = WhisperEngine()
     private var transcriptions: TranscriptionQueue!
     /// Réunions en attente ou en cours de transcription.
-    private var transcribingCount = 0
+    private var transcribing = Set<URL>()
     /// Démarrages et arrêts s'exécutent strictement l'un après l'autre.
     private var pipeline: Task<Void, Never> = Task {}
 
@@ -142,15 +145,29 @@ final class AppCoordinator {
         do {
             let (meeting, folder) = try store.create(app: app, at: date)
             let recorder = Recorder(folder: folder)
+            recorder.onProblem = { [weak self] message in
+                Task { @MainActor in self?.notifier.showError(message) }
+            }
+            let report: CaptureStartReport
             do {
-                try await recorder.start()
+                report = try await recorder.start()
             } catch {
                 var failed = meeting
                 failed.status = .failed
                 try? store.save(failed, in: folder)
                 throw error
             }
-            session = Session(meeting: meeting, folder: folder, recorder: recorder)
+            session = Session(
+                meeting: meeting,
+                folder: folder,
+                recorder: recorder,
+                warnedMic: !report.micAccessGranted || !report.micStarted,
+                warnedSystem: !report.systemStarted
+            )
+            // Dit tout de suite, pendant qu'il est encore temps de corriger.
+            for warning in CaptureWarnings.atStart(report) {
+                notifier.showError(warning)
+            }
             if store.usedFallbackFolder {
                 notifier.showError("Dossier des réunions inaccessible : cette réunion est enregistrée dans Documents/Réunions.")
             }
@@ -169,10 +186,10 @@ final class AppCoordinator {
             current.meeting.durationSeconds = result.durationSeconds
             current.meeting.status = .recorded
             try store.save(current.meeting, in: current.folder)
-            if result.micSilent {
+            if result.micSilent, !current.warnedMic {
                 notifier.showError("Le micro n'a rien capté. Vérifiez Réglages Système > Confidentialité > Microphone.")
             }
-            if result.systemSilent {
+            if result.systemSilent, !current.warnedSystem {
                 notifier.showError("Le son de l'ordinateur n'a pas été capté. Vérifiez Réglages Système > Confidentialité > Enregistrement de l'écran et de l'audio système.")
             }
             didRecord(folder: current.folder)
@@ -180,45 +197,67 @@ final class AppCoordinator {
             NSLog("RecordCall : finalisation impossible : %@", String(describing: error))
             current.meeting.status = .failed
             try? store.save(current.meeting, in: current.folder)
-            notifier.showError("L'enregistrement n'a pas pu être finalisé. Les fichiers restent dans le dossier de la réunion.")
+            notifier.showError("L'enregistrement n'a pas pu être finalisé. Ce qui a été capté est conservé : RecordCall réessaiera au prochain lancement, ou via « Retranscrire ».")
         }
     }
 
-    /// Après un plantage ou un arrêt brutal : finalise l'audio resté en pistes brutes.
+    /// Au lancement : sauve tout audio resté en pistes brutes (plantage, arrêt brutal,
+    /// finalisation échouée) et reprend les transcriptions en attente.
     private func recoverInterruptedRecordings() async {
-        for (meeting, folder) in store.pending() where meeting.status == .recording {
-            var meeting = meeting
-            if AudioFinalizer.hasRawTracks(in: folder) {
-                let result = try? await Task.detached(priority: .utility) {
-                    try AudioFinalizer.finalize(folder: folder)
-                }.value
-                if let result {
-                    meeting.durationSeconds = result.durationSeconds
-                    meeting.status = .recorded
-                } else {
-                    meeting.status = .failed
-                }
-            } else if FileManager.default.fileExists(atPath: folder.appendingPathComponent(AudioFiles.output).path) {
+        for (_, folder) in store.allMeetings() {
+            await recover(folder: folder)
+        }
+    }
+
+    /// Amène une réunion aussi loin que possible : audio final, puis transcription.
+    private func recover(folder: URL) async {
+        guard var meeting = store.load(folder: folder) else { return }
+        let hasAudio = { FileManager.default.fileExists(atPath: folder.appendingPathComponent(AudioFiles.output).path) }
+        var action = RecoveryPlan.action(
+            status: meeting.status,
+            hasRawTracks: AudioFinalizer.hasRawTracks(in: folder),
+            hasAudio: hasAudio()
+        )
+        if action == .finalizeAudio {
+            let result = try? await Task.detached(priority: .utility) {
+                try AudioFinalizer.finalize(folder: folder)
+            }.value
+            if let result {
+                meeting.durationSeconds = result.durationSeconds
                 meeting.status = .recorded
+                action = .transcribe
             } else {
+                // Les pistes brutes restent en place : nouvelle tentative au prochain lancement.
                 meeting.status = .failed
+                action = .none
             }
             try? store.save(meeting, in: folder)
         }
-        for (meeting, folder) in store.pending() where meeting.status == .recorded {
+        switch action {
+        case .transcribe:
+            if meeting.status != .recorded {
+                meeting.status = .recorded
+                try? store.save(meeting, in: folder)
+            }
             didRecord(folder: folder)
+        case .markFailed:
+            meeting.status = .failed
+            try? store.save(meeting, in: folder)
+        case .finalizeAudio, .none:
+            break
         }
     }
 
     /// Une réunion est prête à être transcrite.
     private func didRecord(folder: URL) {
-        transcribingCount += 1
+        // Un ensemble, pas un compteur : demander deux fois la même réunion ne compte qu'une fois.
+        transcribing.insert(folder)
         refreshMenu()
         Task { await transcriptions.enqueue(folder: folder) }
     }
 
     private func transcriptionFinished(folder: URL, outcome: TranscriptionOutcome) {
-        transcribingCount = max(0, transcribingCount - 1)
+        transcribing.remove(folder)
         refreshMenu()
         switch outcome {
         case let .done(meeting, webhookFailed):
@@ -241,6 +280,7 @@ final class AppCoordinator {
         formatter.dateFormat = "d MMM, HH'h'mm"
         return store.recent(limit: 5).map { meeting, folder in
             let hasAudio = FileManager.default.fileExists(atPath: folder.appendingPathComponent(AudioFiles.output).path)
+                || AudioFinalizer.hasRawTracks(in: folder)
             let suffix: String = switch meeting.status {
             case .recording: " (en cours)"
             case .recorded: " (transcription en attente)"
@@ -259,10 +299,11 @@ final class AppCoordinator {
 
     /// Refait la transcription d'une réunion à partir de son audio ; l'identifiant ne change pas.
     func retranscribe(folder: URL) {
-        guard var meeting = store.load(folder: folder) else { return }
+        guard var meeting = store.load(folder: folder), meeting.status != .recording else { return }
         meeting.status = .recorded
         try? store.save(meeting, in: folder)
-        didRecord(folder: folder)
+        // Passe par la reprise : s'il reste des pistes brutes, l'audio est d'abord finalisé.
+        enqueue { await self.recover(folder: folder) }
     }
 
     func resendWebhook(folder: URL) {
@@ -309,7 +350,7 @@ final class AppCoordinator {
         case let .prompting(process), let .dismissed(process):
             menu.setState(.callDetected(process))
         case .idle, .candidate:
-            menu.setState(transcribingCount > 0 ? .transcribing : .idle)
+            menu.setState(transcribing.isEmpty ? .idle : .transcribing)
         }
     }
 

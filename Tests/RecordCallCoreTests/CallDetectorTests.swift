@@ -131,6 +131,34 @@ private func recordingDetector() -> CallDetector {
     #expect(hold(&d, [teams, chrome], from: 4, to: 5) == [.showPrompt(teams)])
 }
 
+@Test func dismissedAppDoesNotBlockDetectionOfAnotherApp() {
+    // Chrome garde le micro après un « Ignorer » ; un appel Teams doit quand même être proposé.
+    var d = CallDetector()
+    hold(&d, [chrome], from: 0, to: 5)
+    _ = d.handle(.ignored)
+    #expect(hold(&d, [chrome, teams], from: 10, to: 15) == [.showPrompt(teams)])
+    #expect(d.state == .prompting(teams))
+}
+
+@Test func dismissedAppIsNotPromptedAgainAfterAnotherCallEnds() {
+    var d = CallDetector()
+    hold(&d, [chrome], from: 0, to: 5)
+    _ = d.handle(.ignored)
+    hold(&d, [chrome, teams], from: 10, to: 15)
+    #expect(d.handle(.snapshot(active: [chrome], at: t(16))) == [.withdrawPrompt])
+    #expect(d.state == .dismissed(chrome))
+    #expect(hold(&d, [chrome], from: 17, to: 60).isEmpty)
+}
+
+@Test func bothAppsDismissedStayQuiet() {
+    var d = CallDetector()
+    hold(&d, [chrome], from: 0, to: 5)
+    _ = d.handle(.ignored)
+    hold(&d, [chrome, teams], from: 10, to: 15)
+    _ = d.handle(.ignored)
+    #expect(hold(&d, [chrome, teams], from: 16, to: 120).isEmpty)
+}
+
 @Test func excludedAppNeverPrompts() {
     var d = CallDetector()
     d.excludedBundleIDs = [chrome.bundleID]

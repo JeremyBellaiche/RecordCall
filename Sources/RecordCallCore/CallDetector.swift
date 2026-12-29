@@ -36,6 +36,9 @@ public struct CallDetector: Sendable {
     public var excludedBundleIDs: Set<String> = []
     public private(set) var state: DetectorState = .idle
     private var lastActive: Set<AudioProcess> = []
+    /// Apps dont l'appel a été ignoré et qui tiennent toujours le micro : on ne les
+    /// repropose pas, mais elles n'empêchent pas de détecter l'appel d'une autre app.
+    private var dismissed: Set<AudioProcess> = []
 
     public init(startDelay: TimeInterval = 5, stopDelay: TimeInterval = 60) {
         self.startDelay = startDelay
@@ -50,6 +53,7 @@ public struct CallDetector: Sendable {
         case let .accepted(at):
             switch state {
             case let .prompting(process), let .dismissed(process):
+                dismissed.remove(process)
                 state = .recording(process, releasedAt: nil)
                 return [.startRecording(process, at: at)]
             default:
@@ -58,6 +62,7 @@ public struct CallDetector: Sendable {
 
         case .ignored:
             if case let .prompting(process) = state {
+                dismissed.insert(process)
                 state = .dismissed(process)
             }
             return []
@@ -70,6 +75,7 @@ public struct CallDetector: Sendable {
                 state = .recording(process, releasedAt: nil)
                 return [.withdrawPrompt, .startRecording(process, at: at)]
             case let .dismissed(process):
+                dismissed.remove(process)
                 state = .recording(process, releasedAt: nil)
                 return [.startRecording(process, at: at)]
             case .idle, .candidate:
@@ -80,29 +86,31 @@ public struct CallDetector: Sendable {
         case .manualStop:
             guard case let .recording(process, _) = state else { return [] }
             // Si l'appel dure encore, ne pas le reproposer.
-            if let process, lastActive.contains(process) {
-                state = .dismissed(process)
-            } else if process == nil, let other = Self.pick(from: lastActive) {
-                state = .dismissed(other)
+            if let process {
+                if lastActive.contains(process) { dismissed.insert(process) }
             } else {
-                state = .idle
+                dismissed.formUnion(lastActive)
             }
+            state = restingState(lastActive)
             return [.stopRecording]
         }
     }
 
     private mutating func handleSnapshot(_ active: Set<AudioProcess>, at: Date) -> [DetectorEffect] {
         lastActive = active
+        dismissed.formIntersection(active)   // une app qui relâche le micro est oubliée
         switch state {
-        case .idle:
-            if let process = Self.pick(from: active) {
+        case .idle, .dismissed:
+            if let process = Self.pick(from: active.subtracting(dismissed)) {
                 state = .candidate(process, since: at)
+            } else {
+                state = restingState(active)
             }
             return []
 
         case let .candidate(process, since):
             guard active.contains(process) else {
-                state = .idle
+                state = restingState(active)
                 return handleSnapshot(active, at: at)
             }
             guard at.timeIntervalSince(since) >= startDelay else { return [] }
@@ -111,12 +119,8 @@ public struct CallDetector: Sendable {
 
         case let .prompting(process):
             guard !active.contains(process) else { return [] }
-            state = .idle
+            state = restingState(active)
             return [.withdrawPrompt]
-
-        case let .dismissed(process):
-            if !active.contains(process) { state = .idle }
-            return []
 
         case let .recording(process, releasedAt):
             guard let process else { return [] }
@@ -126,12 +130,17 @@ public struct CallDetector: Sendable {
             }
             let released = releasedAt ?? at
             if at.timeIntervalSince(released) >= stopDelay {
-                state = .idle
+                state = restingState(active)
                 return [.stopRecording]
             }
             state = .recording(process, releasedAt: released)
             return []
         }
+    }
+
+    /// État de repos : un appel ignoré encore en cours reste proposé dans le menu.
+    private func restingState(_ active: Set<AudioProcess>) -> DetectorState {
+        Self.pick(from: dismissed.intersection(active)).map { .dismissed($0) } ?? .idle
     }
 
     /// Choix déterministe quand plusieurs apps tiennent le micro.

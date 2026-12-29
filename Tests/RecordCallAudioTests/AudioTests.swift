@@ -65,6 +65,20 @@ private func frequency(_ samples: ArraySlice<Float>, rate: Double) -> Double {
     #expect(samples[48_000..<144_000].allSatisfy { $0 == 0 })
 }
 
+@Test func writeFailureIsReportedInsteadOfCrashing() throws {
+    // Un descripteur en lecture seule refuse l'écriture, comme un disque plein ou débranché.
+    let url = try tempFolder().appendingPathComponent("mic.pcm")
+    FileManager.default.createFile(atPath: url.path, contents: nil)
+    let writer = TrackWriter(handle: try FileHandle(forReadingFrom: url))
+    var reported = 0
+    writer.onFailure = { reported += 1 }
+    writer.append(sine(440, seconds: 0.1), at: 0)
+    writer.append(sine(440, seconds: 0.1), at: 0.1)
+    #expect(writer.failed)
+    #expect(reported == 1)
+    #expect(writer.framesWritten == 0)
+}
+
 // MARK: - Mise en mono et rééchantillonnage
 
 @Test func monoSamplesAverageNonInterleavedChannels() throws {

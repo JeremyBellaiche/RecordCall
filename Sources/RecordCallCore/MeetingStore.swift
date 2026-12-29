@@ -65,6 +65,11 @@ public struct MeetingStore: @unchecked Sendable {
         all().filter { $0.0.status == .recording || $0.0.status == .recorded }
     }
 
+    /// Toutes les réunions lisibles, quel que soit leur état, les plus récentes d'abord.
+    public func allMeetings() -> [(Meeting, folder: URL)] {
+        all()
+    }
+
     // MARK: - Privé
 
     private func all() -> [(Meeting, folder: URL)] {

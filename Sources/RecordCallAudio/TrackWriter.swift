@@ -20,10 +20,24 @@ public final class TrackWriter {
     private let lock = NSLock()
     private var frames = 0
     private var closed = false
+    private var writeFailed = false
 
-    public init(url: URL) throws {
+    /// Appelé une fois, depuis le fil d'écriture, si le disque refuse l'écriture
+    /// (plein, débranché). Ce qui est déjà écrit reste lisible.
+    public var onFailure: (() -> Void)?
+
+    public convenience init(url: URL) throws {
         FileManager.default.createFile(atPath: url.path, contents: nil)
-        handle = try FileHandle(forWritingTo: url)
+        self.init(handle: try FileHandle(forWritingTo: url))
+    }
+
+    init(handle: FileHandle) {
+        self.handle = handle
+    }
+
+    public var failed: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return writeFailed
     }
 
     public var framesWritten: Int {
@@ -33,12 +47,17 @@ public final class TrackWriter {
 
     public func append(_ samples: [Float], at seconds: Double) {
         lock.lock(); defer { lock.unlock() }
-        guard !closed, !samples.isEmpty else { return }
+        guard !closed, !writeFailed, !samples.isEmpty else { return }
         let expected = Int(seconds * AudioFiles.sampleRate)
-        if expected - frames > Int(Self.gapTolerance * AudioFiles.sampleRate) {
-            write([Float](repeating: 0, count: expected - frames))
+        do {
+            if expected - frames > Int(Self.gapTolerance * AudioFiles.sampleRate) {
+                try write([Float](repeating: 0, count: expected - frames))
+            }
+            try write(samples)
+        } catch {
+            writeFailed = true
+            onFailure?()
         }
-        write(samples)
     }
 
     public func close() {
@@ -48,8 +67,9 @@ public final class TrackWriter {
         try? handle.close()
     }
 
-    private func write(_ samples: [Float]) {
-        samples.withUnsafeBufferPointer { handle.write(Data(buffer: $0)) }
+    private func write(_ samples: [Float]) throws {
+        // `write(contentsOf:)` lève une erreur Swift ; l'ancien `write(_:)` faisait planter l'app.
+        try samples.withUnsafeBufferPointer { try handle.write(contentsOf: Data(buffer: $0)) }
         frames += samples.count
     }
 }
