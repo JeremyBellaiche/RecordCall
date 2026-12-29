@@ -26,6 +26,7 @@ final class SystemAudioTap {
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
+    private var tapList: UnsafeMutableAudioBufferListPointer?
     private var listening = false
     private var stopped = false
 
@@ -106,16 +107,15 @@ final class SystemAudioTap {
         tapID = tap
 
         do {
-            // Le périphérique agrégé ne contient que le tap, sans la sortie matérielle :
-            // avec un casque USB ou des AirPods en sous-périphérique, son propre micro
-            // arriverait en premier dans les blocs audio, à la place du son système.
+            let outputUID = try Self.defaultOutputDeviceUID()
             let aggregate: [String: Any] = [
                 kAudioAggregateDeviceNameKey: "RecordCall",
                 kAudioAggregateDeviceUIDKey: UUID().uuidString,
+                kAudioAggregateDeviceMainSubDeviceKey: outputUID,
                 kAudioAggregateDeviceIsPrivateKey: true,
                 kAudioAggregateDeviceIsStackedKey: false,
                 kAudioAggregateDeviceTapAutoStartKey: true,
-                kAudioAggregateDeviceSubDeviceListKey: [[String: Any]](),
+                kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outputUID]],
                 kAudioAggregateDeviceTapListKey: [[
                     kAudioSubTapDriftCompensationKey: true,
                     kAudioSubTapUIDKey: description.uuid.uuidString,
@@ -132,10 +132,21 @@ final class SystemAudioTap {
             let resampler = try MonoResampler(inputRate: format.sampleRate)
             let writer = self.writer
             let clock = self.clock
+            // Nombre de tampons qu'occupe le tap : un seul s'il est entrelacé, un par canal sinon.
+            let tapBuffers = format.isInterleaved ? 1 : Int(format.channelCount)
+            let tapList = AudioBufferList.allocate(maximumBuffers: tapBuffers)
+            self.tapList = tapList
 
             var proc: AudioDeviceIOProcID?
             try check(AudioDeviceCreateIOProcIDWithBlock(&proc, aggregateID, ioQueue) { _, inputData, inputTime, _, _ in
-                guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: inputData, deallocator: nil) else { return }
+                // Si la sortie est un casque avec micro (USB, AirPods), ses propres entrées
+                // précèdent le tap dans la liste : le son système est toujours dans les derniers tampons.
+                let all = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: inputData))
+                guard all.count >= tapBuffers else { return }
+                for index in 0..<tapBuffers {
+                    tapList[index] = all[all.count - tapBuffers + index]
+                }
+                guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: tapList.unsafePointer, deallocator: nil) else { return }
                 let samples = resampler.process(PCMBufferTools.monoSamples(from: buffer))
                 let valid = inputTime.pointee.mFlags.contains(.hostTimeValid) && inputTime.pointee.mHostTime != 0
                 let seconds = valid ? clock.seconds(hostTime: inputTime.pointee.mHostTime) : clock.now()
@@ -163,6 +174,11 @@ final class SystemAudioTap {
             AudioHardwareDestroyProcessTap(tapID)
         }
         procID = nil
+        if let tapList {
+            // Libéré sur la file audio, donc après le dernier bloc encore en attente.
+            ioQueue.async { free(tapList.unsafeMutablePointer) }
+            self.tapList = nil
+        }
         aggregateID = AudioObjectID(kAudioObjectUnknown)
         tapID = AudioObjectID(kAudioObjectUnknown)
     }
@@ -171,6 +187,27 @@ final class SystemAudioTap {
 
     private func check(_ status: OSStatus, _ step: String) throws {
         guard status == noErr else { throw SystemAudioTapError.coreAudio(step, status) }
+    }
+
+    private static func defaultOutputDeviceUID() throws -> String {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var device = AudioObjectID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device) == noErr,
+              device != kAudioObjectUnknown
+        else { throw SystemAudioTapError.noOutputDevice }
+
+        address.mSelector = kAudioDevicePropertyDeviceUID
+        var uid: Unmanaged<CFString>?
+        size = UInt32(MemoryLayout<CFString?>.size)
+        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &uid) == noErr, let uid else {
+            throw SystemAudioTapError.noOutputDevice
+        }
+        return uid.takeRetainedValue() as String
     }
 
     private static func tapFormat(_ tap: AudioObjectID) throws -> AudioStreamBasicDescription {
