@@ -2,10 +2,16 @@ import AppKit
 import RecordCallCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var menu: MenuBarController!
+    private var coordinator: AppCoordinator!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        menu = MenuBarController()
-        menu.setState(.idle)
+        let settings = AppSettings()
+        coordinator = AppCoordinator(
+            settings: settings,
+            store: MeetingStore(settings: settings),
+            menu: MenuBarController(),
+            notifier: Notifier()
+        )
+        coordinator.start()
     }
 }
