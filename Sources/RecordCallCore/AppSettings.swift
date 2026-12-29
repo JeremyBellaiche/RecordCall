@@ -19,6 +19,7 @@ public final class AppSettings: @unchecked Sendable {
         "com.apple.assistantd",
         "com.apple.Siri",
         "com.apple.corespeechd",
+        "com.apple.CoreSpeech",
     ]
 
     public static var defaultMeetingsFolder: URL {
