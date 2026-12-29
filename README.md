@@ -7,7 +7,7 @@ App Mac de barre de menus qui détecte un appel (Teams, Google Meet, Zoom…), p
 Il faut macOS 15 ou plus récent et les Command Line Tools (Xcode n'est pas nécessaire).
 
 ```bash
-swift test                 # tests de la logique
+scripts/test.sh            # tests de la logique
 scripts/build-app.sh       # produit build/RecordCall.app
 open build/RecordCall.app
 ```
