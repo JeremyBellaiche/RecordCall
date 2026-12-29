@@ -1,0 +1,132 @@
+import Foundation
+import Testing
+@testable import RecordCallCore
+
+private let paris = TimeZone(identifier: "Europe/Paris")!
+
+private func teamsMeeting(duration: Int, segments: [Segment]) -> Meeting {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = paris
+    let start = calendar.date(from: DateComponents(year: 2026, month: 12, day: 29, hour: 14, minute: 30))!
+    var meeting = Meeting(app: AudioProcess(bundleID: "com.microsoft.teams2", name: "Microsoft Teams"), startedAt: start)
+    meeting.durationSeconds = duration
+    meeting.segments = segments
+    return meeting
+}
+
+// MARK: - Fusion
+
+@Test func mergeInterleavesTracksByTimestamp() {
+    let merged = TranscriptMerger.merge(
+        mic: [RawSegment(start: 4, end: 8, text: "Bonjour à tous…"), RawSegment(start: 20, end: 22, text: "Oui.")],
+        system: [RawSegment(start: 9, end: 12, text: "Bonjour, on commence ?")]
+    )
+    #expect(merged == [
+        Segment(start: 4, end: 8, speaker: .me, text: "Bonjour à tous…"),
+        Segment(start: 9, end: 12, speaker: .others, text: "Bonjour, on commence ?"),
+        Segment(start: 20, end: 22, speaker: .me, text: "Oui."),
+    ])
+}
+
+@Test func mergePutsMicFirstOnEqualStart() {
+    let merged = TranscriptMerger.merge(
+        mic: [RawSegment(start: 5, end: 6, text: "Moi")],
+        system: [RawSegment(start: 5, end: 6, text: "Eux")]
+    )
+    #expect(merged.map(\.speaker) == [.me, .others])
+}
+
+@Test func mergeJoinsSameSpeakerSegmentsWithinOneSecond() {
+    let merged = TranscriptMerger.merge(
+        mic: [
+            RawSegment(start: 0, end: 2, text: "Je pense"),
+            RawSegment(start: 2.8, end: 4, text: "que oui."),
+            RawSegment(start: 5.2, end: 6, text: "Autre phrase."),
+        ],
+        system: []
+    )
+    #expect(merged == [
+        Segment(start: 0, end: 4, speaker: .me, text: "Je pense que oui."),
+        Segment(start: 5.2, end: 6, speaker: .me, text: "Autre phrase."),
+    ])
+}
+
+@Test func mergeDoesNotJoinAcrossOtherSpeaker() {
+    let merged = TranscriptMerger.merge(
+        mic: [RawSegment(start: 0, end: 1, text: "A"), RawSegment(start: 1.6, end: 2, text: "C")],
+        system: [RawSegment(start: 1.2, end: 1.5, text: "B")]
+    )
+    #expect(merged.map(\.text) == ["A", "B", "C"])
+}
+
+@Test func mergeDropsBlankAndMarkerSegments() {
+    let merged = TranscriptMerger.merge(
+        mic: [
+            RawSegment(start: 0, end: 1, text: "   "),
+            RawSegment(start: 1, end: 2, text: "[BLANK_AUDIO]"),
+            RawSegment(start: 2, end: 3, text: " (musique) "),
+            RawSegment(start: 3, end: 4, text: "  Vraie phrase.  "),
+        ],
+        system: [RawSegment(start: 10, end: 11, text: "[Musique]")]
+    )
+    #expect(merged == [Segment(start: 3, end: 4, speaker: .me, text: "Vraie phrase.")])
+}
+
+@Test func mergeStripsWhisperSpecialTokens() {
+    let merged = TranscriptMerger.merge(
+        mic: [RawSegment(start: 0, end: 1, text: "<|startoftranscript|><|fr|><|transcribe|><|0.00|> Bonjour.<|1.00|><|endoftext|>")],
+        system: [RawSegment(start: 5, end: 6, text: "<|nospeech|>")]
+    )
+    #expect(merged == [Segment(start: 0, end: 1, speaker: .me, text: "Bonjour.")])
+}
+
+@Test func mergeOfTwoEmptyTracksIsEmpty() {
+    #expect(TranscriptMerger.merge(mic: [], system: []).isEmpty)
+}
+
+// MARK: - Markdown
+
+@Test func markdownMatchesSpecExample() {
+    let meeting = teamsMeeting(duration: 2520, segments: [
+        Segment(start: 4, end: 8, speaker: .me, text: "Bonjour à tous…"),
+        Segment(start: 9, end: 12, speaker: .others, text: "Bonjour, on commence ?"),
+    ])
+    #expect(MarkdownRenderer.render(meeting, timeZone: paris) == """
+    # Réunion Teams — 29 décembre 2026, 14h30 (42 min)
+
+    [00:00:04] Moi : Bonjour à tous…
+    [00:00:09] Autres : Bonjour, on commence ?
+
+    """)
+}
+
+@Test func markdownTimestampsGoPastOneHour() {
+    let meeting = teamsMeeting(duration: 4000, segments: [Segment(start: 3725.9, end: 3730, speaker: .others, text: "Fin.")])
+    #expect(MarkdownRenderer.render(meeting, timeZone: paris).contains("[01:02:05] Autres : Fin."))
+}
+
+@Test func markdownForMeetingWithoutSpeech() {
+    let meeting = teamsMeeting(duration: 600, segments: [])
+    #expect(MarkdownRenderer.render(meeting, timeZone: paris) == """
+    # Réunion Teams — 29 décembre 2026, 14h30 (10 min)
+
+    (aucune parole détectée)
+
+    """)
+}
+
+@Test func markdownForVeryShortMeeting() {
+    let meeting = teamsMeeting(duration: 3, segments: [])
+    #expect(MarkdownRenderer.render(meeting, timeZone: paris).hasPrefix("# Réunion Teams — 29 décembre 2026, 14h30 (moins d'une minute)\n"))
+}
+
+@Test func markdownDurationPastOneHour() {
+    let meeting = teamsMeeting(duration: 3900, segments: [])
+    #expect(MarkdownRenderer.render(meeting, timeZone: paris).hasPrefix("# Réunion Teams — 29 décembre 2026, 14h30 (1 h 05)\n"))
+}
+
+@Test func markdownForManualRecordingHasPlainTitle() {
+    var meeting = Meeting(app: nil, startedAt: teamsMeeting(duration: 0, segments: []).startedAt)
+    meeting.durationSeconds = 120
+    #expect(MarkdownRenderer.render(meeting, timeZone: paris).hasPrefix("# Réunion — 29 décembre 2026, 14h30 (2 min)\n"))
+}
