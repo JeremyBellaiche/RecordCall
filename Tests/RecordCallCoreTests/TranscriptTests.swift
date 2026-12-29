@@ -84,6 +84,63 @@ private func teamsMeeting(duration: Int, segments: [Segment]) -> Meeting {
     #expect(TranscriptMerger.merge(mic: [], system: []).isEmpty)
 }
 
+// MARK: - Texte inventé sur du silence
+
+@Test func segmentsOverSilentAudioAreDropped() {
+    // 2 s de signal, puis 2 s de silence numérique : Whisper y invente volontiers « you ».
+    var samples = (0..<32_000).map { Float(sin(Double($0) * 0.3)) * 0.2 }
+    samples += [Float](repeating: 0, count: 32_000)
+    let kept = TranscriptMerger.removingSegmentsOverSilence(
+        [RawSegment(start: 0, end: 2, text: "Très bien."), RawSegment(start: 2.1, end: 4, text: "you")],
+        samples: samples
+    )
+    #expect(kept == [RawSegment(start: 0, end: 2, text: "Très bien.")])
+}
+
+@Test func segmentThatOnlyGrazesSpeechIsDropped() {
+    // Cas observé : la phrase finit à 14,3 s et le modèle ajoute « you » sur [14,0 – 16,1].
+    var samples = (0..<4_800).map { Float(sin(Double($0) * 0.3)) * 0.2 }      // 0,3 s de fin de phrase
+    samples += [Float](repeating: 0, count: 28_800)                             // 1,8 s de silence
+    let kept = TranscriptMerger.removingSegmentsOverSilence([RawSegment(start: 0, end: 2.1, text: "you")], samples: samples)
+    #expect(kept.isEmpty)
+}
+
+@Test func speechWithShortPausesIsKept() {
+    // Parole hachée : 0,4 s de voix, 0,3 s de pause, répété.
+    var samples: [Float] = []
+    for _ in 0..<4 {
+        samples += (0..<6_400).map { Float(sin(Double($0) * 0.3)) * 0.2 }
+        samples += [Float](repeating: 0, count: 4_800)
+    }
+    let segments = [RawSegment(start: 0, end: 2.8, text: "Oui… alors… donc… voilà.")]
+    #expect(TranscriptMerger.removingSegmentsOverSilence(segments, samples: samples) == segments)
+}
+
+@Test func quietButRealSpeechIsKept() {
+    let samples = (0..<32_000).map { Float(sin(Double($0) * 0.3)) * 0.01 }
+    let segments = [RawSegment(start: 0.5, end: 1.5, text: "Voix basse.")]
+    #expect(TranscriptMerger.removingSegmentsOverSilence(segments, samples: samples) == segments)
+}
+
+@Test func segmentPastEndOfAudioIsDropped() {
+    let samples = [Float](repeating: 0.2, count: 16_000)
+    let kept = TranscriptMerger.removingSegmentsOverSilence([RawSegment(start: 5, end: 6, text: "fantôme")], samples: samples)
+    #expect(kept.isEmpty)
+}
+
+// MARK: - Langue
+
+@Test func forcedLanguageWinsOverDetection() {
+    #expect(TranscriptMerger.language(setting: .fr, micDetected: "en", systemDetected: "en") == "fr")
+    #expect(TranscriptMerger.language(setting: .en, micDetected: nil, systemDetected: nil) == "en")
+}
+
+@Test func autoLanguagePrefersSystemTrackThenMic() {
+    #expect(TranscriptMerger.language(setting: .auto, micDetected: "fr", systemDetected: "en") == "en")
+    #expect(TranscriptMerger.language(setting: .auto, micDetected: "fr", systemDetected: nil) == "fr")
+    #expect(TranscriptMerger.language(setting: .auto, micDetected: nil, systemDetected: nil) == nil)
+}
+
 // MARK: - Markdown
 
 @Test func markdownMatchesSpecExample() {

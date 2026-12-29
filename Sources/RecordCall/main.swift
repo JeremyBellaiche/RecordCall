@@ -13,6 +13,35 @@ if CommandLine.arguments.contains("--dump-mic") {
     exit(0)
 }
 
+// Diagnostic : `RecordCall --transcribe-test <micro> <système>` transcrit deux fichiers audio.
+if let index = CommandLine.arguments.firstIndex(of: "--transcribe-test"), CommandLine.arguments.count > index + 2 {
+    let mic = CommandLine.arguments[index + 1]
+    let system = CommandLine.arguments[index + 2]
+    Task {
+        exit(await Diagnostics.transcribeTest(micFile: mic, systemFile: system))
+    }
+    RunLoop.main.run()
+}
+
+// Diagnostic : `RecordCall --record-test <secondes> <journal>` capte micro + son système.
+if let index = CommandLine.arguments.firstIndex(of: "--record-test"), CommandLine.arguments.count > index + 2 {
+    let seconds = Double(CommandLine.arguments[index + 1]) ?? 5
+    let log = CommandLine.arguments[index + 2]
+    Task {
+        exit(await Diagnostics.recordTest(seconds: seconds, logPath: log))
+    }
+    RunLoop.main.run()
+}
+
+// Diagnostic : `RecordCall --webhook-test <url>` envoie la charge utile d'essai.
+if let index = CommandLine.arguments.firstIndex(of: "--webhook-test"), CommandLine.arguments.count > index + 1 {
+    let url = CommandLine.arguments[index + 1]
+    Task {
+        exit(await Diagnostics.webhookTest(url: url))
+    }
+    RunLoop.main.run()
+}
+
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

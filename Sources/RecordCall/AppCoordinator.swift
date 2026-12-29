@@ -20,6 +20,10 @@ final class AppCoordinator {
     }
 
     private var session: Session?
+    private let engine = WhisperEngine()
+    private var transcriptions: TranscriptionQueue!
+    /// Réunions en attente ou en cours de transcription.
+    private var transcribingCount = 0
     /// Démarrages et arrêts s'exécutent strictement l'un après l'autre.
     private var pipeline: Task<Void, Never> = Task {}
 
@@ -32,19 +36,24 @@ final class AppCoordinator {
 
     func start() {
         detector.excludedBundleIDs = settings.excludedBundleIDs
+        transcriptions = TranscriptionQueue(engine: engine, store: store, settings: settings) { [weak self] folder, outcome in
+            Task { @MainActor in self?.transcriptionFinished(folder: folder, outcome: outcome) }
+        }
 
         menu.onAcceptDetected = { [weak self] in self?.send(.accepted(at: Date())) }
         menu.onManualStart = { [weak self] in self?.userRequestedManualStart() }
         menu.onStop = { [weak self] in self?.userRequestedStop() }
         menu.onOpenMeetingsFolder = { [weak self] in self?.openMeetingsFolder() }
+        menu.onOpenSettings = { [weak self] in self?.showSettings() }
+        menu.onOpenMeeting = { folder in Self.open(folder) }
+        menu.onRetranscribe = { [weak self] folder in self?.retranscribe(folder: folder) }
+        menu.onResendWebhook = { [weak self] folder in self?.resendWebhook(folder: folder) }
+        menu.recentMeetings = { [weak self] in self?.recentMeetingItems() ?? [] }
 
         notifier.onPromptAction = { [weak self] action in
             MainActor.assumeIsolated { self?.handlePrompt(action) }
         }
-        notifier.onOpenMeeting = { folder in
-            let transcript = folder.appendingPathComponent("transcription.md")
-            NSWorkspace.shared.open(FileManager.default.fileExists(atPath: transcript.path) ? transcript : folder)
-        }
+        notifier.onOpenMeeting = { folder in Self.open(folder) }
 
         Task { [weak self] in
             guard let self else { return }
@@ -203,7 +212,94 @@ final class AppCoordinator {
 
     /// Une réunion est prête à être transcrite.
     private func didRecord(folder: URL) {
-        // La file de transcription est branchée à la tâche 8.
+        transcribingCount += 1
+        refreshMenu()
+        Task { await transcriptions.enqueue(folder: folder) }
+    }
+
+    private func transcriptionFinished(folder: URL, outcome: TranscriptionOutcome) {
+        transcribingCount = max(0, transcribingCount - 1)
+        refreshMenu()
+        switch outcome {
+        case let .done(meeting, webhookFailed):
+            notifier.showTranscriptReady(title: meeting.title, folder: folder)
+            if webhookFailed {
+                notifier.showError("L'envoi au webhook a échoué. Vous pouvez le renvoyer depuis le menu.")
+            }
+        case let .failed(_, error):
+            NSLog("RecordCall : transcription impossible : %@", String(describing: error))
+            notifier.showError("La transcription a échoué. L'audio est conservé.")
+        }
+    }
+
+    // MARK: - Réunions récentes
+
+    private func recentMeetingItems() -> [RecentMeetingItem] {
+        let webhookSet = WebhookURL.validate(settings.webhookURL) != nil
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "fr_FR")
+        formatter.dateFormat = "d MMM, HH'h'mm"
+        return store.recent(limit: 5).map { meeting, folder in
+            let hasAudio = FileManager.default.fileExists(atPath: folder.appendingPathComponent(AudioFiles.output).path)
+            let suffix: String = switch meeting.status {
+            case .recording: " (en cours)"
+            case .recorded: " (transcription en attente)"
+            case .failed: " (échec)"
+            case .transcribed: ""
+            }
+            return RecentMeetingItem(
+                title: "\(formatter.string(from: meeting.startedAt)) — \(meeting.title)\(suffix)",
+                folder: folder,
+                hasTranscript: meeting.status == .transcribed,
+                canRetranscribe: hasAudio && (meeting.status == .transcribed || meeting.status == .failed),
+                canResendWebhook: webhookSet && meeting.status == .transcribed
+            )
+        }
+    }
+
+    /// Refait la transcription d'une réunion à partir de son audio ; l'identifiant ne change pas.
+    func retranscribe(folder: URL) {
+        guard var meeting = store.load(folder: folder) else { return }
+        meeting.status = .recorded
+        try? store.save(meeting, in: folder)
+        didRecord(folder: folder)
+    }
+
+    func resendWebhook(folder: URL) {
+        Task {
+            do {
+                try await transcriptions.sendWebhook(folder: folder)
+                notifier.showError("Transcription renvoyée au webhook.")
+            } catch {
+                NSLog("RecordCall : renvoi au webhook en échec : %@", String(describing: error))
+                notifier.showError("L'envoi au webhook a échoué.")
+            }
+        }
+    }
+
+    // MARK: - Réglages
+
+    private var settingsWindow: SettingsWindowController?
+
+    func showSettings() {
+        if settingsWindow == nil {
+            settingsWindow = SettingsWindowController(
+                settings: settings,
+                store: store,
+                engine: engine,
+                onIgnoredAppsChanged: { [weak self] in
+                    guard let self else { return }
+                    self.detector.excludedBundleIDs = self.settings.excludedBundleIDs
+                }
+            )
+        }
+        settingsWindow?.show()
+    }
+
+    /// Ouvre la transcription d'une réunion, ou son dossier si elle n'existe pas encore.
+    static func open(_ folder: URL) {
+        let transcript = folder.appendingPathComponent(TranscriptionQueue.transcriptFileName)
+        NSWorkspace.shared.open(FileManager.default.fileExists(atPath: transcript.path) ? transcript : folder)
     }
 
     private func refreshMenu() {
@@ -213,7 +309,7 @@ final class AppCoordinator {
         case let .prompting(process), let .dismissed(process):
             menu.setState(.callDetected(process))
         case .idle, .candidate:
-            menu.setState(.idle)
+            menu.setState(transcribingCount > 0 ? .transcribing : .idle)
         }
     }
 

@@ -37,6 +37,46 @@ public enum TranscriptMerger {
         return merged
     }
 
+    /// Retire les segments posés sur du silence : sur une piste muette (personne ne parle
+    /// en face, micro coupé), Whisper invente du texte au lieu de ne rien renvoyer.
+    public static func removingSegmentsOverSilence(
+        _ segments: [RawSegment],
+        samples: [Float],
+        sampleRate: Double = 16_000,
+        rmsThreshold: Float = 0.002,
+        minimumActiveShare: Double = 0.25
+    ) -> [RawSegment] {
+        let window = max(1, Int(sampleRate / 10))   // fenêtres de 100 ms
+        return segments.filter { segment in
+            let from = max(0, Int(segment.start * sampleRate))
+            let to = min(samples.count, Int(segment.end * sampleRate))
+            guard from < to else { return false }
+            // Part du segment où il y a réellement du son : un segment qui ne fait
+            // qu'effleurer la fin d'une phrase avant un long silence est une invention.
+            var windows = 0
+            var active = 0
+            var start = from
+            while start < to {
+                let end = min(start + window, to)
+                var sum: Float = 0
+                for index in start..<end { sum += samples[index] * samples[index] }
+                if (sum / Float(end - start)).squareRoot() > rmsThreshold { active += 1 }
+                windows += 1
+                start = end
+            }
+            return Double(active) / Double(windows) >= minimumActiveShare
+        }
+    }
+
+    /// Langue à inscrire pour la réunion : le réglage s'il est forcé, sinon celle
+    /// détectée sur la piste des autres participants, à défaut sur le micro.
+    public static func language(setting: TranscriptionLanguage, micDetected: String?, systemDetected: String?) -> String? {
+        switch setting {
+        case .auto: return systemDetected ?? micDetected
+        case .fr, .en: return setting.rawValue
+        }
+    }
+
     private static func clean(_ segments: [RawSegment], speaker: Speaker) -> [Segment] {
         segments.compactMap { raw in
             let text = raw.text

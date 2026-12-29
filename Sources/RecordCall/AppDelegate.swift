@@ -13,6 +13,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             notifier: Notifier()
         )
         coordinator.start()
+        // `--show-settings` ouvre la fenêtre de réglages dès le lancement.
+        if CommandLine.arguments.contains("--show-settings") {
+            coordinator.showSettings()
+        }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
