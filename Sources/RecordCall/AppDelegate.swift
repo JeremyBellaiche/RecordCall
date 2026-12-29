@@ -14,4 +14,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         coordinator.start()
     }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        Task { @MainActor in
+            await coordinator.prepareToQuit()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
 }
