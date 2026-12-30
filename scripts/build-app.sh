@@ -1,7 +1,8 @@
 #!/bin/bash
 # Assemble build/RecordCall.app à partir du paquet SwiftPM.
-# RECORDCALL_SIGN_ID : identité de signature stable (sinon signature ad hoc,
-# et macOS peut redemander les autorisations après chaque construction).
+# Signature : RECORDCALL_SIGN_ID si défini, sinon la première identité
+# « Apple Development » du trousseau, sinon ad hoc (macOS redemande alors
+# les autorisations après chaque construction).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,5 +15,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/RecordCall"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
-codesign --force --sign "${RECORDCALL_SIGN_ID:--}" "$APP"
+SIGN_ID="${RECORDCALL_SIGN_ID:-$(security find-identity -v -p codesigning | sed -n 's/.*"\(Apple Development: [^"]*\)".*/\1/p' | head -1)}"
+codesign --force --sign "${SIGN_ID:--}" "$APP"
+echo "Signature : ${SIGN_ID:-ad hoc}"
 echo "Construit : $APP"
