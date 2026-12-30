@@ -40,7 +40,7 @@ public struct CallDetector: Sendable {
     /// repropose pas, mais elles n'empêchent pas de détecter l'appel d'une autre app.
     private var dismissed: Set<AudioProcess> = []
 
-    public init(startDelay: TimeInterval = 5, stopDelay: TimeInterval = 60) {
+    public init(startDelay: TimeInterval = 5, stopDelay: TimeInterval = 10) {
         self.startDelay = startDelay
         self.stopDelay = stopDelay
     }

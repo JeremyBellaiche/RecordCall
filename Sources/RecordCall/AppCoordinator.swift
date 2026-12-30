@@ -12,6 +12,7 @@ final class AppCoordinator {
     private var detector = CallDetector()
     private var monitor: MicActivityMonitor?
     private var recordingSince: Date?
+    private let promptPanel = PromptPanel()
 
     private struct Session {
         var meeting: Meeting
@@ -57,6 +58,7 @@ final class AppCoordinator {
             MainActor.assumeIsolated { self?.handlePrompt(action) }
         }
         notifier.onOpenMeeting = { folder in Self.open(folder) }
+        promptPanel.onAction = { [weak self] action in self?.handlePrompt(action) }
 
         Task { [weak self] in
             guard let self else { return }
@@ -97,6 +99,8 @@ final class AppCoordinator {
     }
 
     private func handlePrompt(_ action: PromptAction) {
+        promptPanel.hide()
+        notifier.withdrawPrompt()
         switch action {
         case .record:
             send(.accepted(at: Date()))
@@ -118,10 +122,13 @@ final class AppCoordinator {
             switch effect {
             case let .showPrompt(process):
                 notifier.showPrompt(for: process)
+                promptPanel.show(for: process)
             case .withdrawPrompt:
                 notifier.withdrawPrompt()
+                promptPanel.hide()
             case let .startRecording(process, at):
                 notifier.withdrawPrompt()
+                promptPanel.hide()
                 recordingSince = at
                 enqueue { await self.startSession(app: process, at: at) }
             case .stopRecording:

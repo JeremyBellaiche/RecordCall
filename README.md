@@ -18,7 +18,7 @@ L'app n'a pas d'icône dans le Dock : elle vit dans la barre de menus.
 
 1. Une app utilise le micro pendant 5 secondes : notification « Réunion détectée » avec « Enregistrer », « Ignorer » et « Toujours ignorer cette app ».
 2. « Enregistrer » capte deux pistes : votre micro et le son de l'ordinateur. L'icône passe au rouge.
-3. L'enregistrement s'arrête 60 secondes après que l'app a relâché le micro, ou par « Arrêter » dans le menu.
+3. L'enregistrement s'arrête 10 secondes après que l'app a relâché le micro, ou par « Arrêter » dans le menu.
 4. La transcription tourne en arrière-plan, puis une notification « Transcription prête » s'affiche.
 
 Si la notification est masquée (mode Concentration, partage d'écran), le menu propose « Appel en cours — Enregistrer » tant que l'appel dure. « Démarrer un enregistrement » lance un enregistrement manuel à tout moment.

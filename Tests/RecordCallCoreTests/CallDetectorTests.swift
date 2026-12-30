@@ -78,15 +78,15 @@ private func recordingDetector() -> CallDetector {
 
 @Test func recordingSurvivesReleaseShorterThanStopDelay() {
     var d = recordingDetector()
-    #expect(hold(&d, [], from: 10, to: 69).isEmpty)
+    #expect(hold(&d, [], from: 10, to: 19).isEmpty)
     #expect(d.state == .recording(chrome, releasedAt: t(10)))
-    #expect(d.handle(.snapshot(active: [chrome], at: t(70))).isEmpty)
+    #expect(d.handle(.snapshot(active: [chrome], at: t(20))).isEmpty)
     #expect(d.state == .recording(chrome, releasedAt: nil))
 }
 
-@Test func recordingStopsAfterSixtySecondsReleased() {
+@Test func recordingStopsAfterTenSecondsReleased() {
     var d = recordingDetector()
-    #expect(hold(&d, [], from: 10, to: 70) == [.stopRecording])
+    #expect(hold(&d, [], from: 10, to: 20) == [.stopRecording])
     #expect(d.state == .idle)
 }
 
