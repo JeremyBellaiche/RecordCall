@@ -17,6 +17,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/RecordCall"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+# Icon: regenerate with scripts/make-icon.swift, then iconutil -c icns.
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # Les traductions vont dans le bundle principal : macOS y lit la langue à afficher
 # et les textes des demandes d'autorisation (InfoPlist.strings).
 cp -R Sources/RecordCallCore/Resources/*.lproj "$APP/Contents/Resources/"
