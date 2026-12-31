@@ -147,7 +147,7 @@ open -n build/RecordCall.app --args --show-settings                  # opens the
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening a pull request, run `scripts/test.sh` and add tests for any change to `RecordCallCore` or `RecordCallAudio`. Code comments and commit messages are in French; English is fine for issues and pull requests.
+Issues and pull requests are welcome. Before opening a pull request, run `scripts/test.sh` and add tests for any change to `RecordCallCore` or `RecordCallAudio`. Code comments are in French for now; commit messages, issues and pull requests are in English.
 
 ## License
 
