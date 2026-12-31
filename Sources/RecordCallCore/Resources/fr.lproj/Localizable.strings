@@ -63,6 +63,10 @@
 "settings.ignored.empty" = "Aucune. Le bouton « Toujours ignorer cette app » d'une notification ajoute l'app ici.";
 "settings.ignored.remove" = "Retirer";
 "settings.login.toggle" = "Lancer RecordCall à l'ouverture de session";
+"settings.updates.title" = "Mises à jour";
+"settings.updates.automatic" = "Mettre à jour automatiquement";
+"settings.updates.version" = "Version %@";
+"settings.updates.check" = "Rechercher une mise à jour…";
 "settings.login.error" = "Réglage impossible. Placez RecordCall dans le dossier Applications, puis réessayez.";
 "menu.recent" = "Dernières réunions";
 "menu.open" = "Ouvrir RecordCall";

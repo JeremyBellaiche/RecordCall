@@ -63,6 +63,10 @@
 "settings.ignored.empty" = "无。点按通知中的“始终忽略此 App”按钮，即可将 App 添加到此处。";
 "settings.ignored.remove" = "移除";
 "settings.login.toggle" = "登录时打开 RecordCall";
+"settings.updates.title" = "更新";
+"settings.updates.automatic" = "自动更新";
+"settings.updates.version" = "版本 %@";
+"settings.updates.check" = "检查更新…";
 "settings.login.error" = "无法更改此设置。请将 RecordCall 移到“应用程序”文件夹，然后重试。";
 "menu.recent" = "最近的会议";
 "menu.open" = "打开 RecordCall";

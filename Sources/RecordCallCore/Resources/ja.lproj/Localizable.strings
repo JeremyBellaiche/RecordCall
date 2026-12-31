@@ -63,6 +63,10 @@
 "settings.ignored.empty" = "なし。通知の“このアプリを常に無視”ボタンを押すと、アプリがここに追加されます。";
 "settings.ignored.remove" = "削除";
 "settings.login.toggle" = "ログイン時にRecordCallを開く";
+"settings.updates.title" = "アップデート";
+"settings.updates.automatic" = "自動的にアップデート";
+"settings.updates.version" = "バージョン %@";
+"settings.updates.check" = "アップデートを確認…";
 "settings.login.error" = "設定を変更できませんでした。RecordCallを“アプリケーション”フォルダに移動してから、やり直してください。";
 "menu.recent" = "最近のミーティング";
 "menu.open" = "RecordCallを開く";

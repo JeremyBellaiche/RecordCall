@@ -63,6 +63,10 @@
 "settings.ignored.empty" = "Keine. Die Taste „Diese App immer ignorieren“ in einer Mitteilung fügt die App hier hinzu.";
 "settings.ignored.remove" = "Entfernen";
 "settings.login.toggle" = "RecordCall bei der Anmeldung öffnen";
+"settings.updates.title" = "Updates";
+"settings.updates.automatic" = "Automatisch aktualisieren";
+"settings.updates.version" = "Version %@";
+"settings.updates.check" = "Nach Updates suchen …";
 "settings.login.error" = "Einstellung konnte nicht geändert werden. Bewege RecordCall in den Ordner „Programme“ und versuche es erneut.";
 "menu.recent" = "Letzte Meetings";
 "menu.open" = "RecordCall öffnen";

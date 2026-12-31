@@ -336,6 +336,7 @@ final class AppCoordinator {
                 settings: settings,
                 store: store,
                 engine: engine,
+                updates: updates,
                 onIgnoredAppsChanged: { [weak self] in
                     guard let self else { return }
                     self.detector.excludedBundleIDs = self.settings.excludedBundleIDs

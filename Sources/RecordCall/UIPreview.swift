@@ -15,7 +15,7 @@ enum UIPreview {
         let store = MeetingStore(settings: settings)
         let library = LibraryModel(store: store, settings: settings)
         let actions = AppActions()
-        let settingsModel = SettingsModel(settings: settings, store: store, engine: WhisperEngine(), onIgnoredAppsChanged: {})
+        let settingsModel = SettingsModel(settings: settings, store: store, engine: WhisperEngine(), updates: UpdateController.makeIfConfigured(), onIgnoredAppsChanged: {})
         library.reload()
         let permissions = PermissionsModel(store: store, defaults: defaults)
         let out = URL(fileURLWithPath: output, isDirectory: true)
@@ -39,6 +39,8 @@ enum UIPreview {
         mainWindow("fenetre-autre-reunion.png", appearance: .darkAqua)
         library.selection = .settings
         mainWindow("fenetre-reglages.png", appearance: .darkAqua)
+        // Les réglages en entier : la fenêtre n'en montre que le haut.
+        snapshot(SettingsView(model: settingsModel), size: NSSize(width: 700, height: 1300), appearance: .aqua, to: out.appendingPathComponent("reglages-complets.png"))
         library.selection = .permissions
         mainWindow("fenetre-autorisations.png", appearance: .aqua)
         library.selection = nil
