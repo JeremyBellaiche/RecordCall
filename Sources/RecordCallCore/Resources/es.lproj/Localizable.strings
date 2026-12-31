@@ -147,3 +147,8 @@
 "mainmenu.window" = "Ventana";
 "mainmenu.close" = "Cerrar";
 "mainmenu.minimize" = "Minimizar";
+"home.greeting.morning" = "Buenos días.";
+"home.greeting.afternoon" = "Buenas tardes.";
+"home.greeting.evening" = "Buenas noches.";
+"nav.home" = "Inicio";
+"nav.meetings" = "Reuniones";

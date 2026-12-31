@@ -147,3 +147,8 @@
 "mainmenu.window" = "Finestra";
 "mainmenu.close" = "Chiudi";
 "mainmenu.minimize" = "Contrai";
+"home.greeting.morning" = "Buongiorno.";
+"home.greeting.afternoon" = "Buon pomeriggio.";
+"home.greeting.evening" = "Buonasera.";
+"nav.home" = "Home";
+"nav.meetings" = "Riunioni";

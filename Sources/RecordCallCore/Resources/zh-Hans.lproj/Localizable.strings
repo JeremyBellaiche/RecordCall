@@ -147,3 +147,8 @@
 "mainmenu.window" = "窗口";
 "mainmenu.close" = "关闭";
 "mainmenu.minimize" = "最小化";
+"home.greeting.morning" = "早上好。";
+"home.greeting.afternoon" = "下午好。";
+"home.greeting.evening" = "晚上好。";
+"nav.home" = "主页";
+"nav.meetings" = "会议";

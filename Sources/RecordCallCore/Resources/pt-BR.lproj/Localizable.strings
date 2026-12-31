@@ -147,3 +147,8 @@
 "mainmenu.window" = "Janela";
 "mainmenu.close" = "Fechar";
 "mainmenu.minimize" = "Minimizar";
+"home.greeting.morning" = "Bom dia.";
+"home.greeting.afternoon" = "Boa tarde.";
+"home.greeting.evening" = "Boa noite.";
+"nav.home" = "Início";
+"nav.meetings" = "Reuniões";
