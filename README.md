@@ -130,7 +130,7 @@ scripts/build-app.sh       # release build, assembled into build/RecordCall.app
 scripts/package-dmg.sh     # wraps the app into build/RecordCall.dmg
 ```
 
-GitHub Actions runs the tests on every pull request. On `main`, it then builds the app and publishes the disk image as a release (`.github/workflows/ci.yml`).
+GitHub Actions runs the tests on every pull request. On `main`, it then builds the app and publishes the disk image as a release (`.github/workflows/ci.yml`). [docs/RELEASING.md](docs/RELEASING.md) explains the release process and how to set up Apple signing and notarization.
 
 The code is a Swift package with three targets:
 
