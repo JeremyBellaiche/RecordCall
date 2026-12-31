@@ -4,22 +4,18 @@ import Foundation
 public enum MarkdownRenderer {
     public static func render(
         _ meeting: Meeting,
-        locale: Locale = Locale(identifier: "fr_FR"),
+        locale: Locale? = nil,
         timeZone: TimeZone = .current
     ) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "d MMMM yyyy, HH'h'mm"
-
+        let date = MeetingLibrary.dateTime(meeting.startedAt, timeZone: timeZone, locale: locale)
         var lines = [
-            "# \(meeting.title) — \(formatter.string(from: meeting.startedAt)) (\(duration(meeting.durationSeconds)))",
+            "# \(meeting.title) — \(date) (\(duration(meeting.durationSeconds)))",
             "",
         ]
         if meeting.segments.isEmpty {
-            lines.append("(aucune parole détectée)")
+            lines.append(tr("transcript.empty"))
         } else {
-            lines += meeting.segments.map { "[\(timestamp($0.start))] \($0.speaker.rawValue) : \($0.text)" }
+            lines += meeting.segments.map { tr("transcript.line", timestamp($0.start), $0.speaker.displayName, $0.text) }
         }
         return lines.joined(separator: "\n") + "\n"
     }
@@ -30,8 +26,6 @@ public enum MarkdownRenderer {
     }
 
     static func duration(_ seconds: Int) -> String {
-        guard seconds >= 60 else { return "moins d'une minute" }
-        let minutes = Int((Double(seconds) / 60).rounded())
-        return minutes < 60 ? "\(minutes) min" : String(format: "%d h %02d", minutes / 60, minutes % 60)
+        seconds < 60 ? tr("duration.underMinute") : MeetingLibrary.duration(seconds)
     }
 }

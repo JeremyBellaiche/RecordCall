@@ -149,7 +149,7 @@ private func teamsMeeting(duration: Int, segments: [Segment]) -> Meeting {
         Segment(start: 9, end: 12, speaker: .others, text: "Bonjour, on commence ?"),
     ])
     #expect(MarkdownRenderer.render(meeting, timeZone: paris) == """
-    # Réunion Teams — 29 décembre 2026, 14h30 (42 min)
+    # Réunion Teams — 29 décembre 2026 à 14:30 (42 min)
 
     [00:00:04] Moi : Bonjour à tous…
     [00:00:09] Autres : Bonjour, on commence ?
@@ -165,7 +165,7 @@ private func teamsMeeting(duration: Int, segments: [Segment]) -> Meeting {
 @Test func markdownForMeetingWithoutSpeech() {
     let meeting = teamsMeeting(duration: 600, segments: [])
     #expect(MarkdownRenderer.render(meeting, timeZone: paris) == """
-    # Réunion Teams — 29 décembre 2026, 14h30 (10 min)
+    # Réunion Teams — 29 décembre 2026 à 14:30 (10 min)
 
     (aucune parole détectée)
 
@@ -174,16 +174,16 @@ private func teamsMeeting(duration: Int, segments: [Segment]) -> Meeting {
 
 @Test func markdownForVeryShortMeeting() {
     let meeting = teamsMeeting(duration: 3, segments: [])
-    #expect(MarkdownRenderer.render(meeting, timeZone: paris).hasPrefix("# Réunion Teams — 29 décembre 2026, 14h30 (moins d'une minute)\n"))
+    #expect(MarkdownRenderer.render(meeting, timeZone: paris).hasPrefix("# Réunion Teams — 29 décembre 2026 à 14:30 (moins d'une minute)\n"))
 }
 
 @Test func markdownDurationPastOneHour() {
     let meeting = teamsMeeting(duration: 3900, segments: [])
-    #expect(MarkdownRenderer.render(meeting, timeZone: paris).hasPrefix("# Réunion Teams — 29 décembre 2026, 14h30 (1 h 05)\n"))
+    #expect(MarkdownRenderer.render(meeting, timeZone: paris).hasPrefix("# Réunion Teams — 29 décembre 2026 à 14:30 (1 h 05)\n"))
 }
 
 @Test func markdownForManualRecordingHasPlainTitle() {
     var meeting = Meeting(app: nil, startedAt: teamsMeeting(duration: 0, segments: []).startedAt)
     meeting.durationSeconds = 120
-    #expect(MarkdownRenderer.render(meeting, timeZone: paris).hasPrefix("# Réunion — 29 décembre 2026, 14h30 (2 min)\n"))
+    #expect(MarkdownRenderer.render(meeting, timeZone: paris).hasPrefix("# Réunion — 29 décembre 2026 à 14:30 (2 min)\n"))
 }

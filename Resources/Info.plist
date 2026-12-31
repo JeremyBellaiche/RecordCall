@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
     <key>CFBundleIdentifier</key>
     <string>dev.recordcall.app</string>
     <key>CFBundleName</key>
@@ -21,8 +23,8 @@
     <key>LSMinimumSystemVersion</key>
     <string>15.0</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>RecordCall enregistre votre micro pendant les réunions que vous choisissez d'enregistrer.</string>
+    <string>RecordCall records your microphone during the meetings you choose to record.</string>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>RecordCall enregistre le son de l'ordinateur pour capter les autres participants.</string>
+    <string>RecordCall records computer audio to capture the other participants.</string>
 </dict>
 </plist>

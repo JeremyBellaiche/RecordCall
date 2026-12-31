@@ -62,21 +62,21 @@ private struct PromptView: View {
                     .font(.system(size: 24))
                     .foregroundStyle(.red)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Réunion détectée").font(.headline)
-                    Text("\(appName) utilise le micro.")
+                    Text(tr("prompt.title")).font(.headline)
+                    Text(tr("prompt.body", appName))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
             HStack(spacing: 8) {
-                Button("Enregistrer") { onAction(.record) }
+                Button(tr("action.record")) { onAction(.record) }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
-                Button("Ignorer") { onAction(.ignore) }
+                Button(tr("action.ignore")) { onAction(.ignore) }
                 Spacer(minLength: 0)
                 Menu {
-                    Button("Toujours ignorer \(appName)") { onAction(.alwaysIgnore) }
+                    Button(tr("action.alwaysIgnoreNamed", appName)) { onAction(.alwaysIgnore) }
                 } label: {
                     Image(systemName: "ellipsis")
                 }

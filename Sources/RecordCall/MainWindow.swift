@@ -31,7 +31,7 @@ struct MainWindowView: View {
         List(selection: deferred(\.selection)) {
             if !permissions.pending.isEmpty {
                 Label {
-                    Text("Autorisations")
+                    Text(tr("common.permissions"))
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }
@@ -47,10 +47,10 @@ struct MainWindowView: View {
                 }
             }
         }
-        .searchable(text: deferred(\.query), placement: .sidebar, prompt: "Rechercher dans les réunions")
+        .searchable(text: deferred(\.query), placement: .sidebar, prompt: tr("search.prompt"))
         .overlay {
             if library.sections.isEmpty, !library.query.isEmpty {
-                Text("Aucun résultat").foregroundStyle(.secondary)
+                Text(tr("search.noResults")).foregroundStyle(.secondary)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -58,7 +58,7 @@ struct MainWindowView: View {
                 Divider()
                 if permissions.pending.isEmpty {
                     Button { library.selection = .permissions } label: {
-                        Label("Autorisations", systemImage: "checkmark.shield")
+                        Label(tr("common.permissions"), systemImage: "checkmark.shield")
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
@@ -73,7 +73,7 @@ struct MainWindowView: View {
                     .padding(.top, 8)
                 }
                 Button { library.selection = .settings } label: {
-                    Label("Réglages", systemImage: "gearshape")
+                    Label(tr("common.settings"), systemImage: "gearshape")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 7)
@@ -92,10 +92,10 @@ struct MainWindowView: View {
     @ViewBuilder private var detail: some View {
         if library.selection == .settings {
             SettingsView(model: settingsModel)
-                .navigationTitle("Réglages")
+                .navigationTitle(tr("common.settings"))
         } else if library.selection == .permissions {
             PermissionsView(permissions: permissions, library: library)
-                .navigationTitle("Autorisations")
+                .navigationTitle(tr("common.permissions"))
         } else if let entry = library.selectedEntry {
             MeetingDetailView(entry: entry, library: library, player: player, actions: actions)
                 .navigationTitle(entry.meeting.title)
@@ -122,11 +122,11 @@ private struct MeetingRow: View {
             Spacer(minLength: 4)
             switch entry.meeting.status {
             case .recording:
-                Image(systemName: "record.circle.fill").foregroundStyle(.red).help("Enregistrement en cours")
+                Image(systemName: "record.circle.fill").foregroundStyle(.red).help(tr("state.recording"))
             case .recorded:
-                ProgressView().controlSize(.small).help("Transcription en cours")
+                ProgressView().controlSize(.small).help(tr("state.transcribingShort"))
             case .failed:
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).help("Échec")
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).help(tr("status.failed"))
             case .transcribed:
                 EmptyView()
             }
@@ -149,14 +149,14 @@ private struct EmptyLibraryView: View {
                 .font(.system(size: 40))
                 .foregroundStyle(.tertiary)
             if library.entries.isEmpty {
-                Text("Aucune réunion pour l'instant").font(.title3)
-                Text("Rejoignez un appel : RecordCall vous proposera de l'enregistrer.")
+                Text(tr("empty.title")).font(.title3)
+                Text(tr("empty.detail"))
                     .foregroundStyle(.secondary)
-                Button("Démarrer un enregistrement") { actions.startManual() }
+                Button(tr("action.startRecording")) { actions.startManual() }
                     .padding(.top, 6)
                     .disabled({ if case .recording = library.state { return true } else { return false } }())
             } else {
-                Text("Choisissez une réunion").font(.title3).foregroundStyle(.secondary)
+                Text(tr("empty.choose")).font(.title3).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -189,11 +189,11 @@ private struct MeetingDetailView: View {
             player.load(entry.hasAudio ? entry.audioURL : nil)
         }
         .onDisappear { player.pause() }
-        .confirmationDialog("Supprimer cette réunion ?", isPresented: $confirmingDelete.value) {
-            Button("Mettre à la corbeille", role: .destructive) { actions.delete(entry.folder) }
-            Button("Annuler", role: .cancel) {}
+        .confirmationDialog(tr("delete.confirm.title"), isPresented: $confirmingDelete.value) {
+            Button(tr("delete.confirm.action"), role: .destructive) { actions.delete(entry.folder) }
+            Button(tr("common.cancel"), role: .cancel) {}
         } message: {
-            Text("L'audio et la transcription sont déplacés dans la corbeille.")
+            Text(tr("delete.confirm.message"))
         }
     }
 
@@ -211,7 +211,7 @@ private struct MeetingDetailView: View {
                             .frame(width: 18, height: 18)
                     }
                     .keyboardShortcut(.space, modifiers: [])
-                    .help(player.isPlaying ? "Pause" : "Lire")
+                    .help(player.isPlaying ? tr("player.pause") : tr("player.play"))
                     Slider(
                         value: Binding(get: { player.currentTime }, set: { player.seek(to: $0) }),
                         in: 0...max(player.duration, 0.1)
@@ -227,7 +227,7 @@ private struct MeetingDetailView: View {
                     }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
-                    .help("Vitesse d'écoute")
+                    .help(tr("player.speed"))
                 }
             }
             HStack(spacing: 8) {
@@ -237,25 +237,25 @@ private struct MeetingDetailView: View {
                     copied.value = true
                     Task { try? await Task.sleep(for: .seconds(1.5)); copied.value = false }
                 } label: {
-                    Label(copied.value ? "Copié" : "Copier", systemImage: copied.value ? "checkmark" : "doc.on.doc")
+                    Label(copied.value ? tr("action.copied") : tr("action.copy"), systemImage: copied.value ? "checkmark" : "doc.on.doc")
                 }
                 .disabled(meeting.segments.isEmpty)
                 Button { actions.retranscribe(entry.folder) } label: {
-                    Label("Retranscrire", systemImage: "arrow.clockwise")
+                    Label(tr("action.retranscribe"), systemImage: "arrow.clockwise")
                 }
                 .disabled(busy || !entry.hasAudio)
                 if library.webhookConfigured {
                     Button { actions.resendWebhook(entry.folder) } label: {
-                        Label("Renvoyer au webhook", systemImage: "paperplane")
+                        Label(tr("action.resendWebhook"), systemImage: "paperplane")
                     }
                     .disabled(meeting.status != .transcribed)
                 }
                 Button { NSWorkspace.shared.activateFileViewerSelecting([entry.folder]) } label: {
-                    Label("Dossier", systemImage: "folder")
+                    Label(tr("action.folder"), systemImage: "folder")
                 }
                 Spacer()
                 Button(role: .destructive) { confirmingDelete.value = true } label: {
-                    Label("Supprimer", systemImage: "trash")
+                    Label(tr("action.delete"), systemImage: "trash")
                 }
                 .disabled(busy)
             }
@@ -264,19 +264,19 @@ private struct MeetingDetailView: View {
 
     @ViewBuilder private var content: some View {
         if meeting.status == .recording {
-            StatusMessage(symbol: "record.circle.fill", tint: .red, title: "Enregistrement en cours",
-                          detail: "La transcription démarrera à la fin de l'appel.")
+            StatusMessage(symbol: "record.circle.fill", tint: .red, title: tr("state.recording"),
+                          detail: tr("detail.recording.detail"))
         } else if library.isTranscribing(entry) {
             VStack(spacing: 10) {
                 ProgressView()
-                Text("Transcription en cours…").foregroundStyle(.secondary)
+                Text(tr("state.transcribing")).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if meeting.status == .failed {
-            StatusMessage(symbol: "exclamationmark.triangle.fill", tint: .orange, title: "La transcription a échoué",
-                          detail: entry.hasAudio ? "L'audio est conservé : utilisez « Retranscrire »." : "Aucun audio exploitable n'a été conservé.")
+            StatusMessage(symbol: "exclamationmark.triangle.fill", tint: .orange, title: tr("detail.failed.title"),
+                          detail: entry.hasAudio ? tr("detail.failed.withAudio") : tr("detail.failed.noAudio"))
         } else if meeting.segments.isEmpty {
-            StatusMessage(symbol: "text.badge.xmark", tint: .secondary, title: "Aucune parole détectée", detail: "")
+            StatusMessage(symbol: "text.badge.xmark", tint: .secondary, title: tr("detail.noSpeech"), detail: "")
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -310,12 +310,13 @@ private struct SegmentRow: View {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
-            .help("Écouter à partir d'ici")
+            .help(tr("player.listenFromHere"))
             .frame(width: 58, alignment: .leading)
-            Text(segment.speaker.rawValue)
+            Text(segment.speaker.displayName)
+                .lineLimit(1)
                 .fontWeight(.semibold)
                 .foregroundStyle(segment.speaker == .me ? .primary : .secondary)
-                .frame(width: 56, alignment: .leading)
+                .frame(width: 68, alignment: .leading)
             Text(segment.text.trimmingCharacters(in: .whitespaces))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)

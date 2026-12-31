@@ -52,7 +52,7 @@ final class MicActivityMonitor {
         if let bundleID, let owner = AppResolver.knownOwner(ofBundleID: bundleID) {
             return owner
         }
-        let processName = path.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "Processus \(pid)"
+        let processName = path.map { URL(fileURLWithPath: $0).lastPathComponent } ?? tr("process.unknown", pid)
         return AudioProcess(bundleID: bundleID?.isEmpty == false ? bundleID! : processName, name: processName)
     }
 

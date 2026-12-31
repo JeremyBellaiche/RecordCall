@@ -126,19 +126,19 @@ final class PermissionsModel: ObservableObject {
 extension PermissionKind {
     var title: String {
         switch self {
-        case .microphone: "Microphone"
-        case .systemAudio: "Son de l'ordinateur"
-        case .meetingsFolder: "Dossier des réunions"
-        case .notifications: "Notifications"
+        case .microphone: tr("permission.microphone.title")
+        case .systemAudio: tr("permission.systemAudio.title")
+        case .meetingsFolder: tr("common.meetingsFolder")
+        case .notifications: tr("permission.notifications.title")
         }
     }
 
     var reason: String {
         switch self {
-        case .microphone: "Pour enregistrer votre voix."
-        case .systemAudio: "Pour enregistrer les autres participants."
-        case .meetingsFolder: "Pour ranger l'audio et les transcriptions."
-        case .notifications: "Pour vous prévenir quand une transcription est prête. Facultatif."
+        case .microphone: tr("permission.microphone.reason")
+        case .systemAudio: tr("permission.systemAudio.reason")
+        case .meetingsFolder: tr("permission.meetingsFolder.reason")
+        case .notifications: tr("permission.notifications.reason")
         }
     }
 
@@ -161,11 +161,11 @@ struct PermissionsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(permissions.pending.isEmpty ? "Tout est prêt" : "Quelques autorisations à régler")
+                    Text(permissions.pending.isEmpty ? tr("permissions.ready.title") : tr("permissions.pending.title"))
                         .font(.title2.weight(.semibold))
                     Text(permissions.pending.isEmpty
-                        ? "RecordCall a tout ce qu'il faut pour enregistrer et transcrire vos réunions."
-                        : "macOS demande votre accord pour chacun de ces accès. Rien n'est envoyé hors de votre Mac.")
+                        ? tr("permissions.ready.detail")
+                        : tr("permissions.pending.detail"))
                         .foregroundStyle(.secondary)
                 }
                 VStack(spacing: 0) {
@@ -210,15 +210,15 @@ struct PermissionsView: View {
     @ViewBuilder private func badge(_ kind: PermissionKind, _ state: PermissionState) -> some View {
         switch state {
         case .granted:
-            Label("Autorisé", systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.callout)
+            Label(tr("badge.granted"), systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.callout)
         case .denied:
-            Label("Refusé", systemImage: "xmark.circle.fill")
+            Label(tr("badge.denied"), systemImage: "xmark.circle.fill")
                 .foregroundStyle(PermissionChecklist.needsAttention(kind, state) ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                 .font(.callout)
         case .notAsked:
-            Label("À autoriser", systemImage: "circle.dashed").foregroundStyle(.orange).font(.callout)
+            Label(tr("badge.toAllow"), systemImage: "circle.dashed").foregroundStyle(.orange).font(.callout)
         case .unknown:
-            Label("À vérifier", systemImage: "questionmark.circle")
+            Label(tr("badge.toCheck"), systemImage: "questionmark.circle")
                 .foregroundStyle(PermissionChecklist.needsAttention(kind, state) ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                 .font(.callout)
         }
@@ -227,13 +227,13 @@ struct PermissionsView: View {
     private func hint(_ kind: PermissionKind, _ state: PermissionState) -> String? {
         switch (kind, state) {
         case (.systemAudio, .unknown) where permissions.systemAudioTestFailed:
-            "Rien n'a été capté. Si macOS vient de vous demander l'accès, acceptez puis relancez l'essai. Sinon, montez le volume ou autorisez RecordCall dans Réglages Système."
+            tr("hint.systemTestFailed")
         case (.systemAudio, .unknown):
-            "macOS ne dit pas si cet accès est accordé : un essai de deux secondes joue un son et vérifie qu'il est capté."
+            tr("hint.systemTest")
         case (.meetingsFolder, .denied):
-            "RecordCall ne peut pas lire ou écrire dans ce dossier. Autorisez-le dans Fichiers et dossiers, ou choisissez un autre dossier dans Réglages."
+            tr("hint.folder")
         case (.microphone, .denied):
-            "Activez RecordCall dans la liste Microphone des Réglages Système."
+            tr("hint.mic")
         default:
             nil
         }
@@ -248,17 +248,17 @@ struct PermissionsView: View {
                 if permissions.testingSystemAudio {
                     ProgressView().controlSize(.small)
                 } else {
-                    Button(permissions.systemAudioTestFailed ? "Refaire l'essai" : "Faire l'essai") { permissions.request(kind) }
+                    Button(permissions.systemAudioTestFailed ? tr("action.rerunTest") : tr("action.runTest")) { permissions.request(kind) }
                         .disabled(isRecording)
                 }
                 if permissions.systemAudioTestFailed {
-                    Button("Ouvrir les Réglages") { permissions.openSystemSettings(for: kind) }
+                    Button(tr("action.openSettings")) { permissions.openSystemSettings(for: kind) }
                 }
             }
         case (_, .notAsked):
-            Button("Autoriser") { permissions.request(kind) }
+            Button(tr("action.allow")) { permissions.request(kind) }
         default:
-            Button("Ouvrir les Réglages") { permissions.openSystemSettings(for: kind) }
+            Button(tr("action.openSettings")) { permissions.openSystemSettings(for: kind) }
         }
     }
 

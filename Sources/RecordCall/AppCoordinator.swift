@@ -189,11 +189,11 @@ final class AppCoordinator {
                 notifier.showError(warning)
             }
             if store.usedFallbackFolder {
-                notifier.showError("Dossier des réunions inaccessible : cette réunion est enregistrée dans Documents/Réunions.")
+                notifier.showError(tr("error.folderFallback", AppSettings.defaultMeetingsFolder.lastPathComponent))
             }
         } catch {
             NSLog("RecordCall : démarrage impossible : %@", String(describing: error))
-            notifier.showError("L'enregistrement n'a pas pu démarrer. Vérifiez les autorisations Microphone et Enregistrement de l'audio système dans Réglages Système.")
+            notifier.showError(tr("error.startFailed"))
             send(.manualStop)
         }
     }
@@ -209,17 +209,17 @@ final class AppCoordinator {
             // Un appel silencieux ne prouve rien ; un son capté prouve que l'accès est accordé.
             if !result.systemSilent { permissions.recordSystemAudio(captured: true) }
             if result.micSilent, !current.warnedMic {
-                notifier.showError("Le micro n'a rien capté. Vérifiez Réglages Système > Confidentialité > Microphone.")
+                notifier.showError(tr("error.micSilent"))
             }
             if result.systemSilent, !current.warnedSystem {
-                notifier.showError("Le son de l'ordinateur n'a pas été capté. Vérifiez Réglages Système > Confidentialité > Enregistrement de l'écran et de l'audio système.")
+                notifier.showError(tr("error.systemSilent"))
             }
             didRecord(folder: current.folder)
         } catch {
             NSLog("RecordCall : finalisation impossible : %@", String(describing: error))
             current.meeting.status = .failed
             try? store.save(current.meeting, in: current.folder)
-            notifier.showError("L'enregistrement n'a pas pu être finalisé. Ce qui a été capté est conservé : RecordCall réessaiera au prochain lancement, ou via « Retranscrire ».")
+            notifier.showError(tr("error.finalizeFailed"))
         }
     }
 
@@ -287,11 +287,11 @@ final class AppCoordinator {
         case let .done(meeting, webhookFailed):
             notifier.showTranscriptReady(title: meeting.title, folder: folder)
             if webhookFailed {
-                notifier.showError("L'envoi au webhook a échoué. Vous pouvez le renvoyer depuis le menu.")
+                notifier.showError(tr("error.webhookFailedRetry"))
             }
         case let .failed(_, error):
             NSLog("RecordCall : transcription impossible : %@", String(describing: error))
-            notifier.showError("La transcription a échoué. L'audio est conservé.")
+            notifier.showError(tr("error.transcriptionFailed"))
         }
     }
 
@@ -310,10 +310,10 @@ final class AppCoordinator {
         Task {
             do {
                 try await transcriptions.sendWebhook(folder: folder)
-                notifier.showError("Transcription renvoyée au webhook.")
+                notifier.showError(tr("info.webhookResent"))
             } catch {
                 NSLog("RecordCall : renvoi au webhook en échec : %@", String(describing: error))
-                notifier.showError("L'envoi au webhook a échoué.")
+                notifier.showError(tr("error.webhookFailed"))
             }
         }
     }
@@ -349,7 +349,7 @@ final class AppCoordinator {
             try FileManager.default.trashItem(at: folder, resultingItemURL: nil)
         } catch {
             NSLog("RecordCall : suppression impossible : %@", String(describing: error))
-            notifier.showError("La réunion n'a pas pu être mise à la corbeille.")
+            notifier.showError(tr("error.trashFailed"))
         }
         library.reload()
     }

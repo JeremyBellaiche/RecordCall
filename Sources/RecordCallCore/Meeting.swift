@@ -1,8 +1,17 @@
 import Foundation
 
+/// Les valeurs brutes sont le format des fichiers et du webhook : elles ne se traduisent pas.
 public enum Speaker: String, Codable, Sendable {
     case me = "Moi"
     case others = "Autres"
+
+    /// Nom affiché, dans la langue de l'utilisateur.
+    public var displayName: String {
+        switch self {
+        case .me: tr("speaker.me")
+        case .others: tr("speaker.others")
+        }
+    }
 }
 
 public struct Segment: Equatable, Codable, Sendable {
@@ -53,6 +62,6 @@ public struct Meeting: Codable, Equatable, Identifiable, Sendable {
     }
 
     public var title: String {
-        appShortName.map { "Réunion \($0)" } ?? "Réunion"
+        appShortName.map { tr("meeting.titleWithApp", $0) } ?? tr("meeting.title")
     }
 }

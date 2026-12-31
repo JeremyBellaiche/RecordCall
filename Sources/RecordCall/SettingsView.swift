@@ -58,7 +58,7 @@ final class SettingsModel: ObservableObject {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "Choisir"
+        panel.prompt = tr("settings.choose")
         panel.directoryURL = settings.meetingsFolder
         guard panel.runModal() == .OK, let url = panel.url else { return }
         settings.meetingsFolder = url
@@ -78,7 +78,7 @@ final class SettingsModel: ObservableObject {
                 }
                 downloaded.insert(model.id)
             } catch {
-                downloadErrors[model.id] = "Téléchargement impossible."
+                downloadErrors[model.id] = tr("settings.model.downloadFailed")
             }
             downloadProgress[model.id] = nil
         }
@@ -92,11 +92,11 @@ final class SettingsModel: ObservableObject {
             do {
                 // Un seul essai : ici on veut une réponse immédiate, pas des relances.
                 try await WebhookSender(transport: URLSessionTransport(), retryDelays: []).send(.sample(), to: url)
-                webhookStatus = "Envoyé"
+                webhookStatus = tr("settings.webhook.sent")
             } catch let WebhookError.httpStatus(code) {
-                webhookStatus = "Échec : le serveur a répondu \(code)."
+                webhookStatus = tr("settings.webhook.httpError", code)
             } catch {
-                webhookStatus = "Échec : serveur injoignable."
+                webhookStatus = tr("settings.webhook.unreachable")
             }
             sendingTest = false
         }
@@ -117,7 +117,7 @@ final class SettingsModel: ObservableObject {
             }
             launchAtLoginError = ""
         } catch {
-            launchAtLoginError = "Réglage impossible. Placez RecordCall dans le dossier Applications, puis réessayez."
+            launchAtLoginError = tr("settings.login.error")
         }
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
@@ -128,25 +128,25 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Dossier des réunions") {
+            Section(tr("common.meetingsFolder")) {
                 HStack {
                     Text(model.folderPath)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .textSelection(.enabled)
                     Spacer()
-                    Button("Choisir…") { model.chooseFolder() }
+                    Button(tr("settings.chooseEllipsis")) { model.chooseFolder() }
                 }
                 if model.usedFallbackFolder {
-                    Label("Dossier inaccessible, les réunions vont dans Documents/Réunions.", systemImage: "exclamationmark.triangle")
+                    Label(tr("settings.folder.fallback", AppSettings.defaultMeetingsFolder.lastPathComponent), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.orange)
                 }
             }
 
-            Section("Modèle de transcription") {
-                Picker("Modèle", selection: $model.modelID) {
+            Section(tr("settings.model.title")) {
+                Picker(tr("settings.model.picker"), selection: $model.modelID) {
                     ForEach(ModelCatalog.all) { item in
-                        Text("\(item.label) — \(item.id) (\(item.approxSize))").tag(item.id)
+                        Text(verbatim: "\(item.label) — \(item.id) (\(item.approxSize))").tag(item.id)
                     }
                 }
                 .pickerStyle(.radioGroup)
@@ -158,65 +158,65 @@ struct SettingsView: View {
                         Spacer()
                         if let progress = model.downloadProgress[item.id] {
                             ProgressView(value: progress).frame(width: 140)
-                            Text("\(Int(progress * 100)) %").monospacedDigit().foregroundStyle(.secondary)
+                            Text(verbatim: progress.formatted(.percent.precision(.fractionLength(0)).locale(L10n.locale))).monospacedDigit().foregroundStyle(.secondary)
                         } else if model.downloaded.contains(item.id) {
-                            Text("Téléchargé").foregroundStyle(.secondary)
+                            Text(tr("settings.model.downloaded")).foregroundStyle(.secondary)
                         } else {
                             if let error = model.downloadErrors[item.id] {
                                 Text(error).foregroundStyle(.red)
                             }
-                            Button("Télécharger") { model.download(item) }
+                            Button(tr("settings.model.download")) { model.download(item) }
                         }
                     }
                 }
-                Text("Un modèle non téléchargé l'est automatiquement à la première transcription qui l'utilise.")
+                Text(tr("settings.model.hint"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
 
-            Section("Langue") {
-                Picker("Langue des réunions", selection: $model.language) {
-                    Text("Automatique").tag(TranscriptionLanguage.auto)
-                    Text("Français").tag(TranscriptionLanguage.fr)
-                    Text("Anglais").tag(TranscriptionLanguage.en)
+            Section(tr("settings.language.title")) {
+                Picker(tr("settings.language.picker"), selection: $model.language) {
+                    Text(tr("language.auto")).tag(TranscriptionLanguage.auto)
+                    Text(tr("language.fr")).tag(TranscriptionLanguage.fr)
+                    Text(tr("language.en")).tag(TranscriptionLanguage.en)
                 }
             }
 
-            Section("Webhook") {
-                TextField("URL", text: $model.webhookURL, prompt: Text("https://exemple.fr/webhook"))
+            Section(tr("settings.webhook.title")) {
+                TextField("URL", text: $model.webhookURL, prompt: Text(verbatim: "https://example.com/webhook"))
                     .textFieldStyle(.roundedBorder)
                     .labelsHidden()
                 if model.webhookIsInvalid {
-                    Text("URL non valide (https requis)").foregroundStyle(.red)
+                    Text(tr("settings.webhook.invalid")).foregroundStyle(.red)
                 }
                 HStack {
-                    Button("Envoyer un essai") { model.sendTestWebhook() }
+                    Button(tr("settings.webhook.sendTest")) { model.sendTestWebhook() }
                         .disabled(WebhookURL.validate(model.webhookURL) == nil || model.sendingTest)
                     if model.sendingTest { ProgressView().controlSize(.small) }
                     Text(model.webhookStatus).foregroundStyle(.secondary)
                 }
-                Text("Laissez vide pour ne rien envoyer. Seul le texte de la transcription est envoyé, jamais l'audio.")
+                Text(tr("settings.webhook.hint"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
 
-            Section("Apps ignorées") {
+            Section(tr("settings.ignored.title")) {
                 if model.ignoredApps.isEmpty {
-                    Text("Aucune. Le bouton « Toujours ignorer cette app » d'une notification ajoute l'app ici.")
+                    Text(tr("settings.ignored.empty"))
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(model.ignoredApps, id: \.bundleID) { app in
                         HStack {
                             Text(app.name)
                             Spacer()
-                            Button("Retirer") { model.removeIgnoredApp(app) }
+                            Button(tr("settings.ignored.remove")) { model.removeIgnoredApp(app) }
                         }
                     }
                 }
             }
 
             Section {
-                Toggle("Lancer RecordCall à l'ouverture de session", isOn: Binding(
+                Toggle(tr("settings.login.toggle"), isOn: Binding(
                     get: { model.launchAtLogin },
                     set: { model.setLaunchAtLogin($0) }
                 ))

@@ -75,7 +75,7 @@ struct StatusPanelView: View {
             if !library.entries.isEmpty {
                 Divider()
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Dernières réunions")
+                    Text(tr("menu.recent"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 6)
@@ -90,12 +90,12 @@ struct StatusPanelView: View {
             }
             Divider()
             HStack(spacing: 4) {
-                Button("Ouvrir RecordCall") { close(); actions.openMainWindow() }
+                Button(tr("menu.open")) { close(); actions.openMainWindow() }
                 Spacer()
                 Button { close(); actions.openSettings() } label: { Image(systemName: "gearshape") }
-                    .help("Réglages")
+                    .help(tr("common.settings"))
                 Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
-                    .help("Quitter RecordCall")
+                    .help(tr("menu.quit"))
             }
         }
         .padding(14)
@@ -135,30 +135,30 @@ struct StatusPanelView: View {
 
     private var title: String {
         switch library.state {
-        case .idle: "Prêt"
-        case .callDetected: "Appel détecté"
-        case .recording: "Enregistrement en cours"
-        case .transcribing: "Transcription en cours…"
+        case .idle: tr("state.ready")
+        case .callDetected: tr("state.callDetected")
+        case .recording: tr("state.recording")
+        case .transcribing: tr("state.transcribing")
         }
     }
 
     @ViewBuilder private var subtitle: some View {
         switch library.state {
-        case .idle: Text("Aucun appel en cours")
-        case let .callDetected(app): Text("\(app.name) utilise le micro")
+        case .idle: Text(tr("state.idle.subtitle"))
+        case let .callDetected(app): Text(tr("state.usingMic", app.name))
         case let .recording(since): Text(since, style: .timer).monospacedDigit()
-        case .transcribing: Text("Le texte arrive dans un instant")
+        case .transcribing: Text(tr("state.transcribing.subtitle"))
         }
     }
 
     @ViewBuilder private var primaryButton: some View {
         switch library.state {
         case .idle, .transcribing:
-            bigButton("Démarrer un enregistrement", symbol: "record.circle", prominent: false) { actions.startManual() }
+            bigButton(tr("action.startRecording"), symbol: "record.circle", prominent: false) { actions.startManual() }
         case .callDetected:
-            bigButton("Enregistrer", symbol: "record.circle.fill", prominent: true) { actions.acceptDetected() }
+            bigButton(tr("action.record"), symbol: "record.circle.fill", prominent: true) { actions.acceptDetected() }
         case .recording:
-            bigButton("Arrêter", symbol: "stop.fill", prominent: true) { actions.stop() }
+            bigButton(tr("action.stop"), symbol: "stop.fill", prominent: true) { actions.stop() }
         }
     }
 
@@ -180,7 +180,7 @@ struct StatusPanelView: View {
         let count = permissions.pending.count
         if count > 0 {
             Button { close(); actions.openPermissions() } label: {
-                Label(count == 1 ? "1 autorisation à régler" : "\(count) autorisations à régler", systemImage: "exclamationmark.triangle.fill")
+                Label(tr("permissions.pendingCount", count), systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -220,12 +220,6 @@ private struct RecentRow: View {
     }
 
     private var when: String {
-        let day = MeetingLibrary.dayTitle(for: entry.meeting.startedAt, now: Date())
-        if day == "Aujourd'hui" { return entry.timeText }
-        if day == "Hier" { return "Hier, \(entry.timeText)" }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
-        formatter.dateFormat = "d MMM"
-        return formatter.string(from: entry.meeting.startedAt)
+        MeetingLibrary.shortWhen(for: entry.meeting.startedAt, now: Date())
     }
 }

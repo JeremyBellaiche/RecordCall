@@ -111,28 +111,13 @@ final class LibraryModel: ObservableObject {
 }
 
 extension LibraryModel.Entry {
-    /// « 13h53 »
-    var timeText: String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
-        formatter.dateFormat = "HH'h'mm"
-        return formatter.string(from: meeting.startedAt)
-    }
+    /// « 13:53 », au format de la langue.
+    var timeText: String { MeetingLibrary.time(meeting.startedAt) }
 
-    /// « 31 décembre 2026, 13h53 »
-    var dateText: String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
-        formatter.dateFormat = "d MMMM yyyy, HH'h'mm"
-        return formatter.string(from: meeting.startedAt)
-    }
+    /// « 31 décembre 2026 à 13:53 »
+    var dateText: String { MeetingLibrary.dateTime(meeting.startedAt) }
 
-    var durationText: String {
-        let seconds = meeting.durationSeconds
-        if seconds < 60 { return "\(seconds) s" }
-        let minutes = Int((Double(seconds) / 60).rounded())
-        return minutes < 60 ? "\(minutes) min" : String(format: "%d h %02d", minutes / 60, minutes % 60)
-    }
+    var durationText: String { MeetingLibrary.duration(meeting.durationSeconds) }
 }
 
 /// Petit état local de vue. Remplace `@State`, dont la macro demande Xcode sur ce SDK.

@@ -114,7 +114,7 @@ public struct MeetingStore: @unchecked Sendable {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
         formatter.dateFormat = "yyyy-MM-dd HH'h'mm"
-        let label = (app?.shortName ?? "Réunion")
+        let label = (app?.shortName ?? tr("meeting.title"))
             .map { "/:".contains($0) ? "-" : String($0) }
             .joined()
         return "\(formatter.string(from: date)) \(label)"

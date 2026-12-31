@@ -5,6 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Les tests comparent des textes français : on fixe la langue, quelle que soit celle du Mac.
+export RECORDCALL_LANG="${RECORDCALL_LANG:-fr}"
+
 PLUGINS="$(xcode-select -p)/usr/lib/swift/host/plugins/testing"
 if [ -d "$PLUGINS" ]; then
   exec swift test -Xswiftc -plugin-path -Xswiftc "$PLUGINS" "$@"

@@ -95,7 +95,7 @@ enum Diagnostics {
         }
         do {
             try await WebhookSender(transport: URLSessionTransport(), retryDelays: []).send(.sample(), to: target)
-            print("Envoyé")
+            print(tr("settings.webhook.sent"))
             return 0
         } catch {
             print("Échec : \(error)")

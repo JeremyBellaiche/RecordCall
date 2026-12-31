@@ -126,7 +126,7 @@ final class Recorder {
         self.micWriter = micWriter
         self.systemWriter = systemWriter
         let diskProblem: () -> Void = { [weak self] in
-            self?.onProblem?("L'écriture de l'enregistrement a échoué (disque plein ou débranché ?). Ce qui a été capté jusque-là est conservé.")
+            self?.onProblem?(tr("problem.writeFailed"))
         }
         micWriter.onFailure = diskProblem
         systemWriter.onFailure = diskProblem
@@ -134,7 +134,7 @@ final class Recorder {
         var report = CaptureStartReport(micAccessGranted: micGranted, micStarted: false, systemStarted: false)
         let mic = MicCapture(writer: micWriter, clock: clock)
         mic.onFailure = { [weak self] in
-            self?.onProblem?("Le micro s'est arrêté pendant l'enregistrement et n'a pas pu reprendre : votre voix n'est plus enregistrée.")
+            self?.onProblem?(tr("problem.micStopped"))
         }
         do {
             try mic.start()
@@ -146,7 +146,7 @@ final class Recorder {
 
         let system = SystemAudioTap(writer: systemWriter, clock: clock)
         system.onFailure = { [weak self] in
-            self?.onProblem?("La capture du son de l'ordinateur s'est arrêtée et n'a pas pu reprendre : les autres participants ne sont plus enregistrés.")
+            self?.onProblem?(tr("problem.systemStopped"))
         }
         do {
             try system.start()

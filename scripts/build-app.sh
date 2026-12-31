@@ -17,6 +17,9 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/RecordCall"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+# Les traductions vont dans le bundle principal : macOS y lit la langue à afficher
+# et les textes des demandes d'autorisation (InfoPlist.strings).
+cp -R Sources/RecordCallCore/Resources/*.lproj "$APP/Contents/Resources/"
 if [ -n "${RECORDCALL_VERSION:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $RECORDCALL_VERSION" "$APP/Contents/Info.plist"
 fi

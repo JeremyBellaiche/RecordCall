@@ -23,8 +23,25 @@ public final class AppSettings: @unchecked Sendable {
     ]
 
     public static var defaultMeetingsFolder: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Réunions", isDirectory: true)
+        defaultMeetingsFolder(in: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0])
+    }
+
+    /// Le dossier porte le nom de la langue affichée (« Réunions », « Meetings »…). Si des réunions
+    /// existent déjà sous le nom d'une autre langue, on continue de s'en servir : changer de langue
+    /// ne doit pas faire disparaître les réunions.
+    static func defaultMeetingsFolder(in documents: URL, fileManager: FileManager = .default) -> URL {
+        let current = documents.appendingPathComponent(tr("folder.meetings"), isDirectory: true)
+        if fileManager.fileExists(atPath: current.path) { return current }
+        let others = Set(L10n.allTranslations(of: "folder.meetings").values).sorted()
+        for name in others {
+            let candidate = documents.appendingPathComponent(name, isDirectory: true)
+            let children = (try? fileManager.contentsOfDirectory(at: candidate, includingPropertiesForKeys: nil)) ?? []
+            let holdsMeetings = children.contains {
+                fileManager.fileExists(atPath: $0.appendingPathComponent(MeetingStore.meetingFileName).path)
+            }
+            if holdsMeetings { return candidate }
+        }
+        return current
     }
 
     public var meetingsFolder: URL {

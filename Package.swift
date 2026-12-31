@@ -3,13 +3,14 @@ import PackageDescription
 
 let package = Package(
     name: "RecordCall",
+    defaultLocalization: "en",
     platforms: [.macOS(.v15)],
     dependencies: [
         .package(url: "https://github.com/argmaxinc/WhisperKit.git", from: "0.18.0"),
     ],
     targets: [
         // Logique pure : aucune dépendance système au-delà de Foundation.
-        .target(name: "RecordCallCore"),
+        .target(name: "RecordCallCore", resources: [.process("Resources")]),
         // Fichiers audio (AVFoundation), sans capture : testable sans micro.
         .target(name: "RecordCallAudio", dependencies: ["RecordCallCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
         .executableTarget(

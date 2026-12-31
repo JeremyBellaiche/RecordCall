@@ -34,16 +34,16 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         let prompt = UNNotificationCategory(
             identifier: ID.promptCategory,
             actions: [
-                UNNotificationAction(identifier: ID.record, title: "Enregistrer", options: []),
-                UNNotificationAction(identifier: ID.ignore, title: "Ignorer", options: []),
-                UNNotificationAction(identifier: ID.alwaysIgnore, title: "Toujours ignorer cette app", options: []),
+                UNNotificationAction(identifier: ID.record, title: tr("action.record"), options: []),
+                UNNotificationAction(identifier: ID.ignore, title: tr("action.ignore"), options: []),
+                UNNotificationAction(identifier: ID.alwaysIgnore, title: tr("action.alwaysIgnoreApp"), options: []),
             ],
             intentIdentifiers: [],
             options: []
         )
         let ready = UNNotificationCategory(
             identifier: ID.readyCategory,
-            actions: [UNNotificationAction(identifier: ID.open, title: "Ouvrir", options: [.foreground])],
+            actions: [UNNotificationAction(identifier: ID.open, title: tr("action.open"), options: [.foreground])],
             intentIdentifiers: [],
             options: []
         )
@@ -57,8 +57,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     func showPrompt(for process: AudioProcess) {
         let content = UNMutableNotificationContent()
-        content.title = "Réunion détectée"
-        content.body = "\(process.name) utilise le micro."
+        content.title = tr("prompt.title")
+        content.body = tr("prompt.body", process.name)
         content.categoryIdentifier = ID.promptCategory
         content.sound = .default
         post(content, identifier: ID.promptRequest)
@@ -71,7 +71,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     func showTranscriptReady(title: String, folder: URL) {
         let content = UNMutableNotificationContent()
-        content.title = "Transcription prête"
+        content.title = tr("notification.ready")
         content.body = title
         content.categoryIdentifier = ID.readyCategory
         content.userInfo = [ID.folderKey: folder.path]

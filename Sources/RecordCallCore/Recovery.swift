@@ -64,12 +64,12 @@ public enum CaptureWarnings {
     public static func atStart(_ report: CaptureStartReport) -> [String] {
         var warnings: [String] = []
         if !report.micAccessGranted {
-            warnings.append("RecordCall n'a pas accès au micro : votre voix ne sera pas enregistrée. Autorisez-le dans Réglages Système > Confidentialité > Microphone.")
+            warnings.append(tr("warning.micAccess"))
         } else if !report.micStarted {
-            warnings.append("Le micro n'a pas pu démarrer : votre voix ne sera pas enregistrée.")
+            warnings.append(tr("warning.micStart"))
         }
         if !report.systemStarted {
-            warnings.append("Le son de l'ordinateur n'a pas pu être capté : les autres participants ne seront pas enregistrés. Vérifiez Réglages Système > Confidentialité > Enregistrement de l'écran et de l'audio système.")
+            warnings.append(tr("warning.systemStart"))
         }
         return warnings
     }

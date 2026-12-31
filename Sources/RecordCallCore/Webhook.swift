@@ -30,10 +30,10 @@ public struct WebhookPayload: Equatable, Sendable {
     public static func sample() -> WebhookPayload {
         var meeting = Meeting(app: AudioProcess(bundleID: "dev.recordcall.app", name: "RecordCall"), startedAt: Date())
         meeting.durationSeconds = 12
-        meeting.language = "fr"
+        meeting.language = L10n.languageCode
         meeting.segments = [
-            Segment(start: 0, end: 4, speaker: .me, text: "Ceci est un essai envoyé depuis RecordCall."),
-            Segment(start: 5, end: 9, speaker: .others, text: "Bien reçu."),
+            Segment(start: 0, end: 4, speaker: .me, text: tr("webhook.sample.me")),
+            Segment(start: 5, end: 9, speaker: .others, text: tr("webhook.sample.others")),
         ]
         return WebhookPayload(meeting: meeting, markdown: MarkdownRenderer.render(meeting), test: true)
     }
