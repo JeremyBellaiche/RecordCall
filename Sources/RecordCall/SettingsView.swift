@@ -134,54 +134,100 @@ struct SettingsView: View {
     @ObservedObject var model: SettingsModel
 
     var body: some View {
-        Form {
-            Section(tr("common.meetingsFolder")) {
-                HStack {
-                    Text(model.folderPath)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .textSelection(.enabled)
-                    Spacer()
-                    Button(tr("settings.chooseEllipsis")) { model.chooseFolder() }
-                }
-                if model.usedFallbackFolder {
-                    Label(tr("settings.folder.fallback", AppSettings.defaultMeetingsFolder.lastPathComponent), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
-                }
-            }
-
-            Section(tr("settings.model.title")) {
-                Picker(tr("settings.model.picker"), selection: $model.modelID) {
-                    ForEach(ModelCatalog.all) { item in
-                        Text(verbatim: "\(item.label) — \(item.id) (\(item.approxSize))").tag(item.id)
-                    }
-                }
-                .pickerStyle(.radioGroup)
-                .labelsHidden()
-
-                ForEach(ModelCatalog.all) { item in
-                    HStack {
-                        Text(item.id)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                Text(tr("common.settings")).font(.system(size: 20, weight: .semibold))
+                folder
+                models
+                language
+                webhook
+                ignoredApps
+                SettingsGroup {
+                    SettingsRow {
+                        Text(tr("settings.login.toggle"))
                         Spacer()
-                        if let progress = model.downloadProgress[item.id] {
-                            ProgressView(value: progress).frame(width: 140)
-                            Text(verbatim: progress.formatted(.percent.precision(.fractionLength(0)).locale(L10n.locale))).monospacedDigit().foregroundStyle(.secondary)
-                        } else if model.downloaded.contains(item.id) {
-                            Text(tr("settings.model.downloaded")).foregroundStyle(.secondary)
-                        } else {
-                            if let error = model.downloadErrors[item.id] {
-                                Text(error).foregroundStyle(.red)
-                            }
-                            Button(tr("settings.model.download")) { model.download(item) }
-                        }
+                        Toggle("", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+                            .settingsSwitch()
+                    }
+                    if !model.launchAtLoginError.isEmpty {
+                        SettingsNote(text: model.launchAtLoginError, tint: .orange)
                     }
                 }
-                Text(tr("settings.model.hint"))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                if let updates = model.updates {
+                    UpdatesSection(updates: updates)
+                }
             }
+            .padding(.horizontal, 32)
+            .padding(.vertical, 28)
+            .frame(maxWidth: 680, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+    }
 
-            Section(tr("settings.language.title")) {
+    private var folder: some View {
+        SettingsGroup(title: tr("common.meetingsFolder")) {
+            SettingsRow {
+                Image(systemName: "folder").foregroundStyle(Theme.secondary)
+                Text(model.folderPath)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                Spacer()
+                Button(tr("settings.chooseEllipsis")) { model.chooseFolder() }
+            }
+            if model.usedFallbackFolder {
+                SettingsNote(text: tr("settings.folder.fallback", AppSettings.defaultMeetingsFolder.lastPathComponent), tint: .orange)
+            }
+        }
+    }
+
+    /// Un modèle par ligne : on le choisit à gauche, on voit s'il est sur le disque à droite.
+    private var models: some View {
+        SettingsGroup(title: tr("settings.model.title"), footer: tr("settings.model.hint")) {
+            ForEach(Array(ModelCatalog.all.enumerated()), id: \.element.id) { index, item in
+                if index > 0 { SettingsDivider() }
+                SettingsRow(minHeight: 56) {
+                    Button { model.modelID = item.id } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: model.modelID == item.id ? "largecircle.fill.circle" : "circle")
+                                .font(.system(size: 16))
+                                .foregroundStyle(model.modelID == item.id ? Color.white : Theme.muted)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.label)
+                                Text(verbatim: "\(item.id) · \(item.approxSize)")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Theme.muted)
+                            }
+                            Spacer(minLength: 12)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    if let progress = model.downloadProgress[item.id] {
+                        ProgressView(value: progress).tint(.white).frame(width: 120)
+                        Text(verbatim: progress.formatted(.percent.precision(.fractionLength(0)).locale(L10n.locale)))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.secondary)
+                    } else if model.downloaded.contains(item.id) {
+                        Label(tr("settings.model.downloaded"), systemImage: "checkmark")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.muted)
+                    } else {
+                        if let error = model.downloadErrors[item.id] {
+                            Text(error).font(.system(size: 12)).foregroundStyle(.orange)
+                        }
+                        Button(tr("settings.model.download")) { model.download(item) }
+                    }
+                }
+            }
+        }
+    }
+
+    private var language: some View {
+        SettingsGroup(title: tr("settings.language.title"), footer: tr("settings.language.hint")) {
+            SettingsRow {
+                Text(tr("settings.language.picker"))
+                Spacer()
                 Picker(tr("settings.language.picker"), selection: $model.language) {
                     Text(TranscriptionLanguage.auto.displayName).tag(TranscriptionLanguage.auto)
                     Divider()
@@ -189,59 +235,45 @@ struct SettingsView: View {
                         Text(language.displayName).tag(language)
                     }
                 }
-                Text(tr("settings.language.hint"))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section(tr("settings.webhook.title")) {
-                TextField("URL", text: $model.webhookURL, prompt: Text(verbatim: "https://example.com/webhook"))
-                    .textFieldStyle(.roundedBorder)
-                    .labelsHidden()
-                if model.webhookIsInvalid {
-                    Text(tr("settings.webhook.invalid")).foregroundStyle(.red)
-                }
-                HStack {
-                    Button(tr("settings.webhook.sendTest")) { model.sendTestWebhook() }
-                        .disabled(WebhookURL.validate(model.webhookURL) == nil || model.sendingTest)
-                    if model.sendingTest { ProgressView().controlSize(.small) }
-                    Text(model.webhookStatus).foregroundStyle(.secondary)
-                }
-                Text(tr("settings.webhook.hint"))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section(tr("settings.ignored.title")) {
-                if model.ignoredApps.isEmpty {
-                    Text(tr("settings.ignored.empty"))
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(model.ignoredApps, id: \.bundleID) { app in
-                        HStack {
-                            Text(app.name)
-                            Spacer()
-                            Button(tr("settings.ignored.remove")) { model.removeIgnoredApp(app) }
-                        }
-                    }
-                }
-            }
-
-            Section {
-                Toggle(tr("settings.login.toggle"), isOn: Binding(
-                    get: { model.launchAtLogin },
-                    set: { model.setLaunchAtLogin($0) }
-                ))
-                if !model.launchAtLoginError.isEmpty {
-                    Text(model.launchAtLoginError).foregroundStyle(.red)
-                }
-            }
-
-            if let updates = model.updates {
-                UpdatesSection(updates: updates)
+                .labelsHidden()
+                .fixedSize()
             }
         }
-        .formStyle(.grouped)
+    }
+
+    private var webhook: some View {
+        SettingsGroup(title: tr("settings.webhook.title"), footer: tr("settings.webhook.hint")) {
+            SettingsRow {
+                Image(systemName: "link").foregroundStyle(Theme.secondary)
+                TextField("URL", text: $model.webhookURL, prompt: Text(verbatim: "https://example.com/webhook"))
+                    .textFieldStyle(.plain)
+                    .labelsHidden()
+            }
+            if model.webhookIsInvalid {
+                SettingsNote(text: tr("settings.webhook.invalid"), tint: .orange)
+            }
+            SettingsDivider()
+            SettingsRow {
+                Button(tr("settings.webhook.sendTest")) { model.sendTestWebhook() }
+                    .disabled(WebhookURL.validate(model.webhookURL) == nil || model.sendingTest)
+                if model.sendingTest { ProgressView().controlSize(.small) }
+                Text(model.webhookStatus).foregroundStyle(Theme.secondary)
+                Spacer()
+            }
+        }
+    }
+
+    private var ignoredApps: some View {
+        SettingsGroup(title: tr("settings.ignored.title"), footer: model.ignoredApps.isEmpty ? tr("settings.ignored.empty") : nil) {
+            ForEach(Array(model.ignoredApps.enumerated()), id: \.element.bundleID) { index, app in
+                if index > 0 { SettingsDivider() }
+                SettingsRow {
+                    Text(app.name)
+                    Spacer()
+                    Button(tr("settings.ignored.remove")) { model.removeIgnoredApp(app) }
+                }
+            }
+        }
     }
 }
 
@@ -250,10 +282,15 @@ private struct UpdatesSection: View {
     @ObservedObject var updates: UpdateController
 
     var body: some View {
-        Section(tr("settings.updates.title")) {
-            Toggle(tr("settings.updates.automatic"), isOn: $updates.automatic)
-            HStack {
-                Text(tr("settings.updates.version", updates.version)).foregroundStyle(.secondary)
+        SettingsGroup(title: tr("settings.updates.title")) {
+            SettingsRow {
+                Text(tr("settings.updates.automatic"))
+                Spacer()
+                Toggle("", isOn: $updates.automatic).settingsSwitch()
+            }
+            SettingsDivider()
+            SettingsRow {
+                Text(tr("settings.updates.version", updates.version)).foregroundStyle(Theme.secondary)
                 Spacer()
                 switch updates.manualAction {
                 case .install:
@@ -265,5 +302,84 @@ private struct UpdatesSection: View {
                 }
             }
         }
+    }
+}
+
+/// Un groupe de réglages : son titre, ses lignes dans un cadre, une note dessous.
+struct SettingsGroup<Content: View>: View {
+    let title: String?
+    let footer: String?
+    let content: Content
+
+    init(title: String? = nil, footer: String? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.footer = footer
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title {
+                Text(title)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.secondary)
+                    .padding(.leading, 4)
+            }
+            VStack(alignment: .leading, spacing: 0) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.04)))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.edge))
+            if let footer {
+                Text(footer)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 4)
+            }
+        }
+    }
+}
+
+struct SettingsRow<Content: View>: View {
+    let minHeight: CGFloat
+    let content: Content
+
+    init(minHeight: CGFloat = 44, @ViewBuilder content: () -> Content) {
+        self.minHeight = minHeight
+        self.content = content()
+    }
+
+    var body: some View {
+        HStack(spacing: 12) { content }
+            .padding(.horizontal, 16)
+            .frame(minHeight: minHeight)
+    }
+}
+
+struct SettingsDivider: View {
+    var body: some View {
+        Rectangle().fill(Theme.edge).frame(height: 1).padding(.leading, 16)
+    }
+}
+
+/// Une remarque sous une ligne : dossier de repli, URL non valide.
+private struct SettingsNote: View {
+    let text: String
+    let tint: Color
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12))
+            .foregroundStyle(tint)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+    }
+}
+
+private extension View {
+    /// Interrupteur gris clair : le bleu du système n'a pas sa place dans la pièce.
+    func settingsSwitch() -> some View {
+        labelsHidden().toggleStyle(.switch).controlSize(.small).tint(Color(white: 0.8))
     }
 }

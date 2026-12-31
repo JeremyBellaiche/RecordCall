@@ -187,7 +187,7 @@ struct RecordOrb: View {
         .background {
             Circle()
                 .fill(RadialGradient(
-                    colors: [Theme.record.opacity(0.32 * red), Theme.record.opacity(0)],
+                    colors: [Theme.record.opacity(size >= 64 ? 0.32 * red : 0), Theme.record.opacity(0)],
                     center: .center, startRadius: size * 0.45, endRadius: size * 1.0
                 ))
                 .frame(width: size * 2, height: size * 2)

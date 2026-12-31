@@ -162,23 +162,25 @@ struct PermissionsView: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(permissions.pending.isEmpty ? tr("permissions.ready.title") : tr("permissions.pending.title"))
-                        .font(.title2.weight(.semibold))
+                        .font(.system(size: 20, weight: .semibold))
                     Text(permissions.pending.isEmpty
                         ? tr("permissions.ready.detail")
                         : tr("permissions.pending.detail"))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondary)
                 }
                 VStack(spacing: 0) {
                     ForEach(Array(PermissionKind.allCases.enumerated()), id: \.element) { index, kind in
-                        if index > 0 { Divider().padding(.leading, 50) }
+                        if index > 0 { Rectangle().fill(Theme.edge).frame(height: 1).padding(.leading, 54) }
                         row(kind)
                     }
                 }
-                .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.04)))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.edge))
             }
-            .padding(24)
+            .padding(.horizontal, 32)
+            .padding(.vertical, 28)
             .frame(maxWidth: 680, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .onAppear { permissions.refresh() }
     }
@@ -203,7 +205,7 @@ struct PermissionsView: View {
             Spacer(minLength: 12)
             action(kind, state)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.vertical, 12)
     }
 

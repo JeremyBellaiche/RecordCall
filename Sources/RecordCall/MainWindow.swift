@@ -67,7 +67,7 @@ struct MainWindowView: View {
         case .permissions:
             page { PermissionsView(permissions: permissions, library: library) }
         case .settings:
-            page { SettingsView(model: settingsModel).scrollContentBackground(.hidden) }
+            page { SettingsView(model: settingsModel) }
         }
     }
 
