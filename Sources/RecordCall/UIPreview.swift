@@ -17,17 +17,18 @@ enum UIPreview {
         let actions = AppActions()
         let settingsModel = SettingsModel(settings: settings, store: store, engine: WhisperEngine(), onIgnoredAppsChanged: {})
         library.reload()
+        let permissions = PermissionsModel(store: store, defaults: defaults)
         let out = URL(fileURLWithPath: output, isDirectory: true)
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
         func mainWindow(_ name: String, appearance: NSAppearance.Name) {
             snapshot(
-                MainWindowView(library: library, settingsModel: settingsModel, actions: actions),
+                MainWindowView(library: library, settingsModel: settingsModel, permissions: permissions, actions: actions),
                 size: NSSize(width: 980, height: 640), appearance: appearance, to: out.appendingPathComponent(name)
             )
         }
         func panel(_ name: String, appearance: NSAppearance.Name = .darkAqua) {
-            snapshot(StatusPanelView(library: library, actions: actions, close: {}), size: nil, appearance: appearance, to: out.appendingPathComponent(name))
+            snapshot(StatusPanelView(library: library, permissions: permissions, actions: actions, close: {}), size: nil, appearance: appearance, to: out.appendingPathComponent(name))
         }
 
         let withText = library.entries.first { !$0.meeting.segments.isEmpty } ?? library.entries.first
@@ -38,6 +39,8 @@ enum UIPreview {
         mainWindow("fenetre-autre-reunion.png", appearance: .darkAqua)
         library.selection = .settings
         mainWindow("fenetre-reglages.png", appearance: .darkAqua)
+        library.selection = .permissions
+        mainWindow("fenetre-autorisations.png", appearance: .aqua)
         library.selection = nil
         mainWindow("fenetre-vide.png", appearance: .darkAqua)
 

@@ -5,6 +5,7 @@ import SwiftUI
 struct MainWindowView: View {
     @ObservedObject var library: LibraryModel
     @ObservedObject var settingsModel: SettingsModel
+    @ObservedObject var permissions: PermissionsModel
     @StateObject private var player = PlayerModel()
     let actions: AppActions
 
@@ -28,12 +29,14 @@ struct MainWindowView: View {
 
     private var sidebar: some View {
         List(selection: deferred(\.selection)) {
-            if library.folderUnreadable {
-                Button { actions.openPrivacySettings() } label: {
-                    Label("Dossier des réunions illisible — autoriser RecordCall…", systemImage: "exclamationmark.triangle")
+            if !permissions.pending.isEmpty {
+                Label {
+                    Text("Autorisations")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(.orange)
+                .badge(permissions.pending.count)
+                .tag(SidebarSelection.permissions)
             }
             ForEach(library.sections) { section in
                 Section(section.title) {
@@ -53,6 +56,22 @@ struct MainWindowView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 Divider()
+                if permissions.pending.isEmpty {
+                    Button { library.selection = .permissions } label: {
+                        Label("Autorisations", systemImage: "checkmark.shield")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(
+                                library.selection == .permissions ? Color.primary.opacity(0.1) : .clear,
+                                in: RoundedRectangle(cornerRadius: 6)
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 8)
+                }
                 Button { library.selection = .settings } label: {
                     Label("Réglages", systemImage: "gearshape")
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -74,6 +93,9 @@ struct MainWindowView: View {
         if library.selection == .settings {
             SettingsView(model: settingsModel)
                 .navigationTitle("Réglages")
+        } else if library.selection == .permissions {
+            PermissionsView(permissions: permissions, library: library)
+                .navigationTitle("Autorisations")
         } else if let entry = library.selectedEntry {
             MeetingDetailView(entry: entry, library: library, player: player, actions: actions)
                 .navigationTitle(entry.meeting.title)
@@ -326,26 +348,33 @@ private struct StatusMessage: View {
 final class MainWindowController: NSObject, NSWindowDelegate {
     private let library: LibraryModel
     private let settingsModel: SettingsModel
+    private let permissions: PermissionsModel
     private let actions: AppActions
     private var window: NSWindow?
+    private var shownOnboarding = false
 
-    init(library: LibraryModel, settingsModel: SettingsModel, actions: AppActions) {
+    init(library: LibraryModel, settingsModel: SettingsModel, permissions: PermissionsModel, actions: AppActions) {
         self.library = library
         self.settingsModel = settingsModel
+        self.permissions = permissions
         self.actions = actions
     }
 
     func show(selecting selection: SidebarSelection? = nil) {
         library.reload()
         settingsModel.refresh()
+        permissions.refresh()
         if let selection {
             library.query = ""
             library.selection = selection
+        } else if !permissions.pending.isEmpty, !shownOnboarding {
+            // Première ouverture avec des autorisations manquantes : on commence par là.
+            library.selection = .permissions
         } else if library.selection == nil, let first = library.entries.first {
             library.selection = .meeting(first.id)
         }
         if window == nil {
-            let root = MainWindowView(library: library, settingsModel: settingsModel, actions: actions)
+            let root = MainWindowView(library: library, settingsModel: settingsModel, permissions: permissions, actions: actions)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "RecordCall"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
@@ -356,6 +385,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
             window.setFrameAutosaveName("RecordCallMainWindow")
             self.window = window
         }
+        shownOnboarding = true
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)

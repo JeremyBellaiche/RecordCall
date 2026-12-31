@@ -12,7 +12,7 @@ final class AppActions {
     var openMainWindow: () -> Void = {}
     var openMeeting: (URL) -> Void = { _ in }
     var openSettings: () -> Void = {}
-    var openPrivacySettings: () -> Void = {}
+    var openPermissions: () -> Void = {}
     var retranscribe: (URL) -> Void = { _ in }
     var resendWebhook: (URL) -> Void = { _ in }
     var delete: (URL) -> Void = { _ in }
@@ -20,6 +20,7 @@ final class AppActions {
 
 enum SidebarSelection: Hashable {
     case meeting(String)
+    case permissions
     case settings
 }
 

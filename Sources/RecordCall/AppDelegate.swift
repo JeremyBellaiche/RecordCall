@@ -23,13 +23,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let store = MeetingStore(settings: settings)
         let library = LibraryModel(store: store, settings: settings)
         let actions = AppActions()
+        let permissions = PermissionsModel(store: store)
         coordinator = AppCoordinator(
             settings: settings,
             store: store,
-            menu: MenuBarController(library: library, actions: actions),
+            menu: MenuBarController(library: library, permissions: permissions, actions: actions),
             notifier: Notifier(),
             library: library,
-            actions: actions
+            actions: actions,
+            permissions: permissions
         )
         coordinator.start()
 

@@ -11,6 +11,7 @@ final class AppCoordinator {
     private let notifier: Notifier
     private let library: LibraryModel
     private let actions: AppActions
+    private let permissions: PermissionsModel
     private var detector = CallDetector()
     private var monitor: MicActivityMonitor?
     private var recordingSince: Date?
@@ -33,13 +34,14 @@ final class AppCoordinator {
     /// Démarrages et arrêts s'exécutent strictement l'un après l'autre.
     private var pipeline: Task<Void, Never> = Task {}
 
-    init(settings: AppSettings, store: MeetingStore, menu: MenuBarController, notifier: Notifier, library: LibraryModel, actions: AppActions) {
+    init(settings: AppSettings, store: MeetingStore, menu: MenuBarController, notifier: Notifier, library: LibraryModel, actions: AppActions, permissions: PermissionsModel) {
         self.settings = settings
         self.store = store
         self.menu = menu
         self.notifier = notifier
         self.library = library
         self.actions = actions
+        self.permissions = permissions
     }
 
     func start() {
@@ -54,11 +56,7 @@ final class AppCoordinator {
         actions.openMainWindow = { [weak self] in self?.showMainWindow() }
         actions.openMeeting = { [weak self] folder in self?.showMainWindow(selecting: .meeting(folder.path)) }
         actions.openSettings = { [weak self] in self?.showSettings() }
-        actions.openPrivacySettings = {
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders") {
-                NSWorkspace.shared.open(url)
-            }
-        }
+        actions.openPermissions = { [weak self] in self?.showMainWindow(selecting: .permissions) }
         actions.retranscribe = { [weak self] folder in self?.retranscribe(folder: folder) }
         actions.resendWebhook = { [weak self] folder in self?.resendWebhook(folder: folder) }
         actions.delete = { [weak self] folder in self?.delete(folder: folder) }
@@ -75,6 +73,7 @@ final class AppCoordinator {
             guard let self else { return }
             let granted = await self.notifier.requestAuthorization()
             self.library.notificationsDenied = !granted
+            self.permissions.refresh()
         }
 
         let monitor = MicActivityMonitor { [weak self] active, date in
@@ -207,6 +206,8 @@ final class AppCoordinator {
             current.meeting.durationSeconds = result.durationSeconds
             current.meeting.status = .recorded
             try store.save(current.meeting, in: current.folder)
+            // Un appel silencieux ne prouve rien ; un son capté prouve que l'accès est accordé.
+            if !result.systemSilent { permissions.recordSystemAudio(captured: true) }
             if result.micSilent, !current.warnedMic {
                 notifier.showError("Le micro n'a rien capté. Vérifiez Réglages Système > Confidentialité > Microphone.")
             }
@@ -332,7 +333,7 @@ final class AppCoordinator {
                     self.detector.excludedBundleIDs = self.settings.excludedBundleIDs
                 }
             )
-            mainWindow = MainWindowController(library: library, settingsModel: settingsModel, actions: actions)
+            mainWindow = MainWindowController(library: library, settingsModel: settingsModel, permissions: permissions, actions: actions)
         }
         mainWindow?.show(selecting: selection)
     }

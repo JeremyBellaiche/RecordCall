@@ -15,11 +15,13 @@ final class MenuBarController: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
     private let library: LibraryModel
+    private let permissions: PermissionsModel
 
-    init(library: LibraryModel, actions: AppActions) {
+    init(library: LibraryModel, permissions: PermissionsModel, actions: AppActions) {
         self.library = library
+        self.permissions = permissions
         super.init()
-        let panel = StatusPanelView(library: library, actions: actions) { [weak self] in self?.popover.performClose(nil) }
+        let panel = StatusPanelView(library: library, permissions: permissions, actions: actions) { [weak self] in self?.popover.performClose(nil) }
         let hosting = NSHostingController(rootView: panel)
         hosting.sizingOptions = .preferredContentSize
         popover.contentViewController = hosting
@@ -52,6 +54,7 @@ final class MenuBarController: NSObject {
             popover.performClose(sender)
         } else {
             library.reload()
+            permissions.refresh()
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
         }
@@ -60,6 +63,7 @@ final class MenuBarController: NSObject {
 
 struct StatusPanelView: View {
     @ObservedObject var library: LibraryModel
+    @ObservedObject var permissions: PermissionsModel
     let actions: AppActions
     let close: () -> Void
 
@@ -173,18 +177,16 @@ struct StatusPanelView: View {
     }
 
     @ViewBuilder private var warnings: some View {
-        if library.folderUnreadable {
-            Button { close(); actions.openPrivacySettings() } label: {
-                Label("Dossier des réunions illisible — autoriser RecordCall…", systemImage: "exclamationmark.triangle")
-                    .font(.caption)
+        let count = permissions.pending.count
+        if count > 0 {
+            Button { close(); actions.openPermissions() } label: {
+                Label(count == 1 ? "1 autorisation à régler" : "\(count) autorisations à régler", systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .foregroundStyle(.orange)
-        }
-        if library.notificationsDenied {
-            Label("Notifications désactivées dans Réglages Système", systemImage: "bell.slash")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 }
