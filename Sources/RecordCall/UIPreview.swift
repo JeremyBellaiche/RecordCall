@@ -1,0 +1,73 @@
+import AppKit
+import RecordCallCore
+import SwiftUI
+
+/// Diagnostic : `RecordCall --render-ui <dossier des réunions> <dossier de sortie>`
+/// dessine la fenêtre principale et le panneau de la barre de menus dans des PNG.
+@MainActor
+enum UIPreview {
+    static func run(meetingsFolder: String, output: String) -> Int32 {
+        let suite = "recordcall-preview-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        settings.meetingsFolder = URL(fileURLWithPath: meetingsFolder, isDirectory: true)
+        let store = MeetingStore(settings: settings)
+        let library = LibraryModel(store: store, settings: settings)
+        let actions = AppActions()
+        let settingsModel = SettingsModel(settings: settings, store: store, engine: WhisperEngine(), onIgnoredAppsChanged: {})
+        library.reload()
+        let out = URL(fileURLWithPath: output, isDirectory: true)
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+
+        func mainWindow(_ name: String, appearance: NSAppearance.Name) {
+            snapshot(
+                MainWindowView(library: library, settingsModel: settingsModel, actions: actions),
+                size: NSSize(width: 980, height: 640), appearance: appearance, to: out.appendingPathComponent(name)
+            )
+        }
+        func panel(_ name: String, appearance: NSAppearance.Name = .darkAqua) {
+            snapshot(StatusPanelView(library: library, actions: actions, close: {}), size: nil, appearance: appearance, to: out.appendingPathComponent(name))
+        }
+
+        let withText = library.entries.first { !$0.meeting.segments.isEmpty } ?? library.entries.first
+        library.selection = withText.map { .meeting($0.id) }
+        mainWindow("fenetre-reunion-sombre.png", appearance: .darkAqua)
+        mainWindow("fenetre-reunion-clair.png", appearance: .aqua)
+        library.selection = library.entries.last.map { .meeting($0.id) }
+        mainWindow("fenetre-autre-reunion.png", appearance: .darkAqua)
+        library.selection = .settings
+        mainWindow("fenetre-reglages.png", appearance: .darkAqua)
+        library.selection = nil
+        mainWindow("fenetre-vide.png", appearance: .darkAqua)
+
+        panel("panneau-repos.png")
+        panel("panneau-repos-clair.png", appearance: .aqua)
+        library.update(state: .callDetected(AudioProcess(bundleID: "company.thebrowser.dia", name: "Dia")), transcribing: [])
+        panel("panneau-appel.png")
+        library.update(state: .recording(since: Date().addingTimeInterval(-754)), transcribing: [])
+        panel("panneau-enregistrement.png")
+        library.update(state: .transcribing, transcribing: [])
+        panel("panneau-transcription.png")
+        print("Images écrites dans \(out.path)")
+        return 0
+    }
+
+    private static func snapshot<V: View>(_ view: V, size: NSSize?, appearance: NSAppearance.Name, to url: URL) {
+        let hosting = NSHostingController(rootView: view)
+        let window = NSWindow(contentViewController: hosting)
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.title = "RecordCall"
+        window.appearance = NSAppearance(named: appearance)
+        if let size { window.setContentSize(size) } else { window.setContentSize(hosting.view.fittingSize) }
+        window.setFrameOrigin(NSPoint(x: -20000, y: -20000))
+        window.orderFrontRegardless()
+        // Laisse SwiftUI poser la mise en page avant la capture.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+        guard let frameView = window.contentView?.superview ?? window.contentView,
+              let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds) else { return }
+        frameView.cacheDisplay(in: frameView.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        window.orderOut(nil)
+    }
+}

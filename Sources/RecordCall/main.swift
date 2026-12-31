@@ -42,6 +42,16 @@ if let index = CommandLine.arguments.firstIndex(of: "--webhook-test"), CommandLi
     RunLoop.main.run()
 }
 
+// Diagnostic : `RecordCall --render-ui <dossier des réunions> <sortie>` dessine l'interface dans des PNG.
+if let index = CommandLine.arguments.firstIndex(of: "--render-ui"), CommandLine.arguments.count > index + 2 {
+    let preview = NSApplication.shared
+    preview.setActivationPolicy(.accessory)
+    let code = MainActor.assumeIsolated {
+        UIPreview.run(meetingsFolder: CommandLine.arguments[index + 1], output: CommandLine.arguments[index + 2])
+    }
+    exit(code)
+}
+
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

@@ -226,30 +226,5 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 520, height: 640)
-    }
-}
-
-@MainActor
-final class SettingsWindowController {
-    private let model: SettingsModel
-    private var window: NSWindow?
-
-    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, onIgnoredAppsChanged: @escaping () -> Void) {
-        model = SettingsModel(settings: settings, store: store, engine: engine, onIgnoredAppsChanged: onIgnoredAppsChanged)
-    }
-
-    func show() {
-        model.refresh()
-        if window == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
-            window.title = "Réglages de RecordCall"
-            window.styleMask = [.titled, .closable, .miniaturizable]
-            window.isReleasedWhenClosed = false
-            window.center()
-            self.window = window
-        }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
     }
 }

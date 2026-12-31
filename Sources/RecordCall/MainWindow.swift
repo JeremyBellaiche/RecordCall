@@ -1,0 +1,350 @@
+import AppKit
+import RecordCallCore
+import SwiftUI
+
+struct MainWindowView: View {
+    @ObservedObject var library: LibraryModel
+    @ObservedObject var settingsModel: SettingsModel
+    @StateObject private var player = PlayerModel()
+    let actions: AppActions
+
+    var body: some View {
+        NavigationSplitView {
+            sidebar
+                .navigationSplitViewColumnWidth(min: 230, ideal: 270, max: 360)
+        } detail: {
+            detail
+        }
+        .frame(minWidth: 820, minHeight: 500)
+    }
+
+    private var sidebar: some View {
+        List(selection: $library.selection) {
+            if library.folderUnreadable {
+                Button { actions.openPrivacySettings() } label: {
+                    Label("Dossier des réunions illisible — autoriser RecordCall…", systemImage: "exclamationmark.triangle")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.orange)
+            }
+            ForEach(library.sections) { section in
+                Section(section.title) {
+                    ForEach(section.entries) { entry in
+                        MeetingRow(entry: entry, transcribing: library.isTranscribing(entry))
+                            .tag(SidebarSelection.meeting(entry.id))
+                    }
+                }
+            }
+        }
+        .searchable(text: $library.query, placement: .sidebar, prompt: "Rechercher dans les réunions")
+        .overlay {
+            if library.sections.isEmpty, !library.query.isEmpty {
+                Text("Aucun résultat").foregroundStyle(.secondary)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Divider()
+                Button { library.selection = .settings } label: {
+                    Label("Réglages", systemImage: "gearshape")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(
+                            library.selection == .settings ? Color.primary.opacity(0.1) : .clear,
+                            in: RoundedRectangle(cornerRadius: 6)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(8)
+            }
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        if library.selection == .settings {
+            SettingsView(model: settingsModel)
+                .navigationTitle("Réglages")
+        } else if let entry = library.selectedEntry {
+            MeetingDetailView(entry: entry, library: library, player: player, actions: actions)
+                .navigationTitle(entry.meeting.title)
+        } else {
+            EmptyLibraryView(library: library, actions: actions)
+                .navigationTitle("RecordCall")
+        }
+    }
+}
+
+private struct MeetingRow: View {
+    let entry: LibraryModel.Entry
+    let transcribing: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.meeting.title).lineLimit(1)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            switch entry.meeting.status {
+            case .recording:
+                Image(systemName: "record.circle.fill").foregroundStyle(.red).help("Enregistrement en cours")
+            case .recorded:
+                ProgressView().controlSize(.small).help("Transcription en cours")
+            case .failed:
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).help("Échec")
+            case .transcribed:
+                EmptyView()
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var subtitle: String {
+        entry.meeting.status == .recording ? entry.timeText : "\(entry.timeText) · \(entry.durationText)"
+    }
+}
+
+private struct EmptyLibraryView: View {
+    @ObservedObject var library: LibraryModel
+    let actions: AppActions
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "waveform")
+                .font(.system(size: 40))
+                .foregroundStyle(.tertiary)
+            if library.entries.isEmpty {
+                Text("Aucune réunion pour l'instant").font(.title3)
+                Text("Rejoignez un appel : RecordCall vous proposera de l'enregistrer.")
+                    .foregroundStyle(.secondary)
+                Button("Démarrer un enregistrement") { actions.startManual() }
+                    .padding(.top, 6)
+                    .disabled({ if case .recording = library.state { return true } else { return false } }())
+            } else {
+                Text("Choisissez une réunion").font(.title3).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+    }
+}
+
+private struct MeetingDetailView: View {
+    let entry: LibraryModel.Entry
+    @ObservedObject var library: LibraryModel
+    @ObservedObject var player: PlayerModel
+    let actions: AppActions
+    @StateObject private var confirmingDelete = Box(false)
+    @StateObject private var copied = Box(false)
+
+    private var meeting: Meeting { entry.meeting }
+    private var busy: Bool { meeting.status == .recording || library.isTranscribing(entry) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+                .padding(.horizontal, 24)
+                .padding(.top, 20)
+                .padding(.bottom, 14)
+            Divider()
+            content
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .task(id: entry.id + (entry.hasAudio ? "+" : "-")) {
+            player.load(entry.hasAudio ? entry.audioURL : nil)
+        }
+        .onDisappear { player.pause() }
+        .confirmationDialog("Supprimer cette réunion ?", isPresented: $confirmingDelete.value) {
+            Button("Mettre à la corbeille", role: .destructive) { actions.delete(entry.folder) }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("L'audio et la transcription sont déplacés dans la corbeille.")
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(meeting.title).font(.title2.weight(.semibold))
+                Text(meeting.status == .recording ? entry.dateText : "\(entry.dateText) · \(entry.durationText)")
+                    .foregroundStyle(.secondary)
+            }
+            if player.isAvailable {
+                HStack(spacing: 10) {
+                    Button { player.toggle() } label: {
+                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                            .frame(width: 18, height: 18)
+                    }
+                    .keyboardShortcut(.space, modifiers: [])
+                    .help(player.isPlaying ? "Pause" : "Lire")
+                    Slider(
+                        value: Binding(get: { player.currentTime }, set: { player.seek(to: $0) }),
+                        in: 0...max(player.duration, 0.1)
+                    )
+                    Text("\(MeetingLibrary.clock(player.currentTime)) / \(MeetingLibrary.clock(player.duration))")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
+            HStack(spacing: 8) {
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(MarkdownRenderer.render(meeting), forType: .string)
+                    copied.value = true
+                    Task { try? await Task.sleep(for: .seconds(1.5)); copied.value = false }
+                } label: {
+                    Label(copied.value ? "Copié" : "Copier", systemImage: copied.value ? "checkmark" : "doc.on.doc")
+                }
+                .disabled(meeting.segments.isEmpty)
+                Button { actions.retranscribe(entry.folder) } label: {
+                    Label("Retranscrire", systemImage: "arrow.clockwise")
+                }
+                .disabled(busy || !entry.hasAudio)
+                if library.webhookConfigured {
+                    Button { actions.resendWebhook(entry.folder) } label: {
+                        Label("Renvoyer au webhook", systemImage: "paperplane")
+                    }
+                    .disabled(meeting.status != .transcribed)
+                }
+                Button { NSWorkspace.shared.activateFileViewerSelecting([entry.folder]) } label: {
+                    Label("Dossier", systemImage: "folder")
+                }
+                Spacer()
+                Button(role: .destructive) { confirmingDelete.value = true } label: {
+                    Label("Supprimer", systemImage: "trash")
+                }
+                .disabled(busy)
+            }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if meeting.status == .recording {
+            StatusMessage(symbol: "record.circle.fill", tint: .red, title: "Enregistrement en cours",
+                          detail: "La transcription démarrera à la fin de l'appel.")
+        } else if library.isTranscribing(entry) {
+            VStack(spacing: 10) {
+                ProgressView()
+                Text("Transcription en cours…").foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if meeting.status == .failed {
+            StatusMessage(symbol: "exclamationmark.triangle.fill", tint: .orange, title: "La transcription a échoué",
+                          detail: entry.hasAudio ? "L'audio est conservé : utilisez « Retranscrire »." : "Aucun audio exploitable n'a été conservé.")
+        } else if meeting.segments.isEmpty {
+            StatusMessage(symbol: "text.badge.xmark", tint: .secondary, title: "Aucune parole détectée", detail: "")
+        } else {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(meeting.segments.enumerated()), id: \.offset) { _, segment in
+                        SegmentRow(
+                            segment: segment,
+                            isCurrent: player.isAvailable && player.currentTime >= segment.start && player.currentTime < segment.end
+                        ) {
+                            player.seek(to: segment.start)
+                            player.play()
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            }
+        }
+    }
+}
+
+private struct SegmentRow: View {
+    let segment: Segment
+    let isCurrent: Bool
+    let onSeek: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Button(action: onSeek) {
+                Text(MeetingLibrary.clock(segment.start))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help("Écouter à partir d'ici")
+            .frame(width: 58, alignment: .leading)
+            Text(segment.speaker.rawValue)
+                .fontWeight(.semibold)
+                .foregroundStyle(segment.speaker == .me ? .primary : .secondary)
+                .frame(width: 56, alignment: .leading)
+            Text(segment.text.trimmingCharacters(in: .whitespaces))
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(isCurrent ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
+    }
+}
+
+private struct StatusMessage: View {
+    let symbol: String
+    let tint: Color
+    let title: String
+    let detail: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: symbol).font(.system(size: 30)).foregroundStyle(tint)
+            Text(title).font(.title3)
+            if !detail.isEmpty { Text(detail).foregroundStyle(.secondary) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+    }
+}
+
+/// La fenêtre principale. L'icône du Dock n'existe que tant qu'elle est ouverte.
+@MainActor
+final class MainWindowController: NSObject, NSWindowDelegate {
+    private let library: LibraryModel
+    private let settingsModel: SettingsModel
+    private let actions: AppActions
+    private var window: NSWindow?
+
+    init(library: LibraryModel, settingsModel: SettingsModel, actions: AppActions) {
+        self.library = library
+        self.settingsModel = settingsModel
+        self.actions = actions
+    }
+
+    func show(selecting selection: SidebarSelection? = nil) {
+        library.reload()
+        settingsModel.refresh()
+        if let selection {
+            library.query = ""
+            library.selection = selection
+        } else if library.selection == nil, let first = library.entries.first {
+            library.selection = .meeting(first.id)
+        }
+        if window == nil {
+            let root = MainWindowView(library: library, settingsModel: settingsModel, actions: actions)
+            let window = NSWindow(contentViewController: NSHostingController(rootView: root))
+            window.title = "RecordCall"
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            window.isReleasedWhenClosed = false
+            window.delegate = self
+            window.setContentSize(NSSize(width: 980, height: 640))
+            window.center()
+            window.setFrameAutosaveName("RecordCallMainWindow")
+            self.window = window
+        }
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+    }
+}

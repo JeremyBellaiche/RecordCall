@@ -12,7 +12,7 @@ scripts/build-app.sh       # produit build/RecordCall.app
 open build/RecordCall.app
 ```
 
-L'app n'a pas d'icône dans le Dock : elle vit dans la barre de menus.
+L'app vit dans la barre de menus : son icône ouvre un panneau (état, bouton d'enregistrement, dernières réunions). « Ouvrir RecordCall » affiche la fenêtre principale : liste des réunions avec recherche, lecteur audio, transcription cliquable, réglages. L'icône du Dock n'apparaît que tant que cette fenêtre est ouverte.
 
 ## Fonctionnement
 
@@ -34,7 +34,7 @@ Chaque réunion a son dossier (par défaut dans `~/Documents/Réunions`) :
 
 ## Réglages
 
-Menu > Réglages… : dossier des réunions, modèle de transcription (`small`, `large-v3-turbo` par défaut, `large-v3`), langue (automatique, français, anglais), webhook, apps ignorées, lancement à l'ouverture de session.
+Fenêtre principale > Réglages : dossier des réunions, modèle de transcription (`small`, `large-v3-turbo` par défaut, `large-v3`), langue (automatique, français, anglais), webhook, apps ignorées, lancement à l'ouverture de session.
 
 Les modèles sont stockés dans `~/Library/Application Support/RecordCall/Models`.
 
@@ -83,6 +83,7 @@ Le binaire accepte quelques commandes utiles en cas de doute :
 
 ```bash
 BIN=build/RecordCall.app/Contents/MacOS/RecordCall
+$BIN --render-ui <dossier des réunions> <sortie>  # dessine l'interface dans des PNG
 $BIN --dump-mic                                # apps qui utilisent le micro en ce moment
 $BIN --transcribe-test micro.wav systeme.wav   # passe deux fichiers par toute la chaîne de transcription
 $BIN --webhook-test https://exemple.fr/hook    # envoie la charge utile d'essai

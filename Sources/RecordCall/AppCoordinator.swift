@@ -9,6 +9,8 @@ final class AppCoordinator {
     private let store: MeetingStore
     private let menu: MenuBarController
     private let notifier: Notifier
+    private let library: LibraryModel
+    private let actions: AppActions
     private var detector = CallDetector()
     private var monitor: MicActivityMonitor?
     private var recordingSince: Date?
@@ -31,11 +33,13 @@ final class AppCoordinator {
     /// Démarrages et arrêts s'exécutent strictement l'un après l'autre.
     private var pipeline: Task<Void, Never> = Task {}
 
-    init(settings: AppSettings, store: MeetingStore, menu: MenuBarController, notifier: Notifier) {
+    init(settings: AppSettings, store: MeetingStore, menu: MenuBarController, notifier: Notifier, library: LibraryModel, actions: AppActions) {
         self.settings = settings
         self.store = store
         self.menu = menu
         self.notifier = notifier
+        self.library = library
+        self.actions = actions
     }
 
     func start() {
@@ -44,27 +48,33 @@ final class AppCoordinator {
             Task { @MainActor in self?.transcriptionFinished(folder: folder, outcome: outcome) }
         }
 
-        menu.onAcceptDetected = { [weak self] in self?.send(.accepted(at: Date())) }
-        menu.onManualStart = { [weak self] in self?.userRequestedManualStart() }
-        menu.onStop = { [weak self] in self?.userRequestedStop() }
-        menu.onOpenMeetingsFolder = { [weak self] in self?.openMeetingsFolder() }
-        menu.onOpenSettings = { [weak self] in self?.showSettings() }
-        menu.onOpenMeeting = { folder in Self.open(folder) }
-        menu.onRetranscribe = { [weak self] folder in self?.retranscribe(folder: folder) }
-        menu.onResendWebhook = { [weak self] folder in self?.resendWebhook(folder: folder) }
-        menu.recentMeetings = { [weak self] in self?.recentMeetingItems() ?? [] }
-        menu.meetingsFolderUnreadable = { [weak self] in self?.store.meetingsFolderUnreadable ?? false }
+        actions.acceptDetected = { [weak self] in self?.send(.accepted(at: Date())) }
+        actions.startManual = { [weak self] in self?.userRequestedManualStart() }
+        actions.stop = { [weak self] in self?.userRequestedStop() }
+        actions.openMainWindow = { [weak self] in self?.showMainWindow() }
+        actions.openMeeting = { [weak self] folder in self?.showMainWindow(selecting: .meeting(folder.path)) }
+        actions.openSettings = { [weak self] in self?.showSettings() }
+        actions.openPrivacySettings = {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders") {
+                NSWorkspace.shared.open(url)
+            }
+        }
+        actions.retranscribe = { [weak self] folder in self?.retranscribe(folder: folder) }
+        actions.resendWebhook = { [weak self] folder in self?.resendWebhook(folder: folder) }
+        actions.delete = { [weak self] folder in self?.delete(folder: folder) }
 
         notifier.onPromptAction = { [weak self] action in
             MainActor.assumeIsolated { self?.handlePrompt(action) }
         }
-        notifier.onOpenMeeting = { folder in Self.open(folder) }
+        notifier.onOpenMeeting = { [weak self] folder in
+            MainActor.assumeIsolated { self?.showMainWindow(selecting: .meeting(folder.path)) }
+        }
         promptPanel.onAction = { [weak self] action in self?.handlePrompt(action) }
 
         Task { [weak self] in
             guard let self else { return }
             let granted = await self.notifier.requestAuthorization()
-            self.menu.notificationsDenied = !granted
+            self.library.notificationsDenied = !granted
         }
 
         let monitor = MicActivityMonitor { [weak self] active, date in
@@ -72,6 +82,7 @@ final class AppCoordinator {
         }
         monitor.start()
         self.monitor = monitor
+        library.reload()
         refreshMenu()
         enqueue { await self.recoverInterruptedRecordings() }
     }
@@ -146,6 +157,8 @@ final class AppCoordinator {
         pipeline = Task { @MainActor in
             await previous.value
             await operation()
+            self.library.reload()
+            self.refreshMenu()
         }
     }
 
@@ -261,12 +274,14 @@ final class AppCoordinator {
         // Un ensemble, pas un compteur : demander deux fois la même réunion ne compte qu'une fois.
         transcribing.insert(folder)
         refreshMenu()
+        library.reload()
         Task { await transcriptions.enqueue(folder: folder) }
     }
 
     private func transcriptionFinished(folder: URL, outcome: TranscriptionOutcome) {
         transcribing.remove(folder)
         refreshMenu()
+        library.reload()
         switch outcome {
         case let .done(meeting, webhookFailed):
             notifier.showTranscriptReady(title: meeting.title, folder: folder)
@@ -279,31 +294,7 @@ final class AppCoordinator {
         }
     }
 
-    // MARK: - Réunions récentes
-
-    private func recentMeetingItems() -> [RecentMeetingItem] {
-        let webhookSet = WebhookURL.validate(settings.webhookURL) != nil
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
-        formatter.dateFormat = "d MMM, HH'h'mm"
-        return store.recent(limit: 5).map { meeting, folder in
-            let hasAudio = FileManager.default.fileExists(atPath: folder.appendingPathComponent(AudioFiles.output).path)
-                || AudioFinalizer.hasRawTracks(in: folder)
-            let suffix: String = switch meeting.status {
-            case .recording: " (en cours)"
-            case .recorded: " (transcription en attente)"
-            case .failed: " (échec)"
-            case .transcribed: ""
-            }
-            return RecentMeetingItem(
-                title: "\(formatter.string(from: meeting.startedAt)) — \(meeting.title)\(suffix)",
-                folder: folder,
-                hasTranscript: meeting.status == .transcribed,
-                canRetranscribe: hasAudio && (meeting.status == .transcribed || meeting.status == .failed),
-                canResendWebhook: webhookSet && meeting.status == .transcribed
-            )
-        }
-    }
+    // MARK: - Réunions
 
     /// Refait la transcription d'une réunion à partir de son audio ; l'identifiant ne change pas.
     func retranscribe(folder: URL) {
@@ -328,11 +319,11 @@ final class AppCoordinator {
 
     // MARK: - Réglages
 
-    private var settingsWindow: SettingsWindowController?
+    private var mainWindow: MainWindowController?
 
-    func showSettings() {
-        if settingsWindow == nil {
-            settingsWindow = SettingsWindowController(
+    func showMainWindow(selecting selection: SidebarSelection? = nil) {
+        if mainWindow == nil {
+            let settingsModel = SettingsModel(
                 settings: settings,
                 store: store,
                 engine: engine,
@@ -341,8 +332,25 @@ final class AppCoordinator {
                     self.detector.excludedBundleIDs = self.settings.excludedBundleIDs
                 }
             )
+            mainWindow = MainWindowController(library: library, settingsModel: settingsModel, actions: actions)
         }
-        settingsWindow?.show()
+        mainWindow?.show(selecting: selection)
+    }
+
+    func showSettings() {
+        showMainWindow(selecting: .settings)
+    }
+
+    /// Met une réunion à la corbeille, sauf si elle est en cours d'enregistrement ou de transcription.
+    func delete(folder: URL) {
+        guard session?.folder != folder, !transcribing.contains(folder) else { return }
+        do {
+            try FileManager.default.trashItem(at: folder, resultingItemURL: nil)
+        } catch {
+            NSLog("RecordCall : suppression impossible : %@", String(describing: error))
+            notifier.showError("La réunion n'a pas pu être mise à la corbeille.")
+        }
+        library.reload()
     }
 
     /// Ouvre la transcription d'une réunion, ou son dossier si elle n'existe pas encore.
@@ -352,14 +360,13 @@ final class AppCoordinator {
     }
 
     private func refreshMenu() {
-        switch detector.state {
-        case .recording:
-            menu.setState(.recording(since: recordingSince ?? Date()))
-        case let .prompting(process), let .dismissed(process):
-            menu.setState(.callDetected(process))
-        case .idle, .candidate:
-            menu.setState(transcribing.isEmpty ? .idle : .transcribing)
+        let state: MenuState = switch detector.state {
+        case .recording: .recording(since: recordingSince ?? Date())
+        case let .prompting(process), let .dismissed(process): .callDetected(process)
+        case .idle, .candidate: transcribing.isEmpty ? .idle : .transcribing
         }
+        if state != library.state { menu.setState(state) }
+        library.update(state: state, transcribing: transcribing)
     }
 
     private func openMeetingsFolder() {

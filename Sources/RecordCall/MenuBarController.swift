@@ -1,49 +1,35 @@
 import AppKit
 import RecordCallCore
+import SwiftUI
 
-enum MenuState {
+enum MenuState: Equatable {
     case idle
     case callDetected(AudioProcess)
     case recording(since: Date)
     case transcribing
 }
 
-struct RecentMeetingItem {
-    let title: String
-    let folder: URL
-    let hasTranscript: Bool
-    let canRetranscribe: Bool
-    let canResendWebhook: Bool
-}
-
-/// L'icône de la barre de menus et son menu. Le menu est reconstruit à chaque ouverture.
-final class MenuBarController: NSObject, NSMenuDelegate {
-    var onAcceptDetected: (() -> Void)?
-    var onManualStart: (() -> Void)?
-    var onStop: (() -> Void)?
-    var onOpenMeetingsFolder: (() -> Void)?
-    var onOpenSettings: (() -> Void)?
-    var onOpenMeeting: ((URL) -> Void)?
-    var onRetranscribe: ((URL) -> Void)?
-    var onResendWebhook: ((URL) -> Void)?
-    var recentMeetings: () -> [RecentMeetingItem] = { [] }
-    var notificationsDenied = false
-    var meetingsFolderUnreadable: () -> Bool = { false }
-
+/// L'icône de la barre de menus et son panneau.
+@MainActor
+final class MenuBarController: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let menu = NSMenu()
-    private var state: MenuState = .idle
+    private let popover = NSPopover()
+    private let library: LibraryModel
 
-    override init() {
+    init(library: LibraryModel, actions: AppActions) {
+        self.library = library
         super.init()
-        menu.delegate = self
-        menu.autoenablesItems = false
-        statusItem.menu = menu
+        let panel = StatusPanelView(library: library, actions: actions) { [weak self] in self?.popover.performClose(nil) }
+        let hosting = NSHostingController(rootView: panel)
+        hosting.sizingOptions = .preferredContentSize
+        popover.contentViewController = hosting
+        popover.behavior = .transient
+        statusItem.button?.target = self
+        statusItem.button?.action = #selector(toggle(_:))
         setState(.idle)
     }
 
     func setState(_ state: MenuState) {
-        self.state = state
         let (symbol, tint): (String, NSColor?) = switch state {
         case .idle: ("record.circle", nil)
         case .callDetected: ("record.circle.fill", nil)
@@ -60,93 +46,184 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         statusItem.button?.image = image
     }
 
-    // MARK: - NSMenuDelegate
-
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-
-        switch state {
-        case .idle:
-            menu.addItem(item("Démarrer un enregistrement") { [weak self] in self?.onManualStart?() })
-        case let .callDetected(app):
-            menu.addItem(item("Appel en cours (\(app.name)) — Enregistrer") { [weak self] in self?.onAcceptDetected?() })
-        case let .recording(since):
-            menu.addItem(label("Enregistrement en cours — \(Self.duration(since: since))"))
-            menu.addItem(item("Arrêter") { [weak self] in self?.onStop?() })
-        case .transcribing:
-            menu.addItem(label("Transcription en cours…"))
-            menu.addItem(item("Démarrer un enregistrement") { [weak self] in self?.onManualStart?() })
+    @objc private func toggle(_ sender: Any?) {
+        guard let button = statusItem.button else { return }
+        if popover.isShown {
+            popover.performClose(sender)
+        } else {
+            library.reload()
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
         }
+    }
+}
 
-        if notificationsDenied {
-            menu.addItem(label("Notifications désactivées dans Réglages Système"))
-        }
+struct StatusPanelView: View {
+    @ObservedObject var library: LibraryModel
+    let actions: AppActions
+    let close: () -> Void
 
-        menu.addItem(.separator())
-        menu.addItem(item("Ouvrir le dossier des réunions") { [weak self] in self?.onOpenMeetingsFolder?() })
-
-        if meetingsFolderUnreadable() {
-            menu.addItem(item("Dossier des réunions illisible — autoriser RecordCall…") {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders") {
-                    NSWorkspace.shared.open(url)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            primaryButton
+            warnings
+            if !library.entries.isEmpty {
+                Divider()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Dernières réunions")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.bottom, 2)
+                    ForEach(library.entries.prefix(3)) { entry in
+                        RecentRow(entry: entry, transcribing: library.isTranscribing(entry)) {
+                            close()
+                            actions.openMeeting(entry.folder)
+                        }
+                    }
                 }
-            })
-        }
-
-        let recents = recentMeetings()
-        if !recents.isEmpty {
-            let parent = NSMenuItem(title: "Réunions récentes", action: nil, keyEquivalent: "")
-            let submenu = NSMenu()
-            submenu.autoenablesItems = false
-            for meeting in recents {
-                let entry = NSMenuItem(title: meeting.title, action: nil, keyEquivalent: "")
-                let actions = NSMenu()
-                actions.autoenablesItems = false
-                actions.addItem(item("Ouvrir") { [weak self] in self?.onOpenMeeting?(meeting.folder) })
-                if meeting.canRetranscribe {
-                    actions.addItem(item("Retranscrire") { [weak self] in self?.onRetranscribe?(meeting.folder) })
-                }
-                if meeting.canResendWebhook {
-                    actions.addItem(item("Renvoyer au webhook") { [weak self] in self?.onResendWebhook?(meeting.folder) })
-                }
-                entry.submenu = actions
-                submenu.addItem(entry)
             }
-            parent.submenu = submenu
-            menu.addItem(parent)
+            Divider()
+            HStack(spacing: 4) {
+                Button("Ouvrir RecordCall") { close(); actions.openMainWindow() }
+                Spacer()
+                Button { close(); actions.openSettings() } label: { Image(systemName: "gearshape") }
+                    .help("Réglages")
+                Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
+                    .help("Quitter RecordCall")
+            }
         }
-
-        menu.addItem(.separator())
-        menu.addItem(item("Réglages…", key: ",") { [weak self] in self?.onOpenSettings?() })
-        menu.addItem(item("Quitter RecordCall", key: "q") { NSApp.terminate(nil) })
+        .padding(14)
+        .frame(width: 320)
     }
 
-    // MARK: - Construction des éléments
-
-    private func item(_ title: String, key: String = "", _ handler: @escaping () -> Void) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: #selector(run(_:)), keyEquivalent: key)
-        item.target = self
-        item.representedObject = Handler(handler)
-        return item
+    private var header: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 26))
+                .foregroundStyle(isRecording ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                .frame(width: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                subtitle
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
     }
 
-    private func label(_ title: String) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        item.isEnabled = false
-        return item
+    private var isRecording: Bool {
+        if case .recording = library.state { return true }
+        return false
     }
 
-    @objc private func run(_ sender: NSMenuItem) {
-        (sender.representedObject as? Handler)?.run()
+    private var symbol: String {
+        switch library.state {
+        case .idle: "record.circle"
+        case .callDetected: "phone.circle.fill"
+        case .recording: "record.circle.fill"
+        case .transcribing: "waveform"
+        }
     }
 
-    private final class Handler {
-        let run: () -> Void
-        init(_ run: @escaping () -> Void) { self.run = run }
+    private var title: String {
+        switch library.state {
+        case .idle: "Prêt"
+        case .callDetected: "Appel détecté"
+        case .recording: "Enregistrement en cours"
+        case .transcribing: "Transcription en cours…"
+        }
     }
 
-    private static func duration(since: Date) -> String {
-        let seconds = max(0, Int(Date().timeIntervalSince(since)))
-        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    @ViewBuilder private var subtitle: some View {
+        switch library.state {
+        case .idle: Text("Aucun appel en cours")
+        case let .callDetected(app): Text("\(app.name) utilise le micro")
+        case let .recording(since): Text(since, style: .timer).monospacedDigit()
+        case .transcribing: Text("Le texte arrive dans un instant")
+        }
+    }
+
+    @ViewBuilder private var primaryButton: some View {
+        switch library.state {
+        case .idle, .transcribing:
+            bigButton("Démarrer un enregistrement", symbol: "record.circle", prominent: false) { actions.startManual() }
+        case .callDetected:
+            bigButton("Enregistrer", symbol: "record.circle.fill", prominent: true) { actions.acceptDetected() }
+        case .recording:
+            bigButton("Arrêter", symbol: "stop.fill", prominent: true) { actions.stop() }
+        }
+    }
+
+    private func bigButton(_ title: String, symbol: String, prominent: Bool, action: @escaping () -> Void) -> some View {
+        Group {
+            if prominent {
+                Button(action: action) { Label(title, systemImage: symbol).frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
+            } else {
+                Button(action: action) { Label(title, systemImage: symbol).frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .controlSize(.large)
+    }
+
+    @ViewBuilder private var warnings: some View {
+        if library.folderUnreadable {
+            Button { close(); actions.openPrivacySettings() } label: {
+                Label("Dossier des réunions illisible — autoriser RecordCall…", systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.orange)
+        }
+        if library.notificationsDenied {
+            Label("Notifications désactivées dans Réglages Système", systemImage: "bell.slash")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct RecentRow: View {
+    let entry: LibraryModel.Entry
+    let transcribing: Bool
+    let action: () -> Void
+    @StateObject private var hovering = Box(false)
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(entry.meeting.title).lineLimit(1)
+                Spacer(minLength: 4)
+                switch entry.meeting.status {
+                case .recording: Image(systemName: "record.circle.fill").foregroundStyle(.red)
+                case .recorded: ProgressView().controlSize(.small)
+                case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                case .transcribed: EmptyView()
+                }
+                Text(when).foregroundStyle(.secondary).monospacedDigit()
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
+            .background(hovering.value ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering.value = $0 }
+    }
+
+    private var when: String {
+        let day = MeetingLibrary.dayTitle(for: entry.meeting.startedAt, now: Date())
+        if day == "Aujourd'hui" { return entry.timeText }
+        if day == "Hier" { return "Hier, \(entry.timeText)" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "fr_FR")
+        formatter.dateFormat = "d MMM"
+        return formatter.string(from: entry.meeting.startedAt)
     }
 }
