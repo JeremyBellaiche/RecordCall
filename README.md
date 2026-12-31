@@ -2,10 +2,9 @@
 
 A macOS menu bar app that notices when a call starts (Teams, Google Meet, Zoom, Slack, or any app that takes the microphone), offers to record it, and transcribes it on your Mac. Audio never leaves the machine. Optionally, the finished transcript is sent to a webhook.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-window-dark.png">
-  <img src="docs/images/main-window-light.png" alt="RecordCall main window: the list of meetings on the left, the audio player and timestamped transcript on the right" width="820">
-</picture>
+<img src="docs/images/main-window-home.png" alt="RecordCall home screen: a record button standing in a concrete room, the current state, a search field, the latest meetings and a floating dock" width="820">
+
+<img src="docs/images/main-window-meeting.png" alt="A meeting in RecordCall: the list of meetings on the left, the audio player and timestamped transcript on the right" width="820">
 
 > [!NOTE]
 > The interface follows the system language: English, French, German, Spanish, Italian, Portuguese (Brazil), Dutch, Japanese, Korean and Simplified Chinese. Transcription works in any language Whisper supports; the language is detected automatically, or you can set any of its 99 languages yourself.
@@ -16,7 +15,7 @@ A macOS menu bar app that notices when a call starts (Teams, Google Meet, Zoom, 
 - **Two tracks**: your microphone and the computer's audio are captured separately, so the transcript can tell you ("Moi") apart from everyone else ("Autres").
 - **Local transcription** with [WhisperKit](https://github.com/argmaxinc/WhisperKit). Models are downloaded once, then everything runs offline.
 - **Plain files**: each meeting is a folder with a Markdown transcript, an audio file and a JSON file.
-- **Main window**: search across meetings, audio player (1×, 1.5×, 2×), transcript you can click to jump in the audio.
+- **Main window**: a home screen with the current state and a record button, search across meetings, audio player (1×, 1.5×, 2×), transcript you can click to jump in the audio. The interface is always dark.
 - **Webhook**: send each transcript as JSON to the tool of your choice.
 
 ## Install
@@ -68,7 +67,7 @@ Each meeting gets its own folder, by default in `~/Documents/Meetings` (the fold
 
 ## Settings
 
-Main window > Réglages.
+Main window > Réglages, in the dock at the bottom.
 
 | Setting | Values |
 | --- | --- |
