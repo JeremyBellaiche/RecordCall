@@ -1,6 +1,7 @@
 import AppKit
 import CoreServices
 import RecordCallCore
+import Sparkle
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var coordinator: AppCoordinator!

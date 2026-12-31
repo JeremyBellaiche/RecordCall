@@ -22,6 +22,16 @@
     <true/>
     <key>LSMinimumSystemVersion</key>
     <string>15.0</string>
+    <!-- Mises à jour (Sparkle). L'adresse du flux, SUFeedURL, est ajoutée par scripts/build-app.sh :
+         sans elle, l'app ne cherche aucune mise à jour (builds locaux). -->
+    <key>SUPublicEDKey</key>
+    <string>PmJ3Qk/dB/tI1xD9VRU7CooK29YYhr7kf5E5njzoCVE=</string>
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
+    <key>SUAutomaticallyUpdate</key>
+    <true/>
+    <key>SUScheduledCheckInterval</key>
+    <integer>86400</integer>
     <key>NSMicrophoneUsageDescription</key>
     <string>RecordCall records your microphone during the meetings you choose to record.</string>
     <key>NSAudioCaptureUsageDescription</key>
