@@ -1,56 +1,93 @@
 # RecordCall
 
-App Mac de barre de menus qui détecte un appel (Teams, Google Meet, Zoom, Slack…), propose de l'enregistrer, puis le transcrit en local. En option, la transcription est envoyée à un webhook.
+A macOS menu bar app that notices when a call starts (Teams, Google Meet, Zoom, Slack, or any app that takes the microphone), offers to record it, and transcribes it on your Mac. Audio never leaves the machine. Optionally, the finished transcript is sent to a webhook.
 
-## Construire et lancer
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-window-dark.png">
+  <img src="docs/images/main-window-light.png" alt="RecordCall main window: the list of meetings on the left, the audio player and timestamped transcript on the right" width="820">
+</picture>
 
-Il faut macOS 15 ou plus récent, un Mac Apple Silicon et les Command Line Tools (Xcode n'est pas nécessaire).
+> [!NOTE]
+> The interface is in French for now. Transcription works in any language Whisper supports; the language setting offers automatic detection, French and English.
+
+## Features
+
+- **Call detection**: when an app holds the microphone for 5 seconds, RecordCall offers to record. Nothing is recorded until you accept.
+- **Two tracks**: your microphone and the computer's audio are captured separately, so the transcript can tell you ("Moi") apart from everyone else ("Autres").
+- **Local transcription** with [WhisperKit](https://github.com/argmaxinc/WhisperKit). Models are downloaded once, then everything runs offline.
+- **Plain files**: each meeting is a folder with a Markdown transcript, an audio file and a JSON file.
+- **Main window**: search across meetings, audio player (1×, 1.5×, 2×), transcript you can click to jump in the audio.
+- **Webhook**: send each transcript as JSON to the tool of your choice.
+
+## Requirements
+
+- macOS 15 or later
+- Apple Silicon Mac
+- Xcode Command Line Tools (`xcode-select --install`). Xcode itself is not needed.
+
+## Build and run
+
+There is no prebuilt download yet; build the app from source:
 
 ```bash
-scripts/test.sh            # tests de la logique et des fichiers audio
-scripts/build-app.sh       # produit build/RecordCall.app
+git clone https://github.com/JeremyBellaiche/RecordCall.git
+cd RecordCall
+scripts/build-app.sh       # produces build/RecordCall.app
 open build/RecordCall.app
 ```
 
-L'app vit dans la barre de menus : son icône ouvre un panneau (état, bouton d'enregistrement, dernières réunions). « Ouvrir RecordCall » affiche la fenêtre principale : liste des réunions avec recherche, lecteur audio, transcription cliquable, réglages. L'icône du Dock n'apparaît que tant que cette fenêtre est ouverte.
+The first build downloads and compiles WhisperKit, which takes a few minutes. The first transcription downloads the selected model (about 1.5 GB for the default one).
 
-## Fonctionnement
+RecordCall lives in the menu bar. Its icon opens a panel with the current state, a record button and the latest meetings. "Ouvrir RecordCall" opens the main window; the Dock icon only appears while that window is open.
 
-1. Une app utilise le micro pendant 5 secondes : notification « Réunion détectée » avec « Enregistrer », « Ignorer » et « Toujours ignorer cette app ».
-2. « Enregistrer » capte deux pistes : votre micro et le son de l'ordinateur. L'icône passe au rouge.
-3. L'enregistrement s'arrête 10 secondes après que l'app a relâché le micro, ou par « Arrêter » dans le menu.
-4. La transcription tourne en arrière-plan, puis une notification « Transcription prête » s'affiche.
+<img src="docs/images/menu-bar-call-detected.png" alt="Menu bar panel while a call is detected, with a Record button" width="300"> <img src="docs/images/menu-bar-recording.png" alt="Menu bar panel during a recording, with a Stop button" width="300">
 
-Si la notification est masquée (mode Concentration, partage d'écran), le menu propose « Appel en cours — Enregistrer » tant que l'appel dure. « Démarrer un enregistrement » lance un enregistrement manuel à tout moment.
+## How it works
 
-Chaque réunion a son dossier (par défaut dans `~/Documents/Réunions`) :
+1. An app uses the microphone for 5 seconds. A notification and a small floating window say "Réunion détectée" with three choices: record, ignore, or always ignore this app.
+2. Recording captures two tracks: your microphone and the computer's audio. The menu bar icon turns red.
+3. Recording stops 10 seconds after the app releases the microphone, or when you click "Arrêter" in the menu.
+4. Transcription runs in the background. A notification tells you when it is ready.
+
+While a call is in progress, the menu also offers to record it, and "Démarrer un enregistrement" starts a manual recording at any time.
+
+Each meeting gets its own folder, by default in `~/Documents/Réunions`:
 
 ```
 2026-12-29 14h30 Teams/
-  transcription.md    texte horodaté, « Moi » / « Autres »
-  audio.m4a           stéréo : micro à gauche, son de l'ordinateur à droite
-  meeting.json        identifiant, état et segments (sert à retranscrire et au webhook)
+  transcription.md    timestamped text, "Moi" / "Autres"
+  audio.m4a           stereo: microphone on the left, computer audio on the right
+  meeting.json        id, status and segments (used to re-transcribe and by the webhook)
 ```
 
-## Réglages
+## Settings
 
-Fenêtre principale > Réglages : dossier des réunions, modèle de transcription (`small`, `large-v3-turbo` par défaut, `large-v3`), langue (automatique, français, anglais), webhook, apps ignorées, lancement à l'ouverture de session.
+Main window > Réglages.
 
-Les modèles sont stockés dans `~/Library/Application Support/RecordCall/Models`.
+| Setting | Values |
+| --- | --- |
+| Meetings folder | Any folder; `~/Documents/Réunions` by default |
+| Transcription model | `small` (500 MB, fastest), `large-v3-turbo` (1.5 GB, default), `large-v3` (3 GB, most accurate) |
+| Language | Automatic, French, English |
+| Webhook | URL that receives each transcript |
+| Ignored apps | Apps that never trigger a recording prompt |
+| Launch at login | On or off |
 
-## Autorisations
+Models are stored in `~/Library/Application Support/RecordCall/Models`.
 
-Au premier enregistrement, macOS demande l'accès au micro et à la capture du son de l'ordinateur. Les notifications sont demandées au premier lancement.
+## Permissions
 
-L'app est signée ad hoc par défaut, donc macOS peut redemander ces autorisations après chaque reconstruction. Pour l'éviter, signer avec une identité stable :
+macOS asks for notifications on first launch, then for microphone access and computer audio capture on the first recording.
+
+`scripts/build-app.sh` signs the app with the first "Apple Development" identity in your keychain. Without one, the app is signed ad hoc and macOS may ask for these permissions again after every rebuild. To choose the identity yourself:
 
 ```bash
-RECORDCALL_SIGN_ID="Nom de votre certificat" scripts/build-app.sh
+RECORDCALL_SIGN_ID="Name of your certificate" scripts/build-app.sh
 ```
 
 ## Webhook
 
-Si une URL est renseignée (https, ou http vers `localhost`), chaque transcription réussie est envoyée en `POST` JSON. L'audio n'est jamais envoyé. Trois essais, 30 secondes de délai d'attente chacun.
+When a URL is set (`https`, or `http` to `localhost`), every successful transcription is sent as a JSON `POST`. Audio is never sent. A failed delivery is retried twice, with a 30-second timeout per attempt.
 
 ```json
 {
@@ -67,26 +104,51 @@ Si une URL est renseignée (https, ou http vers `localhost`), chaque transcripti
 }
 ```
 
-`id` reste le même quand une réunion est retranscrite ou renvoyée ; `test` vaut `true` pour « Envoyer un essai ».
+`id` stays the same when a meeting is re-transcribed or sent again. `test` is `true` for the "send a test" button in the settings.
 
-## Limites connues
+## Privacy and consent
 
-- **Écho sans casque** : le micro reprend la voix des autres sortie des haut-parleurs ; la transcription peut contenir des doublons entre « Moi » et « Autres ».
-- **Micro coupé dans l'app de visio** : RecordCall capte le micro directement, donc ce que vous dites en muet est quand même enregistré, transcrit et, si le webhook est actif, envoyé.
-- **Faux positifs** : un message vocal ou un enregistrement dans une autre app déclenche aussi la notification.
-- **Langues mélangées** : la langue est détectée une fois par piste.
-- **Consentement** : prévenir les autres participants reste à votre charge.
+- Recording and transcription happen on your Mac. The only network traffic is the model download and, if you set one, the webhook.
+- Recording a call can require the consent of the other participants, depending on where you and they are. Telling them is your responsibility.
 
-## Diagnostic
+## Known limitations
 
-Le binaire accepte quelques commandes utiles en cas de doute :
+- **Echo without headphones**: the microphone picks up the other participants from the speakers, so the same sentence can appear under both "Moi" and "Autres".
+- **Muted in the call app**: RecordCall reads the microphone directly. What you say while muted in the call is still recorded, transcribed and, if the webhook is on, sent.
+- **False positives**: a voice message or a recording in another app also triggers the prompt.
+- **Mixed languages**: the language is detected once per track.
+
+## Development
+
+```bash
+scripts/test.sh            # unit tests (logic and audio files, no microphone needed)
+scripts/build-app.sh       # release build, assembled into build/RecordCall.app
+```
+
+The code is a Swift package with three targets:
+
+| Target | Role |
+| --- | --- |
+| `RecordCallCore` | Pure logic on top of Foundation: call detection state machine, meeting storage, transcript merging, webhook |
+| `RecordCallAudio` | Audio files with AVFoundation, without capture |
+| `RecordCall` | The app: menu bar, windows, Core Audio capture, WhisperKit |
+
+The binary also accepts a few diagnostic commands:
 
 ```bash
 BIN=build/RecordCall.app/Contents/MacOS/RecordCall
-$BIN --render-ui <dossier des réunions> <sortie>  # dessine l'interface dans des PNG
-$BIN --dump-mic                                # apps qui utilisent le micro en ce moment
-$BIN --transcribe-test micro.wav systeme.wav   # passe deux fichiers par toute la chaîne de transcription
-$BIN --webhook-test https://exemple.fr/hook    # envoie la charge utile d'essai
-open -n build/RecordCall.app --args --record-test 10 /tmp/essai.log   # capte 10 s et écrit le résultat
-open -n build/RecordCall.app --args --show-settings                   # ouvre les réglages au lancement
+$BIN --render-ui <meetings folder> <output folder>   # renders the interface to PNG files
+$BIN --dump-mic                                      # apps using the microphone right now
+$BIN --transcribe-test mic.wav system.wav            # runs two files through the whole transcription chain
+$BIN --webhook-test https://example.com/hook         # sends the test payload
+open -n build/RecordCall.app --args --record-test 10 /tmp/test.log   # captures 10 s and writes the result
+open -n build/RecordCall.app --args --show-settings                  # opens the settings at launch
 ```
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a pull request, run `scripts/test.sh` and add tests for any change to `RecordCallCore` or `RecordCallAudio`. Code comments and commit messages are in French; English is fine for issues and pull requests.
+
+## License
+
+[MIT](LICENSE)
