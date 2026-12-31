@@ -98,7 +98,7 @@ actor TranscriptionQueue {
         let (rawMic, system) = try AudioFinalizer.loadChannels(folder.appendingPathComponent(AudioFiles.output))
         // En haut-parleur, le micro réentend les autres : on retire ce retour, sinon
         // leurs phrases sont transcrites une seconde fois sous « Moi ».
-        let mic = EchoSuppressor.suppress(mic: rawMic, system: system)
+        let mic = EchoSuppressor.clean(mic: rawMic, system: system)
 
         // Une piste silencieuse n'est pas envoyée au modèle : Whisper invente du texte sur du silence.
         let micResult = SilenceCheck.isSilent(mic) ? nil : try await engine.transcribe(mic, model: model, language: language)

@@ -93,6 +93,39 @@ private func roomNoise(total: Double = 16) -> [Float] {
     #expect(EchoSuppressor.suppress(mic: mic, system: [Float](repeating: 0, count: mic.count)) == mic)
 }
 
+private func resemblance(_ a: [Float], _ b: [Float], from: Double, to: Double) -> Float {
+    var ab: Float = 0, aa: Float = 0, bb: Float = 0
+    for index in Int(from * rate)..<Int(to * rate) { ab += a[index] * b[index]; aa += a[index] * a[index]; bb += b[index] * b[index] }
+    return ab / (aa * bb).squareRoot()
+}
+
+/// Le retour des enceintes : un trajet direct et une réflexion de la pièce.
+private func speakerEcho(_ system: [Float]) -> [Float] {
+    mixed(delayed(system, by: 0.06, gain: 0.25), delayed(system, by: 0.095, gain: 0.1))
+}
+
+@Test func myVoiceQuieterThanTheirEchoSurvives() {
+    let system = others()
+    // Je parle par-dessus eux, deux fois moins fort que leur retour dans le micro.
+    let me = voice(seed: 5, from: 6.8, to: 8.2, amplitude: 0.04, syllables: 3.3, total: 16)
+    let mic = mixed(speakerEcho(system), me, roomNoise())
+    #expect(rms(me, from: 6.8, to: 8.2) < 0.6 * rms(speakerEcho(system), from: 6.8, to: 8.2))
+    let cleaned = EchoSuppressor.clean(mic: mic, system: system)
+    #expect(resemblance(cleaned, me, from: 6.8, to: 8.2) > 0.8)
+    #expect(rms(cleaned, from: 1.3, to: 3.8) < 0.002)
+    #expect(rms(cleaned, from: 12.3, to: 13.8) < 0.002)
+}
+
+@Test func cleaningLeavesAHeadphoneCallAlone() {
+    let system = others()
+    let mic = mixed(
+        voice(seed: 5, from: 4.5, to: 5.5, amplitude: 0.3, syllables: 3.3, total: 16),
+        voice(seed: 6, from: 8.5, to: 11, amplitude: 0.3, syllables: 3.9, total: 16),
+        roomNoise()
+    )
+    #expect(EchoSuppressor.clean(mic: mic, system: system) == mic)
+}
+
 // MARK: - Filet de sécurité sur le texte
 
 @Test func micSegmentRepeatingTheOthersIsDropped() {
