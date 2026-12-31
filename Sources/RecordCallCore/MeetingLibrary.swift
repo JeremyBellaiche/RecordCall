@@ -38,3 +38,19 @@ public enum MeetingLibrary {
             : String(format: "%02d:%02d", total / 60, total % 60)
     }
 }
+
+/// Vitesses d'écoute proposées, parcourues en boucle par un même bouton.
+public enum PlaybackSpeed {
+    public static let all: [Float] = [1, 1.5, 2]
+
+    public static func next(after speed: Float) -> Float {
+        guard let index = all.firstIndex(of: speed) else { return all[0] }
+        return all[(index + 1) % all.count]
+    }
+
+    /// « 1× », « 1,5× », « 2× »
+    public static func label(_ speed: Float) -> String {
+        let text = speed == speed.rounded() ? String(Int(speed)) : String(speed).replacingOccurrences(of: ".", with: ",")
+        return text + "×"
+    }
+}

@@ -18,8 +18,16 @@ struct MainWindowView: View {
         .frame(minWidth: 820, minHeight: 500)
     }
 
+    /// Écrit dans le modèle après la mise à jour de la vue : SwiftUI interdit de publier pendant.
+    private func deferred<Value>(_ keyPath: ReferenceWritableKeyPath<LibraryModel, Value>) -> Binding<Value> {
+        Binding(
+            get: { library[keyPath: keyPath] },
+            set: { value in DispatchQueue.main.async { library[keyPath: keyPath] = value } }
+        )
+    }
+
     private var sidebar: some View {
-        List(selection: $library.selection) {
+        List(selection: deferred(\.selection)) {
             if library.folderUnreadable {
                 Button { actions.openPrivacySettings() } label: {
                     Label("Dossier des réunions illisible — autoriser RecordCall…", systemImage: "exclamationmark.triangle")
@@ -36,7 +44,7 @@ struct MainWindowView: View {
                 }
             }
         }
-        .searchable(text: $library.query, placement: .sidebar, prompt: "Rechercher dans les réunions")
+        .searchable(text: deferred(\.query), placement: .sidebar, prompt: "Rechercher dans les réunions")
         .overlay {
             if library.sections.isEmpty, !library.query.isEmpty {
                 Text("Aucun résultat").foregroundStyle(.secondary)
@@ -189,6 +197,15 @@ private struct MeetingDetailView: View {
                     Text("\(MeetingLibrary.clock(player.currentTime)) / \(MeetingLibrary.clock(player.duration))")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
+                    Button { player.cycleSpeed() } label: {
+                        Text(PlaybackSpeed.label(player.speed))
+                            .monospacedDigit()
+                            .fontWeight(.semibold)
+                            .frame(width: 34)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .help("Vitesse d'écoute")
                 }
             }
             HStack(spacing: 8) {

@@ -50,3 +50,16 @@ private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12) -> Date {
     #expect(MeetingLibrary.clock(754) == "12:34")
     #expect(MeetingLibrary.clock(3725) == "1:02:05")
 }
+
+@Test func playbackSpeedCyclesLikeAVoiceMessage() {
+    #expect(PlaybackSpeed.next(after: 1) == 1.5)
+    #expect(PlaybackSpeed.next(after: 1.5) == 2)
+    #expect(PlaybackSpeed.next(after: 2) == 1)
+    #expect(PlaybackSpeed.next(after: 0.3) == 1)
+}
+
+@Test func playbackSpeedLabelUsesFrenchDecimalComma() {
+    #expect(PlaybackSpeed.label(1) == "1×")
+    #expect(PlaybackSpeed.label(1.5) == "1,5×")
+    #expect(PlaybackSpeed.label(2) == "2×")
+}
