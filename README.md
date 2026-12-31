@@ -19,15 +19,19 @@ A macOS menu bar app that notices when a call starts (Teams, Google Meet, Zoom, 
 - **Main window**: search across meetings, audio player (1×, 1.5×, 2×), transcript you can click to jump in the audio.
 - **Webhook**: send each transcript as JSON to the tool of your choice.
 
-## Requirements
+## Install
 
-- macOS 15 or later
-- Apple Silicon Mac
-- Xcode Command Line Tools (`xcode-select --install`). Xcode itself is not needed.
+Requires macOS 15 or later on an Apple Silicon Mac.
 
-## Build and run
+1. Download [**RecordCall.dmg**](https://github.com/JeremyBellaiche/RecordCall/releases/latest/download/RecordCall.dmg).
+2. Open it and drag RecordCall to Applications.
+3. Launch RecordCall. The build is not notarized by Apple yet, so macOS blocks the first launch: open System Settings > Privacy & Security and click "Open Anyway".
 
-There is no prebuilt download yet; build the app from source:
+Every push to `main` publishes a new build on the [releases page](https://github.com/JeremyBellaiche/RecordCall/releases). After an update, macOS may ask for the microphone and audio capture permissions again.
+
+## Build from source
+
+You need the Xcode Command Line Tools (`xcode-select --install`). Xcode itself is not needed.
 
 ```bash
 git clone https://github.com/JeremyBellaiche/RecordCall.git
@@ -123,7 +127,10 @@ When a URL is set (`https`, or `http` to `localhost`), every successful transcri
 ```bash
 scripts/test.sh            # unit tests (logic and audio files, no microphone needed)
 scripts/build-app.sh       # release build, assembled into build/RecordCall.app
+scripts/package-dmg.sh     # wraps the app into build/RecordCall.dmg
 ```
+
+GitHub Actions runs the tests on every pull request. On `main`, it then builds the app and publishes the disk image as a release (`.github/workflows/ci.yml`).
 
 The code is a Swift package with three targets:
 
