@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "RecordCall registra il tuo microfono durante le riunioni che scegli di registrare.";
+"NSAudioCaptureUsageDescription" = "RecordCall registra l'audio del computer per acquisire gli altri partecipanti.";

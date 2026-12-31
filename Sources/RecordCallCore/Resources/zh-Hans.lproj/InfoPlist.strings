@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "RecordCall 会在你选择录制的会议期间录制麦克风的声音。";
+"NSAudioCaptureUsageDescription" = "RecordCall 会录制电脑的声音，以采集其他参与者的发言。";

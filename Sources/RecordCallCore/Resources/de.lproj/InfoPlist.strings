@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "RecordCall nimmt dein Mikrofon während der Meetings auf, die du aufnehmen möchtest.";
+"NSAudioCaptureUsageDescription" = "RecordCall nimmt den Computerton auf, um die anderen Teilnehmer zu erfassen.";

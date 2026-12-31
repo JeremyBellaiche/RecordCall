@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "RecordCallは、録音することを選択したミーティングの間、マイクの音声を録音します。";
+"NSAudioCaptureUsageDescription" = "RecordCallは、ほかの参加者の声を取り込むためにコンピュータの音声を録音します。";

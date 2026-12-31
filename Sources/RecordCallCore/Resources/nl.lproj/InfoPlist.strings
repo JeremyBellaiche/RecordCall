@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "RecordCall neemt je microfoon op tijdens de vergaderingen die je wilt opnemen.";
+"NSAudioCaptureUsageDescription" = "RecordCall neemt het computergeluid op om de andere deelnemers vast te leggen.";

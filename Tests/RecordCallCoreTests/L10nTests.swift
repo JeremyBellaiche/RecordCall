@@ -10,7 +10,7 @@ private func placeholders(_ text: String) -> [String] {
 }
 
 @Test func expectedLanguagesAreAvailable() {
-    let expected: Set = ["en", "fr"]
+    let expected: Set = ["de", "en", "es", "fr", "it", "ja", "ko", "nl", "pt-br", "zh-hans"]
     #expect(Set(L10n.availableLanguages.map { $0.lowercased() }) == expected)
 }
 
