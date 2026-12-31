@@ -147,8 +147,5 @@
 "mainmenu.window" = "Venster";
 "mainmenu.close" = "Sluit";
 "mainmenu.minimize" = "Minimaliseer";
-"home.greeting.morning" = "Goedemorgen.";
-"home.greeting.afternoon" = "Goedemiddag.";
-"home.greeting.evening" = "Goedenavond.";
 "nav.home" = "Start";
 "nav.meetings" = "Vergaderingen";

@@ -86,10 +86,9 @@ private struct PromptView: View {
         .padding(16)
         .frame(width: 320)
         .background(
-            LinearGradient(colors: [Color(white: 0.27), Color(white: 0.14)], startPoint: .top, endPoint: .bottom),
-            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+Color(white: 0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.edge))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.edge))
         .environment(\.colorScheme, .dark)
     }
 }

@@ -147,8 +147,5 @@
 "mainmenu.window" = "윈도우";
 "mainmenu.close" = "닫기";
 "mainmenu.minimize" = "최소화";
-"home.greeting.morning" = "좋은 아침입니다.";
-"home.greeting.afternoon" = "안녕하세요.";
-"home.greeting.evening" = "좋은 저녁입니다.";
 "nav.home" = "홈";
 "nav.meetings" = "회의";

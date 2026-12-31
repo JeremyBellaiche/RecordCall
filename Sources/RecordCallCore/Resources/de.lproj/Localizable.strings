@@ -147,8 +147,5 @@
 "mainmenu.window" = "Fenster";
 "mainmenu.close" = "Schließen";
 "mainmenu.minimize" = "Im Dock ablegen";
-"home.greeting.morning" = "Guten Morgen.";
-"home.greeting.afternoon" = "Guten Tag.";
-"home.greeting.evening" = "Guten Abend.";
 "nav.home" = "Start";
 "nav.meetings" = "Meetings";

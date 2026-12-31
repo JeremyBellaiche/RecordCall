@@ -12,32 +12,31 @@ struct MainWindowView: View {
 
     var body: some View {
         ZStack {
-            ConcreteRoom(dimmed: library.tab != .home)
+            ConcreteRoom(dimmed: library.tab != .home, lit: library.state.isRecording)
             screen
             VStack(spacing: 0) {
                 topBar
                 Spacer(minLength: 0)
                 DockBar(library: library, permissions: permissions)
-                    .padding(.bottom, 14)
+                    .padding(.bottom, 16)
             }
         }
         .ignoresSafeArea()
-        .frame(minWidth: 860, minHeight: 600)
+        .frame(minWidth: 860, minHeight: 620)
         .preferredColorScheme(.dark)
     }
 
     /// Le nom de l'app à côté des boutons de fenêtre, et l'état en cours à droite hors de l'accueil.
     private var topBar: some View {
         HStack {
-            Text(verbatim: "RECORDCALL")
-                .font(.system(size: 11, weight: .medium))
-                .tracking(3.5)
-                .foregroundStyle(.white.opacity(0.6))
-                .padding(.leading, 78)
+            Text(verbatim: "RecordCall")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .padding(.leading, 76)
             Spacer()
             if library.tab != .home, library.state != .idle {
                 HStack(spacing: 6) {
-                    Circle().fill(library.state.dot).frame(width: 7, height: 7)
+                    Circle().fill(library.state.dot).frame(width: 6, height: 6)
                     Text(library.state.title)
                     if library.state.isRecording {
                         StateSubtitle(state: library.state).foregroundStyle(.secondary)
@@ -63,7 +62,7 @@ struct MainWindowView: View {
         case .meetings:
             MeetingsView(library: library, player: player, actions: actions)
                 .padding(.horizontal, 16)
-                .padding(.top, 40)
+                .padding(.top, 44)
                 .padding(.bottom, Theme.dockClearance)
         case .permissions:
             page { PermissionsView(permissions: permissions, library: library) }
@@ -79,7 +78,7 @@ struct MainWindowView: View {
             .frame(maxWidth: 760, maxHeight: .infinity)
             .glassPanel()
             .padding(.horizontal, 16)
-            .padding(.top, 40)
+            .padding(.top, 44)
             .padding(.bottom, Theme.dockClearance)
     }
 }
@@ -97,7 +96,7 @@ private struct DockBar: View {
             DockItem(title: tr("nav.meetings"), symbol: "waveform", selected: library.tab == .meetings) {
                 library.showMeetings()
             }
-            Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 28).padding(.horizontal, 4)
+            Rectangle().fill(Theme.edge).frame(width: 1, height: 24).padding(.horizontal, 4)
             DockItem(
                 title: tr("common.permissions"),
                 symbol: permissions.pending.isEmpty ? "checkmark.shield" : "exclamationmark.triangle",
@@ -110,10 +109,9 @@ private struct DockBar: View {
                 library.selection = .settings
             }
         }
-        .padding(6)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black.opacity(0.3)))
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.glass))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.edge))
+        .padding(4)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(white: 0.12, opacity: 0.86)))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.edge))
     }
 }
 
@@ -142,15 +140,15 @@ private struct DockItem: View {
                         }
                     }
                 Text(title)
-                    .font(.system(size: 10, weight: selected ? .semibold : .medium))
+                    .font(.system(size: 10, weight: .medium))
                     .lineLimit(1)
             }
-            .foregroundStyle(.white.opacity(selected ? 1 : 0.62))
-            .padding(.horizontal, 10)
+            .foregroundStyle(.white.opacity(selected ? 0.95 : 0.6))
+            .padding(.horizontal, 8)
             .frame(minWidth: 76, minHeight: 48)
             .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Color.white.opacity(selected ? 0.16 : hovering.value ? 0.07 : 0))
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.white.opacity(selected ? 0.12 : hovering.value ? 0.06 : 0))
             )
             .contentShape(Rectangle())
         }
@@ -159,7 +157,7 @@ private struct DockItem: View {
     }
 }
 
-/// L'accueil : le bouton d'enregistrement posé dans la pièce, l'état, la recherche, les dernières réunions.
+/// L'accueil : la lampe d'enregistrement posée dans la pièce, l'état, l'action, la recherche.
 private struct HomeView: View {
     @ObservedObject var library: LibraryModel
     @ObservedObject var permissions: PermissionsModel
@@ -168,29 +166,35 @@ private struct HomeView: View {
     var body: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
-                // Le bouton se tient juste devant la ligne du sol dessinée par le décor.
-                Color.clear.frame(height: max(Theme.floorY(geometry.size.height) + 22 - Theme.orbSize, 36))
+                // La lampe se tient juste devant la ligne du sol dessinée par le décor.
+                Color.clear.frame(height: max(Theme.floorY(geometry.size.height) + 24 - Theme.orbSize * 1.05, 36))
                 Button(action: primaryAction) {
                     GroundedOrb(mood: library.state.mood)
                 }
                 .buttonStyle(.plain)
                 .help(primaryTitle)
-                title
-                    .font(.system(size: 34, weight: .semibold))
+                Text(library.state.title)
+                    .font(.system(size: 32, weight: .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .padding(.horizontal, 24)
-                    .frame(height: 42)
+                    .frame(height: 40)
                 status
                     .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.72))
-                    .frame(height: 18)
-                    .padding(.top, 6)
+                    .foregroundStyle(Theme.secondary)
+                    .frame(height: 20)
+                    .padding(.top, 4)
+                Button(action: primaryAction) {
+                    Label(primaryTitle, systemImage: library.state.isRecording ? "stop.fill" : "record.circle")
+                }
+                .buttonStyle(GlassButtonStyle(kind: library.state == .idle || library.state == .transcribing ? .solid : .record))
+                .padding(.top, 20)
                 GlassSearchField(text: query, onSubmit: { library.showMeetings() }, showsSubmit: true)
-                    .frame(maxWidth: 560)
+                    .frame(maxWidth: 520)
                     .padding(.horizontal, 40)
-                    .padding(.top, 20)
-                shortcuts
+                    .padding(.top, 16)
+                recents
+                    .frame(height: 20)
                     .padding(.top, 12)
                     .padding(.horizontal, 24)
                 Spacer(minLength: 0)
@@ -204,15 +208,13 @@ private struct HomeView: View {
         Binding(get: { library.query }, set: { value in DispatchQueue.main.async { library.query = value } })
     }
 
-    private var title: Text {
-        library.state == .idle ? Text(Greeting.text()) : Text(library.state.title)
-    }
-
     private var status: some View {
-        HStack(spacing: 7) {
-            Circle().fill(library.state.dot).frame(width: 7, height: 7)
-            if library.state == .idle {
-                Text(library.entries.isEmpty ? tr("empty.detail") : "\(tr("state.ready")) · \(tr("state.idle.subtitle"))")
+        HStack(spacing: 8) {
+            if library.state != .idle {
+                Circle().fill(library.state.dot).frame(width: 6, height: 6)
+            }
+            if library.state == .idle, library.entries.isEmpty {
+                Text(tr("empty.detail"))
             } else {
                 StateSubtitle(state: library.state)
             }
@@ -236,31 +238,45 @@ private struct HomeView: View {
         }
     }
 
-    private var shortcuts: some View {
+    /// Sous la recherche : les autorisations à régler s'il y en a, puis les dernières réunions.
+    private var recents: some View {
         let pending = permissions.pending.count
-        return HStack(spacing: 8) {
-            Button(action: primaryAction) {
-                Label(primaryTitle, systemImage: library.state.isRecording ? "stop.fill" : "record.circle")
-            }
-            .buttonStyle(GlassButtonStyle(kind: library.state == .idle || library.state == .transcribing ? .solid : .record))
+        return HStack(spacing: 24) {
             if pending > 0 {
                 Button { library.selection = .permissions } label: {
-                    Label(tr("permissions.pendingCount", pending), systemImage: "exclamationmark.triangle.fill")
+                    Label(tr("permissions.pendingCount", pending), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.orange)
                 }
-                .buttonStyle(GlassButtonStyle())
             }
-            ForEach(library.entries.prefix(pending > 0 ? 1 : 2)) { entry in
-                Button { library.selection = .meeting(entry.id) } label: {
-                    HStack(spacing: 6) {
-                        Text(entry.meeting.title)
-                        Text(MeetingLibrary.shortWhen(for: entry.meeting.startedAt, now: Date())).foregroundStyle(.secondary)
-                        Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
-                    }
-                }
-                .buttonStyle(GlassButtonStyle())
+            ForEach(library.entries.prefix(pending > 0 ? 2 : 3)) { entry in
+                RecentLink(entry: entry) { library.selection = .meeting(entry.id) }
             }
         }
+        .buttonStyle(.plain)
+        .font(.system(size: 12))
+    }
+}
+
+/// Une réunion récente, en simple ligne de texte sous la recherche.
+private struct RecentLink: View {
+    let entry: LibraryModel.Entry
+    let action: () -> Void
+    @StateObject private var hovering = Box(false)
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text(entry.meeting.title)
+                    .foregroundStyle(hovering.value ? Color.white : Theme.secondary)
+                Text(MeetingLibrary.shortWhen(for: entry.meeting.startedAt, now: Date()))
+                    .foregroundStyle(Theme.muted)
+                    .monospacedDigit()
+            }
+            .lineLimit(1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering.value = $0 }
     }
 }
 
@@ -301,7 +317,7 @@ private struct MeetingsView: View {
         VStack(spacing: 0) {
             GlassSearchField(text: query, height: 32)
                 .font(.system(size: 13))
-                .padding(10)
+                .padding(12)
             List(selection: selection) {
                 ForEach(library.sections) { section in
                     Section(section.title) {
@@ -406,8 +422,8 @@ private struct MeetingDetailView: View {
             header
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
-                .padding(.bottom, 14)
-            Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1)
+                .padding(.bottom, 16)
+            Rectangle().fill(Theme.edge).frame(height: 1)
             content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -426,7 +442,7 @@ private struct MeetingDetailView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(meeting.title).font(.title2.weight(.semibold))
+                Text(meeting.title).font(.system(size: 20, weight: .semibold))
                 Text(meeting.status == .recording ? entry.dateText : "\(entry.dateText) · \(entry.durationText)")
                     .foregroundStyle(.secondary)
             }
@@ -540,11 +556,11 @@ private struct SegmentRow: View {
             Button(action: onSeek) {
                 Text(MeetingLibrary.clock(segment.start))
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.muted)
             }
             .buttonStyle(.plain)
             .help(tr("player.listenFromHere"))
-            .frame(width: 58, alignment: .leading)
+            .frame(width: 56, alignment: .leading)
             Text(segment.speaker.displayName)
                 .lineLimit(1)
                 .fontWeight(.semibold)
@@ -556,7 +572,7 @@ private struct SegmentRow: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(isCurrent ? Color.white.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(isCurrent ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 

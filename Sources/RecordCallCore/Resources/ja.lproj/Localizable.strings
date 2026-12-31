@@ -147,8 +147,5 @@
 "mainmenu.window" = "ウインドウ";
 "mainmenu.close" = "閉じる";
 "mainmenu.minimize" = "しまう";
-"home.greeting.morning" = "おはようございます。";
-"home.greeting.afternoon" = "こんにちは。";
-"home.greeting.evening" = "こんばんは。";
 "nav.home" = "ホーム";
 "nav.meetings" = "ミーティング";

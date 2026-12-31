@@ -2,7 +2,7 @@
 
 A macOS menu bar app that notices when a call starts (Teams, Google Meet, Zoom, Slack, or any app that takes the microphone), offers to record it, and transcribes it on your Mac. Audio never leaves the machine. Optionally, the finished transcript is sent to a webhook.
 
-<img src="docs/images/main-window-home.png" alt="RecordCall home screen: a record button standing in a concrete room, the current state, a search field, the latest meetings and a floating dock" width="820">
+<img src="docs/images/main-window-home.png" alt="RecordCall home screen: a recording lamp standing in a concrete room, the current state, a record button, a search field, the latest meetings and a floating dock" width="820">
 
 <img src="docs/images/main-window-meeting.png" alt="A meeting in RecordCall: the list of meetings on the left, the audio player and timestamped transcript on the right" width="820">
 

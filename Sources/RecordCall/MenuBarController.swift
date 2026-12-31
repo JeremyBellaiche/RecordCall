@@ -100,17 +100,16 @@ struct StatusPanelView: View {
             }
             .buttonStyle(GlassButtonStyle(compact: true))
         }
-        .padding(14)
+        .padding(16)
         .frame(width: 320)
         .background(
-            LinearGradient(colors: [Color(white: 0.27), Color(white: 0.13)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
+Color(white: 0.13).ignoresSafeArea()
         )
         .environment(\.colorScheme, .dark)
     }
 
     private var rule: some View {
-        Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1)
+        Rectangle().fill(Theme.edge).frame(height: 1)
     }
 
     private var header: some View {
@@ -179,7 +178,7 @@ private struct RecentRow: View {
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 5)
-            .background(hovering.value ? Color.white.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(hovering.value ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
