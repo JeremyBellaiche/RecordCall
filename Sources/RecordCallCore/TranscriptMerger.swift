@@ -68,6 +68,42 @@ public enum TranscriptMerger {
         }
     }
 
+    /// Filet de sécurité après la transcription : une réplique du micro qui redit, au même
+    /// moment, ce que disent les autres est leur voix sortie des enceintes, pas la mienne.
+    public static func removingEcho(mic: [RawSegment], system: [RawSegment]) -> [RawSegment] {
+        mic.filter { segment in
+            let mine = words(segment.text)
+            guard !mine.isEmpty else { return true }
+            let nearby = system.filter { $0.end > segment.start - 3 && $0.start < segment.end + 3 }
+            if mine.count < 3 {
+                // « Oui », « D'accord » : trop court pour comparer, sauf si c'est dit en même temps.
+                return !nearby.contains { $0.start <= segment.start + 0.5 && $0.end >= segment.end - 0.5 && commonWords(mine, words($0.text)) == mine.count }
+            }
+            let theirs = nearby.flatMap { words($0.text) }
+            return Double(commonWords(mine, theirs)) / Double(mine.count) < 0.75
+        }
+    }
+
+    private static func words(_ text: String) -> [String] {
+        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+    }
+
+    /// Nombre de mots communs dans le même ordre (plus longue sous-suite commune).
+    private static func commonWords(_ a: [String], _ b: [String]) -> Int {
+        guard !a.isEmpty, !b.isEmpty else { return 0 }
+        var previous = [Int](repeating: 0, count: b.count + 1)
+        for word in a {
+            var current = [Int](repeating: 0, count: b.count + 1)
+            for index in b.indices {
+                current[index + 1] = word == b[index] ? previous[index] + 1 : max(previous[index + 1], current[index])
+            }
+            previous = current
+        }
+        return previous[b.count]
+    }
+
     /// Langue à inscrire pour la réunion : le réglage s'il est forcé, sinon celle
     /// détectée sur la piste des autres participants, à défaut sur le micro.
     public static func language(setting: TranscriptionLanguage, micDetected: String?, systemDetected: String?) -> String? {

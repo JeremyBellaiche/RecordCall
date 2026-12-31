@@ -95,14 +95,20 @@ actor TranscriptionQueue {
         guard var meeting = store.load(folder: folder) else { throw TranscriptionQueueError.meetingNotFound }
         let model = ModelCatalog.model(id: settings.modelID) ?? ModelCatalog.all[1]
         let language = settings.language
-        let (mic, system) = try AudioFinalizer.loadChannels(folder.appendingPathComponent(AudioFiles.output))
+        let (rawMic, system) = try AudioFinalizer.loadChannels(folder.appendingPathComponent(AudioFiles.output))
+        // En haut-parleur, le micro réentend les autres : on retire ce retour, sinon
+        // leurs phrases sont transcrites une seconde fois sous « Moi ».
+        let mic = EchoSuppressor.suppress(mic: rawMic, system: system)
 
         // Une piste silencieuse n'est pas envoyée au modèle : Whisper invente du texte sur du silence.
         let micResult = SilenceCheck.isSilent(mic) ? nil : try await engine.transcribe(mic, model: model, language: language)
         let systemResult = SilenceCheck.isSilent(system) ? nil : try await engine.transcribe(system, model: model, language: language)
 
-        let micSegments = TranscriptMerger.removingSegmentsOverSilence(micResult?.segments ?? [], samples: mic)
         let systemSegments = TranscriptMerger.removingSegmentsOverSilence(systemResult?.segments ?? [], samples: system)
+        let micSegments = TranscriptMerger.removingEcho(
+            mic: TranscriptMerger.removingSegmentsOverSilence(micResult?.segments ?? [], samples: mic),
+            system: systemSegments
+        )
 
         meeting.segments = TranscriptMerger.merge(mic: micSegments, system: systemSegments)
         meeting.language = TranscriptMerger.language(
