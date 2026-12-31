@@ -53,6 +53,7 @@ final class AppCoordinator {
         menu.onRetranscribe = { [weak self] folder in self?.retranscribe(folder: folder) }
         menu.onResendWebhook = { [weak self] folder in self?.resendWebhook(folder: folder) }
         menu.recentMeetings = { [weak self] in self?.recentMeetingItems() ?? [] }
+        menu.meetingsFolderUnreadable = { [weak self] in self?.store.meetingsFolderUnreadable ?? false }
 
         notifier.onPromptAction = { [weak self] action in
             MainActor.assumeIsolated { self?.handlePrompt(action) }

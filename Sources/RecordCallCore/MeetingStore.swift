@@ -26,6 +26,14 @@ public struct MeetingStore: @unchecked Sendable {
         !isUsable(settings.meetingsFolder)
     }
 
+    /// Vrai quand le dossier des réunions existe mais que son contenu ne peut pas être lu
+    /// (par exemple accès au dossier Documents refusé par macOS).
+    public var meetingsFolderUnreadable: Bool {
+        let root = settings.meetingsFolder
+        guard fileManager.fileExists(atPath: root.path) else { return false }
+        return (try? fileManager.contentsOfDirectory(atPath: root.path)) == nil
+    }
+
     public func create(app: AudioProcess?, at date: Date) throws -> (Meeting, folder: URL) {
         let root = try writableRoot()
         let baseName = folderName(app: app, at: date)

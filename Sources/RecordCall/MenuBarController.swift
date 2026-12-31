@@ -28,6 +28,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     var onResendWebhook: ((URL) -> Void)?
     var recentMeetings: () -> [RecentMeetingItem] = { [] }
     var notificationsDenied = false
+    var meetingsFolderUnreadable: () -> Bool = { false }
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
@@ -83,6 +84,14 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         menu.addItem(item("Ouvrir le dossier des réunions") { [weak self] in self?.onOpenMeetingsFolder?() })
+
+        if meetingsFolderUnreadable() {
+            menu.addItem(item("Dossier des réunions illisible — autoriser RecordCall…") {
+                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders") {
+                    NSWorkspace.shared.open(url)
+                }
+            })
+        }
 
         let recents = recentMeetings()
         if !recents.isEmpty {

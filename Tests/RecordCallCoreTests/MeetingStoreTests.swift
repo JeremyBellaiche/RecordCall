@@ -130,6 +130,20 @@ private struct Sandbox {
     #expect(box.store.pending().count == 1)
 }
 
+@Test func existingFolderThatCannotBeListedIsReportedUnreadable() throws {
+    let box = Sandbox()
+    _ = try box.store.create(app: teams, at: meetingDate())
+    #expect(box.store.meetingsFolderUnreadable == false)
+    let root = box.root
+    try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: root.path)
+    defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path) }
+    #expect(box.store.meetingsFolderUnreadable)
+}
+
+@Test func missingMeetingsFolderIsNotReportedUnreadable() {
+    #expect(Sandbox().store.meetingsFolderUnreadable == false)
+}
+
 @Test func usableMeetingsFolderDoesNotFallBack() {
     #expect(Sandbox().store.usedFallbackFolder == false)
 }
