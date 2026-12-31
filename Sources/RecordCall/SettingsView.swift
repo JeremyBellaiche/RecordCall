@@ -12,6 +12,8 @@ final class SettingsModel: ObservableObject {
     private let onIgnoredAppsChanged: () -> Void
     /// Absent quand l'app ne se met pas à jour seule (builds locaux).
     let updates: UpdateController?
+    /// Un téléchargement de modèle est en cours.
+    var isDownloadingModel: Bool { !downloadProgress.isEmpty }
 
     @Published var folderPath: String
     @Published var usedFallbackFolder: Bool
@@ -84,6 +86,8 @@ final class SettingsModel: ObservableObject {
                 downloadErrors[model.id] = tr("settings.model.downloadFailed")
             }
             downloadProgress[model.id] = nil
+            // Une mise à jour attendait peut-être la fin du téléchargement.
+            updates?.activityChanged()
         }
     }
 
@@ -246,8 +250,14 @@ private struct UpdatesSection: View {
             HStack {
                 Text(tr("settings.updates.version", updates.version)).foregroundStyle(.secondary)
                 Spacer()
-                Button(tr("settings.updates.check")) { updates.checkNow() }
-                    .disabled(!updates.canCheck || updates.busy)
+                switch updates.manualAction {
+                case .install:
+                    Button(tr("settings.updates.install")) { updates.installNow() }
+                case .check:
+                    Button(tr("settings.updates.check")) { updates.checkNow() }
+                case .unavailable:
+                    Button(tr("settings.updates.check")) {}.disabled(true)
+                }
             }
         }
     }

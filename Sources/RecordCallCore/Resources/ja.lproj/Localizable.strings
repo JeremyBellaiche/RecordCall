@@ -67,6 +67,7 @@
 "settings.updates.automatic" = "自動的にアップデート";
 "settings.updates.version" = "バージョン %@";
 "settings.updates.check" = "アップデートを確認…";
+"settings.updates.install" = "インストールして再起動";
 "settings.login.error" = "設定を変更できませんでした。RecordCallを“アプリケーション”フォルダに移動してから、やり直してください。";
 "menu.recent" = "最近のミーティング";
 "menu.open" = "RecordCallを開く";

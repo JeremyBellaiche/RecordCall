@@ -16,6 +16,8 @@ final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate {
         didSet {
             updater.automaticallyChecksForUpdates = automatic
             updater.automaticallyDownloadsUpdates = automatic
+            // Recochée : une version déjà téléchargée peut repartir.
+            activityChanged()
         }
     }
 
@@ -25,13 +27,23 @@ final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate {
     /// Un enregistrement ou une transcription est en cours : pas de mise à jour à la demande.
     @Published private(set) var busy = false
 
+    /// Une version est téléchargée et attend d'être installée.
+    @Published private(set) var updateReady = false
+
+    /// Ce que propose le bouton des réglages.
+    var manualAction: ManualUpdateAction {
+        UpdatePolicy.manualAction(updateReady: updateReady, canCheck: canCheck, busy: busy)
+    }
+
     let version: String
     private let defaults: UserDefaults
     private var controller: SPUStandardUpdaterController!
     private var updater: SPUUpdater { controller.updater }
     private var canCheckObservation: NSKeyValueObservation?
     /// Installation silencieuse prête, retenue jusqu'au repos.
-    private var pendingInstall: (() -> Void)?
+    private var pendingInstall: (() -> Void)? {
+        didSet { updateReady = pendingInstall != nil }
+    }
     /// Redémarrage demandé par l'utilisateur, retenu jusqu'à la fin de l'enregistrement ou de la transcription.
     private var pendingRelaunch: (() -> Void)?
 
@@ -69,6 +81,14 @@ final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate {
         updater.checkForUpdates()
     }
 
+    /// Installe tout de suite la version téléchargée, à la demande de l'utilisateur : sa fenêtre
+    /// ouverte ne la retient pas, et l'app rouvrira sa fenêtre au redémarrage.
+    func installNow() {
+        guard let install = pendingInstall, !UpdatePolicy.mustPostponeRelaunch(activity()) else { return }
+        pendingInstall = nil
+        install()
+    }
+
     /// À appeler dès que l'activité de l'app change : lance ce qui attendait.
     func activityChanged() {
         let current = activity()
@@ -79,7 +99,7 @@ final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate {
             relaunch()
             return
         }
-        if let install = pendingInstall, UpdatePolicy.canInstallSilently(current) {
+        if let install = pendingInstall, UpdatePolicy.canInstallSilently(current, automatic: automatic) {
             pendingInstall = nil
             defaults.set(Date(), forKey: Self.silentRelaunchKey)
             install()

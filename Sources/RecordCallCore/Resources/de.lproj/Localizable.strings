@@ -67,6 +67,7 @@
 "settings.updates.automatic" = "Automatisch aktualisieren";
 "settings.updates.version" = "Version %@";
 "settings.updates.check" = "Nach Updates suchen …";
+"settings.updates.install" = "Installieren und neu starten";
 "settings.login.error" = "Einstellung konnte nicht geändert werden. Bewege RecordCall in den Ordner „Programme“ und versuche es erneut.";
 "menu.recent" = "Letzte Meetings";
 "menu.open" = "RecordCall öffnen";

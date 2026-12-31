@@ -67,6 +67,7 @@
 "settings.updates.automatic" = "Atualizar automaticamente";
 "settings.updates.version" = "Versão %@";
 "settings.updates.check" = "Buscar atualizações…";
+"settings.updates.install" = "Instalar e reiniciar";
 "settings.login.error" = "Não foi possível alterar este ajuste. Mova o RecordCall para a pasta Aplicativos e tente novamente.";
 "menu.recent" = "Reuniões recentes";
 "menu.open" = "Abrir RecordCall";

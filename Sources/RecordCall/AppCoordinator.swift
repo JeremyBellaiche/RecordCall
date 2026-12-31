@@ -329,6 +329,7 @@ final class AppCoordinator {
     // MARK: - Réglages
 
     private var mainWindow: MainWindowController?
+    private var settingsModel: SettingsModel?
 
     func showMainWindow(selecting selection: SidebarSelection? = nil) {
         if mainWindow == nil {
@@ -342,6 +343,7 @@ final class AppCoordinator {
                     self.detector.excludedBundleIDs = self.settings.excludedBundleIDs
                 }
             )
+            self.settingsModel = settingsModel
             mainWindow = MainWindowController(library: library, settingsModel: settingsModel, permissions: permissions, actions: actions)
             mainWindow?.onClose = { [weak self] in self?.updates?.activityChanged() }
         }
@@ -388,7 +390,8 @@ final class AppCoordinator {
         var activity = UpdateActivity(
             recording: session != nil || recordingSince != nil || pipelineDepth > 0,
             transcribing: !transcribing.isEmpty,
-            windowVisible: mainWindow?.isVisible ?? false
+            windowVisible: mainWindow?.isVisible ?? false,
+            downloadingModel: settingsModel?.isDownloadingModel ?? false
         )
         switch detector.state {
         case .recording: activity.recording = true

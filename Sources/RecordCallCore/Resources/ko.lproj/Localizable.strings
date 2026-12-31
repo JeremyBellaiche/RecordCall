@@ -67,6 +67,7 @@
 "settings.updates.automatic" = "자동으로 업데이트";
 "settings.updates.version" = "버전 %@";
 "settings.updates.check" = "업데이트 확인…";
+"settings.updates.install" = "설치 후 재실행";
 "settings.login.error" = "이 설정을 변경할 수 없습니다. RecordCall을 응용 프로그램 폴더로 옮긴 후 다시 시도하십시오.";
 "menu.recent" = "최근 회의";
 "menu.open" = "RecordCall 열기";

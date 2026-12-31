@@ -67,6 +67,7 @@
 "settings.updates.automatic" = "Update automatically";
 "settings.updates.version" = "Version %@";
 "settings.updates.check" = "Check for Updates…";
+"settings.updates.install" = "Install and Relaunch";
 "settings.login.error" = "Couldn't change this setting. Move RecordCall to the Applications folder, then try again.";
 "menu.recent" = "Recent meetings";
 "menu.open" = "Open RecordCall";
