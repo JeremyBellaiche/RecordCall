@@ -176,10 +176,15 @@ struct SettingsView: View {
 
             Section(tr("settings.language.title")) {
                 Picker(tr("settings.language.picker"), selection: $model.language) {
-                    Text(tr("language.auto")).tag(TranscriptionLanguage.auto)
-                    Text(tr("language.fr")).tag(TranscriptionLanguage.fr)
-                    Text(tr("language.en")).tag(TranscriptionLanguage.en)
+                    Text(TranscriptionLanguage.auto.displayName).tag(TranscriptionLanguage.auto)
+                    Divider()
+                    ForEach(TranscriptionLanguage.all, id: \.self) { language in
+                        Text(language.displayName).tag(language)
+                    }
                 }
+                Text(tr("settings.language.hint"))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
 
             Section(tr("settings.webhook.title")) {

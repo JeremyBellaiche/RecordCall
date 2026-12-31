@@ -1,9 +1,5 @@
 import Foundation
 
-public enum TranscriptionLanguage: String, CaseIterable, Sendable {
-    case auto, fr, en
-}
-
 /// Réglages de l'app, conservés dans UserDefaults.
 public final class AppSettings: @unchecked Sendable {
     private let defaults: UserDefaults

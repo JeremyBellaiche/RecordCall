@@ -49,9 +49,8 @@
 "settings.model.hint" = "尚未下载的模型会在首次用于转写时自动下载。";
 "settings.language.title" = "语言";
 "settings.language.picker" = "会议语言";
+"settings.language.hint" = "选择“自动”时，会根据音频在约一百种语言中识别语言。如果你的会议总是使用同一种语言，请选择该语言：对于较短的会议，这样更可靠。";
 "language.auto" = "自动";
-"language.fr" = "法语";
-"language.en" = "英语";
 "settings.webhook.title" = "Webhook";
 "settings.webhook.invalid" = "URL 无效（需要 https）";
 "settings.webhook.sendTest" = "发送测试";

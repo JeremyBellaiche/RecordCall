@@ -49,9 +49,8 @@
 "settings.model.hint" = "Un modèle non téléchargé l'est automatiquement à la première transcription qui l'utilise.";
 "settings.language.title" = "Langue";
 "settings.language.picker" = "Langue des réunions";
+"settings.language.hint" = "En automatique, la langue est reconnue à l'écoute, parmi une centaine. Choisissez-en une si vos réunions sont toujours dans la même langue : c'est plus fiable sur les réunions courtes.";
 "language.auto" = "Automatique";
-"language.fr" = "Français";
-"language.en" = "Anglais";
 "settings.webhook.title" = "Webhook";
 "settings.webhook.invalid" = "URL non valide (https requis)";
 "settings.webhook.sendTest" = "Envoyer un essai";

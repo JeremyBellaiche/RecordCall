@@ -49,9 +49,8 @@
 "settings.model.hint" = "ダウンロードされていないモデルは、最初に文字起こしで使用するときに自動的にダウンロードされます。";
 "settings.language.title" = "言語";
 "settings.language.picker" = "ミーティングの言語";
+"settings.language.hint" = "「自動」では、約100の言語の中から音声をもとに言語が認識されます。ミーティングがいつも同じ言語の場合は、言語を選択してください。短いミーティングではその方が確実です。";
 "language.auto" = "自動";
-"language.fr" = "フランス語";
-"language.en" = "英語";
 "settings.webhook.title" = "Webhook";
 "settings.webhook.invalid" = "URLが無効です（httpsが必要）";
 "settings.webhook.sendTest" = "テストを送信";

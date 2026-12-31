@@ -49,9 +49,8 @@
 "settings.model.hint" = "Un modelo que aún no está descargado se descarga automáticamente la primera vez que una transcripción lo utiliza.";
 "settings.language.title" = "Idioma";
 "settings.language.picker" = "Idioma de las reuniones";
+"settings.language.hint" = "En Automático, el idioma se reconoce a partir del audio, entre un centenar. Elige uno si tus reuniones son siempre en el mismo idioma: es más fiable en reuniones cortas.";
 "language.auto" = "Automático";
-"language.fr" = "Francés";
-"language.en" = "Inglés";
 "settings.webhook.title" = "Webhook";
 "settings.webhook.invalid" = "URL no válida (se requiere https)";
 "settings.webhook.sendTest" = "Enviar una prueba";

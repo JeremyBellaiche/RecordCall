@@ -49,9 +49,8 @@
 "settings.model.hint" = "Ein noch nicht geladenes Modell wird automatisch geladen, sobald eine Transkription es zum ersten Mal verwendet.";
 "settings.language.title" = "Sprache";
 "settings.language.picker" = "Sprache der Meetings";
+"settings.language.hint" = "Mit „Automatisch“ wird die Sprache anhand der Aufnahme erkannt, aus rund hundert Sprachen. Wähle eine aus, wenn deine Meetings immer in derselben Sprache stattfinden: Das ist bei kurzen Meetings zuverlässiger.";
 "language.auto" = "Automatisch";
-"language.fr" = "Französisch";
-"language.en" = "Englisch";
 "settings.webhook.title" = "Webhook";
 "settings.webhook.invalid" = "Ungültige URL (https erforderlich)";
 "settings.webhook.sendTest" = "Test senden";

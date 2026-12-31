@@ -71,10 +71,7 @@ public enum TranscriptMerger {
     /// Langue à inscrire pour la réunion : le réglage s'il est forcé, sinon celle
     /// détectée sur la piste des autres participants, à défaut sur le micro.
     public static func language(setting: TranscriptionLanguage, micDetected: String?, systemDetected: String?) -> String? {
-        switch setting {
-        case .auto: return systemDetected ?? micDetected
-        case .fr, .en: return setting.rawValue
-        }
+        setting.isAuto ? systemDetected ?? micDetected : setting.rawValue
     }
 
     private static func clean(_ segments: [RawSegment], speaker: Speaker) -> [Segment] {

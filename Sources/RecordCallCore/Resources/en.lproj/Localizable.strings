@@ -49,9 +49,8 @@
 "settings.model.hint" = "A model that isn't downloaded yet is downloaded automatically the first time a transcription uses it.";
 "settings.language.title" = "Language";
 "settings.language.picker" = "Meeting language";
+"settings.language.hint" = "With Automatic, the language is recognized from the audio, among about a hundred. Choose one if your meetings are always in the same language: it is more reliable on short meetings.";
 "language.auto" = "Automatic";
-"language.fr" = "French";
-"language.en" = "English";
 "settings.webhook.title" = "Webhook";
 "settings.webhook.invalid" = "Invalid URL (https required)";
 "settings.webhook.sendTest" = "Send a test";

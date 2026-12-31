@@ -49,9 +49,8 @@
 "settings.model.hint" = "Een model dat nog niet is gedownload, wordt automatisch gedownload bij de eerste transcriptie die het gebruikt.";
 "settings.language.title" = "Taal";
 "settings.language.picker" = "Taal van de vergaderingen";
+"settings.language.hint" = "Met Automatisch wordt de taal herkend aan de hand van de audio, uit ongeveer honderd talen. Kies er een als je vergaderingen altijd in dezelfde taal zijn: dat is betrouwbaarder bij korte vergaderingen.";
 "language.auto" = "Automatisch";
-"language.fr" = "Frans";
-"language.en" = "Engels";
 "settings.webhook.title" = "Webhook";
 "settings.webhook.invalid" = "Ongeldige URL (https vereist)";
 "settings.webhook.sendTest" = "Verstuur test";

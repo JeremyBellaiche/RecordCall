@@ -8,7 +8,7 @@ A macOS menu bar app that notices when a call starts (Teams, Google Meet, Zoom, 
 </picture>
 
 > [!NOTE]
-> The interface follows the system language: English, French, German, Spanish, Italian, Portuguese (Brazil), Dutch, Japanese, Korean and Simplified Chinese. Transcription works in any language Whisper supports; the language setting offers automatic detection, French and English.
+> The interface follows the system language: English, French, German, Spanish, Italian, Portuguese (Brazil), Dutch, Japanese, Korean and Simplified Chinese. Transcription works in any language Whisper supports; the language is detected automatically, or you can set any of its 99 languages yourself.
 
 ## Features
 
@@ -72,7 +72,7 @@ Main window > Réglages.
 | --- | --- |
 | Meetings folder | Any folder; `~/Documents/Meetings` by default, named in your language |
 | Transcription model | `small` (500 MB, fastest), `large-v3-turbo` (1.5 GB, default), `large-v3` (3 GB, most accurate) |
-| Language | Automatic, French, English |
+| Language | Automatic detection, or any of the 99 languages Whisper supports |
 | Webhook | URL that receives each transcript |
 | Ignored apps | Apps that never trigger a recording prompt |
 | Launch at login | On or off |
