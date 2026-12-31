@@ -123,6 +123,15 @@ final class LibraryModel: ObservableObject {
         selection = filteredEntries.first.map { .meeting($0.id) } ?? .meetings
     }
 
+    /// Passe à la réunion voisine dans la liste affichée (flèches haut et bas).
+    func selectAdjacent(_ offset: Int) {
+        let shown = filteredEntries
+        guard !shown.isEmpty else { return }
+        let current = shown.firstIndex { selection == .meeting($0.id) }
+        let next = current.map { min(max($0 + offset, 0), shown.count - 1) } ?? 0
+        selection = .meeting(shown[next].id)
+    }
+
     var selectedEntry: Entry? {
         guard case let .meeting(id) = selection else { return nil }
         return entries.first { $0.id == id }

@@ -302,34 +302,45 @@ private struct MeetingsView: View {
         Binding(get: { library.query }, set: { value in DispatchQueue.main.async { library.query = value } })
     }
 
-    /// Un clic dans le vide de la liste ne doit pas renvoyer à l'accueil.
-    private var selection: Binding<SidebarSelection?> {
-        Binding(
-            get: { library.selection },
-            set: { value in
-                guard let value else { return }
-                DispatchQueue.main.async { library.selection = value }
-            }
-        )
-    }
-
     private var list: some View {
         VStack(spacing: 0) {
             GlassSearchField(text: query, height: 32)
                 .font(.system(size: 13))
-                .padding(12)
-            List(selection: selection) {
-                ForEach(library.sections) { section in
-                    Section(section.title) {
+                .padding(.horizontal, 12)
+                .padding(.top, 12)
+            // Liste dessinée à la main : celle du système surligne la sélection en bleu.
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(library.sections) { section in
+                        Text(section.title)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Theme.muted)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 16)
+                            .padding(.bottom, 4)
                         ForEach(section.entries) { entry in
-                            MeetingRow(entry: entry, transcribing: library.isTranscribing(entry))
-                                .tag(SidebarSelection.meeting(entry.id))
+                            MeetingListRow(
+                                entry: entry,
+                                transcribing: library.isTranscribing(entry),
+                                selected: library.selection == .meeting(entry.id)
+                            ) {
+                                library.selection = .meeting(entry.id)
+                            }
                         }
                     }
                 }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 12)
             }
-            .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
+            .focusable()
+            .focusEffectDisabled()
+            .onMoveCommand { direction in
+                switch direction {
+                case .down: library.selectAdjacent(1)
+                case .up: library.selectAdjacent(-1)
+                default: break
+                }
+            }
             .overlay {
                 if library.sections.isEmpty, !library.query.isEmpty {
                     Text(tr("search.noResults")).foregroundStyle(.secondary)
@@ -347,6 +358,30 @@ private struct MeetingsView: View {
     }
 }
 
+/// Une ligne de la liste des réunions, avec sa sélection et son survol.
+private struct MeetingListRow: View {
+    let entry: LibraryModel.Entry
+    let transcribing: Bool
+    let selected: Bool
+    let action: () -> Void
+    @StateObject private var hovering = Box(false)
+
+    var body: some View {
+        Button(action: action) {
+            MeetingRow(entry: entry, transcribing: transcribing)
+                .padding(.horizontal, 12)
+                .frame(height: 48)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.white.opacity(selected ? 0.1 : hovering.value ? 0.05 : 0))
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering.value = $0 }
+    }
+}
+
 private struct MeetingRow: View {
     let entry: LibraryModel.Entry
     let transcribing: Bool
@@ -354,16 +389,19 @@ private struct MeetingRow: View {
     var body: some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.meeting.title).lineLimit(1)
+                Text(entry.meeting.title)
+                    .font(.system(size: 13, weight: .medium))
+                    .lineLimit(1)
                 Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.muted)
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
             switch entry.meeting.status {
             case .recording:
-                Image(systemName: "record.circle.fill").foregroundStyle(.red).help(tr("state.recording"))
+                Image(systemName: "record.circle.fill").foregroundStyle(Theme.record).help(tr("state.recording"))
             case .recorded:
                 ProgressView().controlSize(.small).help(tr("state.transcribingShort"))
             case .failed:
@@ -372,7 +410,6 @@ private struct MeetingRow: View {
                 EmptyView()
             }
         }
-        .padding(.vertical, 2)
     }
 
     private var subtitle: String {
@@ -541,6 +578,8 @@ private struct MeetingDetailView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
+                .frame(maxWidth: 820, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -552,26 +591,30 @@ private struct SegmentRow: View {
     let onSeek: () -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
             Button(action: onSeek) {
                 Text(MeetingLibrary.clock(segment.start))
+                    .font(.system(size: 12))
                     .monospacedDigit()
                     .foregroundStyle(Theme.muted)
             }
             .buttonStyle(.plain)
             .help(tr("player.listenFromHere"))
-            .frame(width: 56, alignment: .leading)
+            .frame(width: 44, alignment: .leading)
             Text(segment.speaker.displayName)
+                .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
-                .fontWeight(.semibold)
-                .foregroundStyle(segment.speaker == .me ? .primary : .secondary)
-                .frame(width: 68, alignment: .leading)
+                .foregroundStyle(segment.speaker == .me ? Color.white : Theme.secondary)
+                .frame(width: 56, alignment: .leading)
             Text(segment.text.trimmingCharacters(in: .whitespaces))
+                .font(.system(size: 14))
+                .lineSpacing(3)
+                .foregroundStyle(.white.opacity(segment.speaker == .me ? 0.95 : 0.78))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
         .background(isCurrent ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
