@@ -2,6 +2,7 @@ import AppKit
 import RecordCallCore
 import SwiftUI
 
+/// La fenêtre principale : le décor, l'écran de l'onglet courant, et le dock par-dessus.
 struct MainWindowView: View {
     @ObservedObject var library: LibraryModel
     @ObservedObject var settingsModel: SettingsModel
@@ -10,98 +11,322 @@ struct MainWindowView: View {
     let actions: AppActions
 
     var body: some View {
-        NavigationSplitView {
-            sidebar
-                .navigationSplitViewColumnWidth(min: 230, ideal: 270, max: 360)
-        } detail: {
-            detail
+        ZStack {
+            ConcreteRoom(dimmed: library.tab != .home)
+            screen
+            VStack(spacing: 0) {
+                topBar
+                Spacer(minLength: 0)
+                DockBar(library: library, permissions: permissions)
+                    .padding(.bottom, 14)
+            }
         }
-        .frame(minWidth: 820, minHeight: 500)
+        .ignoresSafeArea()
+        .frame(minWidth: 860, minHeight: 600)
+        .preferredColorScheme(.dark)
+    }
+
+    /// Le nom de l'app à côté des boutons de fenêtre, et l'état en cours à droite hors de l'accueil.
+    private var topBar: some View {
+        HStack {
+            Text(verbatim: "RECORDCALL")
+                .font(.system(size: 11, weight: .medium))
+                .tracking(3.5)
+                .foregroundStyle(.white.opacity(0.6))
+                .padding(.leading, 78)
+            Spacer()
+            if library.tab != .home, library.state != .idle {
+                HStack(spacing: 6) {
+                    Circle().fill(library.state.dot).frame(width: 7, height: 7)
+                    Text(library.state.title)
+                    if library.state.isRecording {
+                        StateSubtitle(state: library.state).foregroundStyle(.secondary)
+                    }
+                }
+                .font(.system(size: 11, weight: .medium))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Pill().fill(Theme.glass))
+                .overlay(Pill().stroke(Theme.edge, lineWidth: 1).padding(0.5))
+                .padding(.trailing, 12)
+            }
+        }
+        .frame(height: 28)
+        .padding(.top, 2)
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder private var screen: some View {
+        switch library.tab {
+        case .home:
+            HomeView(library: library, permissions: permissions, actions: actions)
+        case .meetings:
+            MeetingsView(library: library, player: player, actions: actions)
+                .padding(.horizontal, 16)
+                .padding(.top, 40)
+                .padding(.bottom, Theme.dockClearance)
+        case .permissions:
+            page { PermissionsView(permissions: permissions, library: library) }
+        case .settings:
+            page { SettingsView(model: settingsModel).scrollContentBackground(.hidden) }
+        }
+    }
+
+    /// Un écran de contenu simple : un panneau de verre centré.
+    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .buttonStyle(GlassButtonStyle(compact: true))
+            .frame(maxWidth: 760, maxHeight: .infinity)
+            .glassPanel()
+            .padding(.horizontal, 16)
+            .padding(.top, 40)
+            .padding(.bottom, Theme.dockClearance)
+    }
+}
+
+/// Le dock flottant en bas de la fenêtre.
+private struct DockBar: View {
+    @ObservedObject var library: LibraryModel
+    @ObservedObject var permissions: PermissionsModel
+
+    var body: some View {
+        HStack(spacing: 4) {
+            DockItem(title: tr("nav.home"), symbol: "house", selected: library.tab == .home) {
+                library.selection = nil
+            }
+            DockItem(title: tr("nav.meetings"), symbol: "waveform", selected: library.tab == .meetings) {
+                library.showMeetings()
+            }
+            Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 28).padding(.horizontal, 4)
+            DockItem(
+                title: tr("common.permissions"),
+                symbol: permissions.pending.isEmpty ? "checkmark.shield" : "exclamationmark.triangle",
+                selected: library.tab == .permissions,
+                badge: permissions.pending.count
+            ) {
+                library.selection = .permissions
+            }
+            DockItem(title: tr("common.settings"), symbol: "gearshape", selected: library.tab == .settings) {
+                library.selection = .settings
+            }
+        }
+        .padding(6)
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black.opacity(0.3)))
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.glass))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.edge))
+    }
+}
+
+private struct DockItem: View {
+    let title: String
+    let symbol: String
+    let selected: Bool
+    var badge = 0
+    let action: () -> Void
+    @StateObject private var hovering = Box(false)
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16))
+                    .frame(height: 20)
+                    .overlay(alignment: .topTrailing) {
+                        if badge > 0 {
+                            Text(verbatim: "\(badge)")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.black)
+                                .frame(minWidth: 14, minHeight: 14)
+                                .background(Circle().fill(Color.orange))
+                                .offset(x: 11, y: -5)
+                        }
+                    }
+                Text(title)
+                    .font(.system(size: 10, weight: selected ? .semibold : .medium))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(.white.opacity(selected ? 1 : 0.62))
+            .padding(.horizontal, 10)
+            .frame(minWidth: 76, minHeight: 48)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Color.white.opacity(selected ? 0.16 : hovering.value ? 0.07 : 0))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering.value = $0 }
+    }
+}
+
+/// L'accueil : le bouton d'enregistrement posé dans la pièce, l'état, la recherche, les dernières réunions.
+private struct HomeView: View {
+    @ObservedObject var library: LibraryModel
+    @ObservedObject var permissions: PermissionsModel
+    let actions: AppActions
+
+    var body: some View {
+        GeometryReader { geometry in
+            VStack(spacing: 0) {
+                // Le bouton se tient juste devant la ligne du sol dessinée par le décor.
+                Color.clear.frame(height: max(Theme.floorY(geometry.size.height) + 22 - Theme.orbSize, 36))
+                Button(action: primaryAction) {
+                    GroundedOrb(mood: library.state.mood)
+                }
+                .buttonStyle(.plain)
+                .help(primaryTitle)
+                title
+                    .font(.system(size: 34, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, 24)
+                    .frame(height: 42)
+                status
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(0.72))
+                    .frame(height: 18)
+                    .padding(.top, 6)
+                GlassSearchField(text: query, onSubmit: { library.showMeetings() }, showsSubmit: true)
+                    .frame(maxWidth: 560)
+                    .padding(.horizontal, 40)
+                    .padding(.top, 20)
+                shortcuts
+                    .padding(.top, 12)
+                    .padding(.horizontal, 24)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity)
+        }
     }
 
     /// Écrit dans le modèle après la mise à jour de la vue : SwiftUI interdit de publier pendant.
-    private func deferred<Value>(_ keyPath: ReferenceWritableKeyPath<LibraryModel, Value>) -> Binding<Value> {
+    private var query: Binding<String> {
+        Binding(get: { library.query }, set: { value in DispatchQueue.main.async { library.query = value } })
+    }
+
+    private var title: Text {
+        library.state == .idle ? Text(Greeting.text()) : Text(library.state.title)
+    }
+
+    private var status: some View {
+        HStack(spacing: 7) {
+            Circle().fill(library.state.dot).frame(width: 7, height: 7)
+            if library.state == .idle {
+                Text(library.entries.isEmpty ? tr("empty.detail") : "\(tr("state.ready")) · \(tr("state.idle.subtitle"))")
+            } else {
+                StateSubtitle(state: library.state)
+            }
+        }
+        .lineLimit(1)
+    }
+
+    private var primaryTitle: String {
+        switch library.state {
+        case .idle, .transcribing: tr("action.startRecording")
+        case .callDetected: tr("action.record")
+        case .recording: tr("action.stop")
+        }
+    }
+
+    private func primaryAction() {
+        switch library.state {
+        case .idle, .transcribing: actions.startManual()
+        case .callDetected: actions.acceptDetected()
+        case .recording: actions.stop()
+        }
+    }
+
+    private var shortcuts: some View {
+        let pending = permissions.pending.count
+        return HStack(spacing: 8) {
+            Button(action: primaryAction) {
+                Label(primaryTitle, systemImage: library.state.isRecording ? "stop.fill" : "record.circle")
+            }
+            .buttonStyle(GlassButtonStyle(kind: library.state == .idle || library.state == .transcribing ? .solid : .record))
+            if pending > 0 {
+                Button { library.selection = .permissions } label: {
+                    Label(tr("permissions.pendingCount", pending), systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                .buttonStyle(GlassButtonStyle())
+            }
+            ForEach(library.entries.prefix(pending > 0 ? 1 : 2)) { entry in
+                Button { library.selection = .meeting(entry.id) } label: {
+                    HStack(spacing: 6) {
+                        Text(entry.meeting.title)
+                        Text(MeetingLibrary.shortWhen(for: entry.meeting.startedAt, now: Date())).foregroundStyle(.secondary)
+                        Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(GlassButtonStyle())
+            }
+        }
+    }
+}
+
+/// Les réunions : la liste à gauche, la réunion ouverte à droite, chacune dans son panneau de verre.
+private struct MeetingsView: View {
+    @ObservedObject var library: LibraryModel
+    @ObservedObject var player: PlayerModel
+    let actions: AppActions
+
+    var body: some View {
+        HStack(spacing: 12) {
+            list
+                .frame(width: 280)
+                .glassPanel()
+            detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .glassPanel()
+        }
+    }
+
+    /// Écrit dans le modèle après la mise à jour de la vue : SwiftUI interdit de publier pendant.
+    private var query: Binding<String> {
+        Binding(get: { library.query }, set: { value in DispatchQueue.main.async { library.query = value } })
+    }
+
+    /// Un clic dans le vide de la liste ne doit pas renvoyer à l'accueil.
+    private var selection: Binding<SidebarSelection?> {
         Binding(
-            get: { library[keyPath: keyPath] },
-            set: { value in DispatchQueue.main.async { library[keyPath: keyPath] = value } }
+            get: { library.selection },
+            set: { value in
+                guard let value else { return }
+                DispatchQueue.main.async { library.selection = value }
+            }
         )
     }
 
-    private var sidebar: some View {
-        List(selection: deferred(\.selection)) {
-            if !permissions.pending.isEmpty {
-                Label {
-                    Text(tr("common.permissions"))
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                }
-                .badge(permissions.pending.count)
-                .tag(SidebarSelection.permissions)
-            }
-            ForEach(library.sections) { section in
-                Section(section.title) {
-                    ForEach(section.entries) { entry in
-                        MeetingRow(entry: entry, transcribing: library.isTranscribing(entry))
-                            .tag(SidebarSelection.meeting(entry.id))
+    private var list: some View {
+        VStack(spacing: 0) {
+            GlassSearchField(text: query, height: 32)
+                .font(.system(size: 13))
+                .padding(10)
+            List(selection: selection) {
+                ForEach(library.sections) { section in
+                    Section(section.title) {
+                        ForEach(section.entries) { entry in
+                            MeetingRow(entry: entry, transcribing: library.isTranscribing(entry))
+                                .tag(SidebarSelection.meeting(entry.id))
+                        }
                     }
                 }
             }
-        }
-        .searchable(text: deferred(\.query), placement: .sidebar, prompt: tr("search.prompt"))
-        .overlay {
-            if library.sections.isEmpty, !library.query.isEmpty {
-                Text(tr("search.noResults")).foregroundStyle(.secondary)
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 0) {
-                Divider()
-                if permissions.pending.isEmpty {
-                    Button { library.selection = .permissions } label: {
-                        Label(tr("common.permissions"), systemImage: "checkmark.shield")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
-                            .background(
-                                library.selection == .permissions ? Color.primary.opacity(0.1) : .clear,
-                                in: RoundedRectangle(cornerRadius: 6)
-                            )
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 8)
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .overlay {
+                if library.sections.isEmpty, !library.query.isEmpty {
+                    Text(tr("search.noResults")).foregroundStyle(.secondary)
                 }
-                Button { library.selection = .settings } label: {
-                    Label(tr("common.settings"), systemImage: "gearshape")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(
-                            library.selection == .settings ? Color.primary.opacity(0.1) : .clear,
-                            in: RoundedRectangle(cornerRadius: 6)
-                        )
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(8)
             }
         }
     }
 
     @ViewBuilder private var detail: some View {
-        if library.selection == .settings {
-            SettingsView(model: settingsModel)
-                .navigationTitle(tr("common.settings"))
-        } else if library.selection == .permissions {
-            PermissionsView(permissions: permissions, library: library)
-                .navigationTitle(tr("common.permissions"))
-        } else if let entry = library.selectedEntry {
+        if let entry = library.selectedEntry {
             MeetingDetailView(entry: entry, library: library, player: player, actions: actions)
-                .navigationTitle(entry.meeting.title)
         } else {
             EmptyLibraryView(library: library, actions: actions)
-                .navigationTitle("RecordCall")
         }
     }
 }
@@ -153,8 +378,9 @@ private struct EmptyLibraryView: View {
                 Text(tr("empty.detail"))
                     .foregroundStyle(.secondary)
                 Button(tr("action.startRecording")) { actions.startManual() }
+                    .buttonStyle(GlassButtonStyle(kind: .solid))
                     .padding(.top, 6)
-                    .disabled({ if case .recording = library.state { return true } else { return false } }())
+                    .disabled(library.state.isRecording)
             } else {
                 Text(tr("empty.choose")).font(.title3).foregroundStyle(.secondary)
             }
@@ -181,7 +407,7 @@ private struct MeetingDetailView: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
                 .padding(.bottom, 14)
-            Divider()
+            Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1)
             content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -208,14 +434,20 @@ private struct MeetingDetailView: View {
                 HStack(spacing: 10) {
                     Button { player.toggle() } label: {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .frame(width: 18, height: 18)
+                            .font(.system(size: 13))
+                            .foregroundStyle(.black.opacity(0.85))
+                            .frame(width: 34, height: 34)
+                            .background(Circle().fill(Color.white.opacity(0.92)))
+                            .contentShape(Circle())
                     }
+                    .buttonStyle(.plain)
                     .keyboardShortcut(.space, modifiers: [])
                     .help(player.isPlaying ? tr("player.pause") : tr("player.play"))
                     Slider(
                         value: Binding(get: { player.currentTime }, set: { player.seek(to: $0) }),
                         in: 0...max(player.duration, 0.1)
                     )
+                    .tint(.white)
                     Text("\(MeetingLibrary.clock(player.currentTime)) / \(MeetingLibrary.clock(player.duration))")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
@@ -225,8 +457,7 @@ private struct MeetingDetailView: View {
                             .fontWeight(.semibold)
                             .frame(width: 34)
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(GlassButtonStyle(compact: true))
                     .help(tr("player.speed"))
                 }
             }
@@ -257,8 +488,10 @@ private struct MeetingDetailView: View {
                 Button(role: .destructive) { confirmingDelete.value = true } label: {
                     Label(tr("action.delete"), systemImage: "trash")
                 }
+                .buttonStyle(GlassButtonStyle(kind: .danger, compact: true))
                 .disabled(busy)
             }
+            .buttonStyle(GlassButtonStyle(compact: true))
         }
     }
 
@@ -323,7 +556,7 @@ private struct SegmentRow: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(isCurrent ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
+        .background(isCurrent ? Color.white.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
@@ -379,17 +612,20 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         } else if !permissions.pending.isEmpty, !shownOnboarding {
             // Première ouverture avec des autorisations manquantes : on commence par là.
             library.selection = .permissions
-        } else if library.selection == nil, let first = library.entries.first {
-            library.selection = .meeting(first.id)
         }
         if window == nil {
             let root = MainWindowView(library: library, settingsModel: settingsModel, permissions: permissions, actions: actions)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "RecordCall"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            // Le décor monte jusqu'en haut : la barre de titre ne garde que ses boutons.
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.backgroundColor = NSColor(white: 0.12, alpha: 1)
             window.isReleasedWhenClosed = false
             window.delegate = self
-            window.setContentSize(NSSize(width: 980, height: 640))
+            window.setContentSize(NSSize(width: 1040, height: 680))
             window.center()
             window.setFrameAutosaveName("RecordCallMainWindow")
             self.window = window

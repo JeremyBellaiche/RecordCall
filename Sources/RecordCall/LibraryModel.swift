@@ -18,10 +18,18 @@ final class AppActions {
     var delete: (URL) -> Void = { _ in }
 }
 
+/// Ce que montre la fenêtre principale ; `nil` est l'accueil.
 enum SidebarSelection: Hashable {
+    /// La liste des réunions, sans réunion ouverte.
+    case meetings
     case meeting(String)
     case permissions
     case settings
+}
+
+/// Les entrées du dock.
+enum MainTab {
+    case home, meetings, permissions, settings
 }
 
 /// État partagé par la fenêtre principale et le panneau de la barre de menus.
@@ -73,7 +81,7 @@ final class LibraryModel: ObservableObject {
         let webhook = WebhookURL.validate(settings.webhookURL) != nil
         if webhook != webhookConfigured { webhookConfigured = webhook }
         if case let .meeting(id) = selection, !entries.contains(where: { $0.id == id }) {
-            selection = nil
+            selection = .meetings
         }
     }
 
@@ -98,6 +106,21 @@ final class LibraryModel: ObservableObject {
             }
         }
         return result
+    }
+
+    var tab: MainTab {
+        switch selection {
+        case nil: .home
+        case .meetings, .meeting: .meetings
+        case .permissions: .permissions
+        case .settings: .settings
+        }
+    }
+
+    /// Ouvre la liste des réunions sur la plus récente.
+    func showMeetings() {
+        if case .meeting = selection { return }
+        selection = filteredEntries.first.map { .meeting($0.id) } ?? .meetings
     }
 
     var selectedEntry: Entry? {
