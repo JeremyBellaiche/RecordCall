@@ -12,6 +12,7 @@ final class AppCoordinator {
     private let library: LibraryModel
     private let actions: AppActions
     private let permissions: PermissionsModel
+    private let updates: UpdateController?
     private var detector = CallDetector()
     private var monitor: MicActivityMonitor?
     private var recordingSince: Date?
@@ -33,8 +34,10 @@ final class AppCoordinator {
     private var transcribing = Set<URL>()
     /// Démarrages et arrêts s'exécutent strictement l'un après l'autre.
     private var pipeline: Task<Void, Never> = Task {}
+    /// Opérations du pipeline pas encore terminées (démarrage, finalisation, reprise).
+    private var pipelineDepth = 0
 
-    init(settings: AppSettings, store: MeetingStore, menu: MenuBarController, notifier: Notifier, library: LibraryModel, actions: AppActions, permissions: PermissionsModel) {
+    init(settings: AppSettings, store: MeetingStore, menu: MenuBarController, notifier: Notifier, library: LibraryModel, actions: AppActions, permissions: PermissionsModel, updates: UpdateController? = nil) {
         self.settings = settings
         self.store = store
         self.menu = menu
@@ -42,9 +45,12 @@ final class AppCoordinator {
         self.library = library
         self.actions = actions
         self.permissions = permissions
+        self.updates = updates
     }
 
     func start() {
+        // Coordinateur disparu : on se déclare occupé, rien ne s'installe.
+        updates?.activity = { [weak self] in self?.updateActivity ?? UpdateActivity(recording: true) }
         detector.excludedBundleIDs = settings.excludedBundleIDs
         transcriptions = TranscriptionQueue(engine: engine, store: store, settings: settings) { [weak self] folder, outcome in
             Task { @MainActor in self?.transcriptionFinished(folder: folder, outcome: outcome) }
@@ -153,9 +159,11 @@ final class AppCoordinator {
 
     private func enqueue(_ operation: @escaping @MainActor () async -> Void) {
         let previous = pipeline
+        pipelineDepth += 1
         pipeline = Task { @MainActor in
             await previous.value
             await operation()
+            self.pipelineDepth -= 1
             self.library.reload()
             self.refreshMenu()
         }
@@ -334,6 +342,7 @@ final class AppCoordinator {
                 }
             )
             mainWindow = MainWindowController(library: library, settingsModel: settingsModel, permissions: permissions, actions: actions)
+            mainWindow?.onClose = { [weak self] in self?.updates?.activityChanged() }
         }
         mainWindow?.show(selecting: selection)
     }
@@ -368,6 +377,24 @@ final class AppCoordinator {
         }
         if state != library.state { menu.setState(state) }
         library.update(state: state, transcribing: transcribing)
+        updates?.activityChanged()
+    }
+
+    // MARK: - Mises à jour
+
+    /// Ce qui retient une mise à jour : voir UpdatePolicy.
+    var updateActivity: UpdateActivity {
+        var activity = UpdateActivity(
+            recording: session != nil || recordingSince != nil || pipelineDepth > 0,
+            transcribing: !transcribing.isEmpty,
+            windowVisible: mainWindow?.isVisible ?? false
+        )
+        switch detector.state {
+        case .recording: activity.recording = true
+        case .candidate, .prompting, .dismissed: activity.callPending = true
+        case .idle: break
+        }
+        return activity
     }
 
     private func openMeetingsFolder() {
