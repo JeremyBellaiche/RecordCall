@@ -80,6 +80,9 @@ actor WhisperEngine {
         loaded = nil
         let config = WhisperKitConfig(
             modelFolder: Self.folder(for: model).path,
+            // Sans cela, WhisperKit range le tokenizer dans ~/Documents/huggingface :
+            // un dossier protégé par macOS, hors de celui de l'app.
+            tokenizerFolder: Self.modelsFolder,
             verbose: false,
             logLevel: .error,
             prewarm: false,
