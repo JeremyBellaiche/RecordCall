@@ -66,7 +66,8 @@ actor WhisperEngine {
             return RawSegment(
                 start: Double(words.first?.start ?? segment.start),
                 end: Double(words.last?.end ?? segment.end),
-                text: segment.text
+                text: segment.text,
+                words: words.map { RawWord(start: Double($0.start), end: Double($0.end), text: $0.word) }
             )
         }
         return (segments.sorted { $0.start < $1.start }, first.language)

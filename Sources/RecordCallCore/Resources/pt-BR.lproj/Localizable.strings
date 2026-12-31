@@ -2,6 +2,7 @@
 "meeting.titleWithApp" = "Reunião %@";
 "speaker.me" = "Eu";
 "speaker.others" = "Outros";
+"speaker.person" = "Pessoa %d";
 "day.today" = "Hoje";
 "day.yesterday" = "Ontem";
 "day.yesterdayAt" = "Ontem, %@";

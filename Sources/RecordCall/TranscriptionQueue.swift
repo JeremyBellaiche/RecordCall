@@ -19,6 +19,7 @@ actor TranscriptionQueue {
     static let transcriptFileName = "transcription.md"
 
     private let engine: WhisperEngine
+    private let voices: VoiceRecognizer
     private let store: MeetingStore
     private let settings: AppSettings
     private let sender: WebhookSender
@@ -29,12 +30,14 @@ actor TranscriptionQueue {
 
     init(
         engine: WhisperEngine,
+        voices: VoiceRecognizer = VoiceRecognizer(),
         store: MeetingStore,
         settings: AppSettings,
         sender: WebhookSender = WebhookSender(transport: URLSessionTransport()),
         onFinished: @Sendable @escaping (URL, TranscriptionOutcome) -> Void
     ) {
         self.engine = engine
+        self.voices = voices
         self.store = store
         self.settings = settings
         self.sender = sender
@@ -104,7 +107,16 @@ actor TranscriptionQueue {
         let micResult = SilenceCheck.isSilent(mic) ? nil : try await engine.transcribe(mic, model: model, language: language)
         let systemResult = SilenceCheck.isSilent(system) ? nil : try await engine.transcribe(system, model: model, language: language)
 
-        let systemSegments = TranscriptMerger.removingSegmentsOverSilence(systemResult?.segments ?? [], samples: system)
+        var systemSegments = TranscriptMerger.removingSegmentsOverSilence(systemResult?.segments ?? [], samples: system)
+        // Qui parle, parmi les autres ? Sans réponse (modèle indisponible, hors ligne au
+        // premier usage), la transcription reste simplement sous « Autres ».
+        if !systemSegments.isEmpty {
+            do {
+                systemSegments = VoiceAttribution.assign(systemSegments, turns: try await voices.turns(in: system))
+            } catch {
+                NSLog("RecordCall : reconnaissance des voix en échec : %@", String(describing: error))
+            }
+        }
         let micSegments = TranscriptMerger.removingEcho(
             mic: TranscriptMerger.removingSegmentsOverSilence(micResult?.segments ?? [], samples: mic),
             system: systemSegments

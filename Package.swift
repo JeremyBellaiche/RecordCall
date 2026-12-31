@@ -20,6 +20,7 @@ let package = Package(
                 "RecordCallCore",
                 "RecordCallAudio",
                 .product(name: "WhisperKit", package: "WhisperKit"),
+                .product(name: "SpeakerKit", package: "WhisperKit"),
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]

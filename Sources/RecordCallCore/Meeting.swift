@@ -19,12 +19,22 @@ public struct Segment: Equatable, Codable, Sendable {
     public var end: Double
     public var speaker: Speaker
     public var text: String
+    /// Parmi les autres, la voix reconnue (1, 2, 3… dans l'ordre de prise de parole) ;
+    /// `nil` pour moi, ou quand une seule voix a été entendue en face.
+    public var voice: Int?
 
-    public init(start: Double, end: Double, speaker: Speaker, text: String) {
+    public init(start: Double, end: Double, speaker: Speaker, text: String, voice: Int? = nil) {
         self.start = start
         self.end = end
         self.speaker = speaker
         self.text = text
+        self.voice = voice
+    }
+
+    /// Nom affiché : « Moi », « Autres », ou « Personne 2 » quand les voix ont été distinguées.
+    public var speakerName: String {
+        if speaker == .others, let voice { return tr("speaker.person", voice) }
+        return speaker.displayName
     }
 }
 

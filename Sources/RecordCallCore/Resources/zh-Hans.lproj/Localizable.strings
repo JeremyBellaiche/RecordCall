@@ -2,6 +2,7 @@
 "meeting.titleWithApp" = "%@ 会议";
 "speaker.me" = "我";
 "speaker.others" = "其他人";
+"speaker.person" = "参与者 %d";
 "day.today" = "今天";
 "day.yesterday" = "昨天";
 "day.yesterdayAt" = "昨天 %@";

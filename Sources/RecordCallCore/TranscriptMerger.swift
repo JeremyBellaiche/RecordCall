@@ -5,6 +5,25 @@ public struct RawSegment: Equatable, Sendable {
     public var start: Double
     public var end: Double
     public var text: String
+    /// Les mots horodatés, quand le modèle les donne : ils permettent de couper un segment
+    /// là où la voix change.
+    public var words: [RawWord]
+    /// La voix reconnue parmi les autres participants, voir `VoiceAttribution`.
+    public var voice: Int?
+
+    public init(start: Double, end: Double, text: String, words: [RawWord] = [], voice: Int? = nil) {
+        self.start = start
+        self.end = end
+        self.text = text
+        self.words = words
+        self.voice = voice
+    }
+}
+
+public struct RawWord: Equatable, Sendable {
+    public var start: Double
+    public var end: Double
+    public var text: String
 
     public init(start: Double, end: Double, text: String) {
         self.start = start
@@ -27,7 +46,7 @@ public enum TranscriptMerger {
 
         var merged: [Segment] = []
         for segment in ordered {
-            if let last = merged.last, last.speaker == segment.speaker, segment.start - last.end <= joinGap {
+            if let last = merged.last, last.speaker == segment.speaker, last.voice == segment.voice, segment.start - last.end <= joinGap {
                 merged[merged.count - 1].text = last.text + " " + segment.text
                 merged[merged.count - 1].end = max(last.end, segment.end)
             } else {
@@ -116,7 +135,7 @@ public enum TranscriptMerger {
                 .replacingOccurrences(of: #"<\|[^|]*\|>"#, with: "", options: .regularExpression)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty, !isMarker(text) else { return nil }
-            return Segment(start: raw.start, end: raw.end, speaker: speaker, text: text)
+            return Segment(start: raw.start, end: raw.end, speaker: speaker, text: text, voice: speaker == .others ? raw.voice : nil)
         }
     }
 

@@ -2,6 +2,7 @@
 "meeting.titleWithApp" = "%@ 회의";
 "speaker.me" = "나";
 "speaker.others" = "상대방";
+"speaker.person" = "참가자 %d";
 "day.today" = "오늘";
 "day.yesterday" = "어제";
 "day.yesterdayAt" = "어제 %@";
