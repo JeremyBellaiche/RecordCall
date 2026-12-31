@@ -58,9 +58,7 @@ private struct PromptView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: "record.circle")
-                    .font(.system(size: 24))
-                    .foregroundStyle(.red)
+                RecordOrb(mood: .alert, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("prompt.title")).font(.headline)
                     Text(tr("prompt.body", appName))
@@ -71,9 +69,10 @@ private struct PromptView: View {
             }
             HStack(spacing: 8) {
                 Button(tr("action.record")) { onAction(.record) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(GlassButtonStyle(kind: .record))
                     .keyboardShortcut(.defaultAction)
                 Button(tr("action.ignore")) { onAction(.ignore) }
+                    .buttonStyle(GlassButtonStyle())
                 Spacer(minLength: 0)
                 Menu {
                     Button(tr("action.alwaysIgnoreNamed", appName)) { onAction(.alwaysIgnore) }
@@ -86,7 +85,11 @@ private struct PromptView: View {
         }
         .padding(16)
         .frame(width: 320)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator))
+        .background(
+            LinearGradient(colors: [Color(white: 0.27), Color(white: 0.14)], startPoint: .top, endPoint: .bottom),
+            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.edge))
+        .environment(\.colorScheme, .dark)
     }
 }
