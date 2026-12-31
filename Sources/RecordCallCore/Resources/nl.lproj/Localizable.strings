@@ -62,6 +62,11 @@
 "settings.ignored.empty" = "Geen. Met de knop ‘Negeer deze app altijd’ in een melding voeg je de app hier toe.";
 "settings.ignored.remove" = "Verwijder";
 "settings.login.toggle" = "Open RecordCall bij inloggen";
+"settings.updates.title" = "Updates";
+"settings.updates.automatic" = "Automatisch bijwerken";
+"settings.updates.version" = "Versie %@";
+"settings.updates.check" = "Zoek naar updates…";
+"settings.updates.install" = "Installeer en herstart";
 "settings.login.error" = "Deze instelling kon niet worden gewijzigd. Zet RecordCall in de map Apps en probeer het opnieuw.";
 "menu.recent" = "Recente vergaderingen";
 "menu.open" = "Open RecordCall";

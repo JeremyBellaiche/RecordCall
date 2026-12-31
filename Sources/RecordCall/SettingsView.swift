@@ -10,6 +10,10 @@ final class SettingsModel: ObservableObject {
     private let store: MeetingStore
     private let engine: WhisperEngine
     private let onIgnoredAppsChanged: () -> Void
+    /// Absent quand l'app ne se met pas à jour seule (builds locaux).
+    let updates: UpdateController?
+    /// Un téléchargement de modèle est en cours.
+    var isDownloadingModel: Bool { !downloadProgress.isEmpty }
 
     @Published var folderPath: String
     @Published var usedFallbackFolder: Bool
@@ -25,8 +29,9 @@ final class SettingsModel: ObservableObject {
     @Published var launchAtLogin: Bool
     @Published var launchAtLoginError = ""
 
-    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, onIgnoredAppsChanged: @escaping () -> Void) {
+    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, onIgnoredAppsChanged: @escaping () -> Void) {
         self.settings = settings
+        self.updates = updates
         self.store = store
         self.engine = engine
         self.onIgnoredAppsChanged = onIgnoredAppsChanged
@@ -81,6 +86,8 @@ final class SettingsModel: ObservableObject {
                 downloadErrors[model.id] = tr("settings.model.downloadFailed")
             }
             downloadProgress[model.id] = nil
+            // Une mise à jour attendait peut-être la fin du téléchargement.
+            updates?.activityChanged()
         }
     }
 
@@ -229,7 +236,34 @@ struct SettingsView: View {
                     Text(model.launchAtLoginError).foregroundStyle(.red)
                 }
             }
+
+            if let updates = model.updates {
+                UpdatesSection(updates: updates)
+            }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Mises à jour : à part, pour suivre l'état de l'UpdateController.
+private struct UpdatesSection: View {
+    @ObservedObject var updates: UpdateController
+
+    var body: some View {
+        Section(tr("settings.updates.title")) {
+            Toggle(tr("settings.updates.automatic"), isOn: $updates.automatic)
+            HStack {
+                Text(tr("settings.updates.version", updates.version)).foregroundStyle(.secondary)
+                Spacer()
+                switch updates.manualAction {
+                case .install:
+                    Button(tr("settings.updates.install")) { updates.installNow() }
+                case .check:
+                    Button(tr("settings.updates.check")) { updates.checkNow() }
+                case .unavailable:
+                    Button(tr("settings.updates.check")) {}.disabled(true)
+                }
+            }
+        }
     }
 }

@@ -353,6 +353,14 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     private let actions: AppActions
     private var window: NSWindow?
     private var shownOnboarding = false
+    /// Appelé une fois la fenêtre fermée.
+    var onClose: () -> Void = {}
+
+    /// Une fenêtre réduite dans le Dock compte : l'utilisateur s'attend à la retrouver.
+    var isVisible: Bool {
+        guard let window else { return false }
+        return window.isVisible || window.isMiniaturized
+    }
 
     init(library: LibraryModel, settingsModel: SettingsModel, permissions: PermissionsModel, actions: AppActions) {
         self.library = library
@@ -394,5 +402,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        // Au tour suivant : la fenêtre est encore visible pendant ce rappel.
+        DispatchQueue.main.async { [weak self] in self?.onClose() }
     }
 }

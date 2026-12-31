@@ -27,7 +27,9 @@ Requires macOS 15 or later on an Apple Silicon Mac.
 2. Open it and drag RecordCall to Applications.
 3. Launch RecordCall. The build is not notarized by Apple yet, so macOS blocks the first launch: open System Settings > Privacy & Security and click "Open Anyway".
 
-Every push to `main` publishes a new build on the [releases page](https://github.com/JeremyBellaiche/RecordCall/releases). After an update, macOS may ask for the microphone and audio capture permissions again.
+Every push to `main` publishes a new build on the [releases page](https://github.com/JeremyBellaiche/RecordCall/releases).
+
+Notarized builds update themselves: once a day RecordCall checks for a newer release, downloads it, and installs it when it is idle, never during a recording or a transcription. You can turn this off in Réglages > Mises à jour. Builds that are not notarized do not update themselves, and after you install a new one by hand macOS may ask for the microphone and audio capture permissions again.
 
 ## Build from source
 
@@ -76,6 +78,7 @@ Main window > Réglages.
 | Webhook | URL that receives each transcript |
 | Ignored apps | Apps that never trigger a recording prompt |
 | Launch at login | On or off |
+| Updates | Automatic by default, with a button to check on demand (notarized builds only) |
 
 Models are stored in `~/Library/Application Support/RecordCall/Models`.
 
@@ -112,7 +115,7 @@ When a URL is set (`https`, or `http` to `localhost`), every successful transcri
 
 ## Privacy and consent
 
-- Recording and transcription happen on your Mac. The only network traffic is the model download and, if you set one, the webhook.
+- Recording and transcription happen on your Mac. The only network traffic is the model download, the daily check for a new version (notarized builds only) and, if you set one, the webhook.
 - Recording a call can require the consent of the other participants, depending on where you and they are. Telling them is your responsibility.
 
 ## Known limitations
@@ -128,9 +131,20 @@ When a URL is set (`https`, or `http` to `localhost`), every successful transcri
 scripts/test.sh            # unit tests (logic and audio files, no microphone needed)
 scripts/build-app.sh       # release build, assembled into build/RecordCall.app
 scripts/package-dmg.sh     # wraps the app into build/RecordCall.dmg
+scripts/make-appcast.sh <download URL prefix>   # writes build/appcast.xml, the update feed for that disk image
 ```
 
 GitHub Actions runs the tests on every pull request. On `main`, it then builds the app and publishes the disk image as a release (`.github/workflows/ci.yml`). [docs/RELEASING.md](docs/RELEASING.md) explains the release process and how to set up Apple signing and notarization.
+
+The release job reads these repository secrets, all optional:
+
+| Secrets | Effect |
+| --- | --- |
+| `MACOS_CERTIFICATE_P12`, `MACOS_CERTIFICATE_PASSWORD` | Signs with a Developer ID certificate instead of ad hoc |
+| `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID`, `NOTARY_PASSWORD` | Notarizes the disk image |
+| `SPARKLE_PRIVATE_KEY` | With all of the above, publishes `appcast.xml`, the [Sparkle](https://sparkle-project.org) feed installed copies update from |
+
+The public half of the Sparkle key is `SUPublicEDKey` in `Resources/Info.plist`. A build only looks for updates when `RECORDCALL_FEED_URL` was set at build time, which the release job does for notarized builds: local builds never update themselves.
 
 The code is a Swift package with three targets:
 

@@ -1,7 +1,8 @@
 name: CI
 
 # Tests on every pull request and push to main. A push to main that passes
-# also publishes a GitHub release with RecordCall.dmg.
+# also publishes a GitHub release with RecordCall.dmg and, when the release is
+# notarized, the appcast.xml that installed copies update themselves from.
 on:
   push:
     branches: [main]
@@ -32,12 +33,15 @@ jobs:
     permissions:
       contents: write
     env:
-      # Optional. Without them the app is signed ad hoc and not notarized.
+      # Optional. Without the first five the app is signed ad hoc and not notarized.
+      # Without SPARKLE_PRIVATE_KEY (or without the first five) the release carries no
+      # appcast, and that build never updates itself.
       CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
       CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
       NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
       NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
       NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -50,6 +54,12 @@ jobs:
           base="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist | cut -d. -f1,2)"
           echo "RECORDCALL_VERSION=$base.${{ github.run_number }}" >> "$GITHUB_ENV"
           echo "RECORDCALL_BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
+          # Self-updates only for notarized builds: an ad hoc signature changes with every
+          # build, and macOS would ask for the permissions again after each update.
+          if [ -n "$CERTIFICATE_P12" ] && [ -n "$NOTARY_APPLE_ID" ] && [ -n "$SPARKLE_PRIVATE_KEY" ] \
+            && /usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' Resources/Info.plist > /dev/null 2>&1; then
+            echo "RECORDCALL_FEED_URL=https://github.com/$GITHUB_REPOSITORY/releases/latest/download/appcast.xml" >> "$GITHUB_ENV"
+          fi
 
       - name: Import the Developer ID certificate
         if: env.CERTIFICATE_P12 != ''
@@ -81,6 +91,10 @@ jobs:
             --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD"
           xcrun stapler staple build/RecordCall.dmg
 
+      - name: Generate the appcast
+        if: env.RECORDCALL_FEED_URL != ''
+        run: scripts/make-appcast.sh "https://github.com/$GITHUB_REPOSITORY/releases/download/v$RECORDCALL_VERSION/"
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -92,6 +106,8 @@ jobs:
 
           This build is not notarized by Apple. On first launch macOS blocks it: open System Settings > Privacy & Security and click **Open Anyway**."
           fi
-          gh release create "v$RECORDCALL_VERSION" build/RecordCall.dmg \
+          assets=(build/RecordCall.dmg)
+          if [ -f build/appcast.xml ]; then assets+=(build/appcast.xml); fi
+          gh release create "v$RECORDCALL_VERSION" "${assets[@]}" \
             --title "RecordCall $RECORDCALL_VERSION" --notes "$notes" --generate-notes \
             --target "$GITHUB_SHA" --latest

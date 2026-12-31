@@ -31,13 +31,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             notifier: Notifier(),
             library: library,
             actions: actions,
-            permissions: permissions
+            permissions: permissions,
+            updates: UpdateController.makeIfConfigured()
         )
         coordinator.start()
+        // Relancée par une mise à jour silencieuse : elle revient sans ouvrir de fenêtre.
+        let relaunchedByUpdate = UpdateController.consumeSilentRelaunch()
 
         if CommandLine.arguments.contains("--show-settings") {
             coordinator.showSettings()
-        } else if !Self.launchedAsLoginItem {
+        } else if !Self.launchedAsLoginItem && !relaunchedByUpdate {
             // Lancée à la main : on montre la fenêtre. À l'ouverture de session, l'app reste discrète.
             coordinator.showMainWindow()
         }
