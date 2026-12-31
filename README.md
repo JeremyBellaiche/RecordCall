@@ -8,7 +8,7 @@ A macOS menu bar app that notices when a call starts (Teams, Google Meet, Zoom, 
 </picture>
 
 > [!NOTE]
-> The interface is in French for now. Transcription works in any language Whisper supports; the language setting offers automatic detection, French and English.
+> The interface follows the system language: English, French, German, Spanish, Italian, Portuguese (Brazil), Dutch, Japanese, Korean and Simplified Chinese. Transcription works in any language Whisper supports; the language setting offers automatic detection, French and English.
 
 ## Features
 
@@ -53,9 +53,9 @@ RecordCall lives in the menu bar. Its icon opens a panel with the current state,
 3. Recording stops 10 seconds after the app releases the microphone, or when you click "Arrêter" in the menu.
 4. Transcription runs in the background. A notification tells you when it is ready.
 
-While a call is in progress, the menu also offers to record it, and "Démarrer un enregistrement" starts a manual recording at any time.
+While a call is in progress, the menu also offers to record it, and "Start a recording" starts a manual recording at any time.
 
-Each meeting gets its own folder, by default in `~/Documents/Réunions`:
+Each meeting gets its own folder, by default in `~/Documents/Meetings` (the folder takes the name of your language, such as `Réunions` in French):
 
 ```
 2026-12-29 14h30 Teams/
@@ -70,7 +70,7 @@ Main window > Réglages.
 
 | Setting | Values |
 | --- | --- |
-| Meetings folder | Any folder; `~/Documents/Réunions` by default |
+| Meetings folder | Any folder; `~/Documents/Meetings` by default, named in your language |
 | Transcription model | `small` (500 MB, fastest), `large-v3-turbo` (1.5 GB, default), `large-v3` (3 GB, most accurate) |
 | Language | Automatic, French, English |
 | Webhook | URL that receives each transcript |
@@ -154,7 +154,7 @@ open -n build/RecordCall.app --args --show-settings                  # opens the
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening a pull request, run `scripts/test.sh` and add tests for any change to `RecordCallCore` or `RecordCallAudio`. Code comments are in French for now; commit messages, issues and pull requests are in English.
+Issues and pull requests are welcome. Before opening a pull request, run `scripts/test.sh` and add tests for any change to `RecordCallCore` or `RecordCallAudio`. To add or fix a translation, edit `Sources/RecordCallCore/Resources/<language>.lproj/Localizable.strings`: every language must have the same keys, which the tests check. Code comments are in French for now; commit messages, issues and pull requests are in English.
 
 ## License
 
