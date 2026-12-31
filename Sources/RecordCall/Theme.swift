@@ -24,50 +24,24 @@ enum Theme {
     }
 }
 
-/// Hasard reproductible : le béton ne change pas d'un dessin à l'autre.
-private struct SeededRandom: RandomNumberGenerator {
-    var state: UInt64
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
-    }
-}
-
-/// Le décor : mur du fond en béton banché, murs latéraux, sol ciré qui reflète le mur.
+/// Le décor : une pièce en béton banché, calculée une fois par `scripts/render-room.py` et
+/// cadrée pour que la ligne du sol tombe là où l'accueil pose sa lampe.
 struct ConcreteRoom: View {
     /// Assombri derrière les écrans de contenu, pour laisser le texte lisible.
     var dimmed = false
     /// La lampe est allumée : elle teinte le sol et le bas du mur.
     var lit = false
 
+    /// Hauteur de la ligne du sol dans l'image, en fraction ; donnée par le script de rendu.
+    private static let floorLine: CGFloat = 0.4815
+    private static let photo: NSImage? = Artwork.room.flatMap { NSImage(contentsOf: $0) }
+
     var body: some View {
         Canvas { context, size in
             Self.draw(&context, size, lit: lit)
         }
-        .overlay(Color.black.opacity(dimmed ? 0.5 : 0))
+        .overlay(Color.black.opacity(dimmed ? 0.55 : 0))
         .ignoresSafeArea()
-    }
-
-    /// Le grain du béton : un bruit fin, tuilé sur toute la pièce.
-    private static let grain: Image? = {
-        let side = 256
-        var random = SeededRandom(state: 11)
-        var pixels = [UInt8](repeating: 0, count: side * side)
-        for index in pixels.indices { pixels[index] = UInt8.random(in: 70...185, using: &random) }
-        guard let provider = CGDataProvider(data: Data(pixels) as CFData),
-              let image = CGImage(
-                  width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: side,
-                  space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0),
-                  provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
-              ) else { return nil }
-        return Image(decorative: image, scale: 2)
-    }()
-
-    private static func gray(_ white: Double, _ opacity: Double = 1) -> Color {
-        Color(white: white, opacity: opacity)
     }
 
     private static func draw(_ context: inout GraphicsContext, _ size: CGSize, lit: Bool) {
@@ -75,157 +49,20 @@ struct ConcreteRoom: View {
         guard w > 40, h > 40 else { return }
         let all = CGRect(x: 0, y: 0, width: w, height: h)
         let floor = Theme.floorY(h)
-        let side = min(w * 0.085, 110)
-        // Point de fuite : les arêtes des murs latéraux y convergent.
-        let vanishY = floor * 0.6
-        let spread = (w / 2) / (w / 2 - side)
-        func edgeY(_ y: CGFloat) -> CGFloat { vanishY + (y - vanishY) * spread }
-        let wall = CGRect(x: side, y: 0, width: w - 2 * side, height: floor)
-        let columns = max(3, Int((wall.width / 250).rounded()))
-        let panelWidth = wall.width / CGFloat(columns)
-        let panelHeight = panelWidth * 0.5
-
-        // Sol : sombre, plus clair au pied du mur qu'il reflète.
-        context.fill(Path(all), with: .linearGradient(
-            Gradient(stops: [
-                .init(color: gray(0.25), location: 0),
-                .init(color: gray(0.15), location: 0.3),
-                .init(color: gray(0.085), location: 1),
-            ]),
-            startPoint: CGPoint(x: 0, y: floor), endPoint: CGPoint(x: 0, y: h)
-        ))
-        var pool = context
-        pool.translateBy(x: w / 2, y: floor + 10)
-        pool.scaleBy(x: 1, y: 0.22)
-        let poolRadius = w * 0.4
-        pool.fill(
-            Path(ellipseIn: CGRect(x: -poolRadius, y: -poolRadius, width: 2 * poolRadius, height: 2 * poolRadius)),
-            with: .radialGradient(Gradient(colors: [gray(1, 0.1), gray(1, 0)]), center: .zero, startRadius: 0, endRadius: poolRadius)
-        )
-        // Les joints verticaux se prolongent dans le reflet, puis s'éteignent.
-        var mirrored = Path()
-        for column in 1..<columns {
-            let x = wall.minX + CGFloat(column) * panelWidth
-            mirrored.move(to: CGPoint(x: x, y: floor))
-            mirrored.addLine(to: CGPoint(x: x, y: floor + 72))
+        context.fill(Path(all), with: .color(Color(white: 0.12)))
+        if let photo, photo.size.width > 0, photo.size.height > 0 {
+            // Assez grande pour couvrir la fenêtre au-dessus et au-dessous de la ligne du sol.
+            let scale = max(
+                w / photo.size.width,
+                floor / (floorLine * photo.size.height),
+                (h - floor) / ((1 - floorLine) * photo.size.height)
+            )
+            let drawn = CGSize(width: photo.size.width * scale, height: photo.size.height * scale)
+            context.draw(
+                Image(nsImage: photo),
+                in: CGRect(x: (w - drawn.width) / 2, y: floor - floorLine * drawn.height, width: drawn.width, height: drawn.height)
+            )
         }
-        context.stroke(mirrored, with: .linearGradient(
-            Gradient(colors: [gray(0, 0.2), gray(0, 0)]),
-            startPoint: CGPoint(x: 0, y: floor), endPoint: CGPoint(x: 0, y: floor + 72)
-        ), lineWidth: 1)
-
-        // Mur du fond, éclairé d'en haut.
-        context.fill(Path(wall), with: .linearGradient(
-            Gradient(stops: [
-                .init(color: gray(0.3), location: 0),
-                .init(color: gray(0.41), location: 0.45),
-                .init(color: gray(0.35), location: 1),
-            ]),
-            startPoint: .zero, endPoint: CGPoint(x: 0, y: floor)
-        ))
-        var onWall = context
-        onWall.clip(to: Path(wall))
-        // Chaque panneau a sa teinte, comme autant de coulées.
-        var random = SeededRandom(state: 3)
-        var rowBottom = floor
-        var seams = Path()
-        var holes = Path()
-        var holeLights = Path()
-        while rowBottom > 0 {
-            if rowBottom < floor {
-                seams.move(to: CGPoint(x: wall.minX, y: rowBottom))
-                seams.addLine(to: CGPoint(x: wall.maxX, y: rowBottom))
-            }
-            for column in 0..<columns {
-                let panel = CGRect(x: wall.minX + CGFloat(column) * panelWidth, y: rowBottom - panelHeight, width: panelWidth, height: panelHeight)
-                let tone = Double.random(in: -1...1, using: &random)
-                onWall.fill(Path(panel), with: .color(tone > 0 ? gray(1, 0.028 * tone) : gray(0, -0.05 * tone)))
-                for fx in [1.0 / 6, 0.5, 5.0 / 6] {
-                    for fy in [0.25, 0.75] {
-                        let center = CGPoint(x: panel.minX + fx * panelWidth, y: rowBottom - fy * panelHeight)
-                        holes.addEllipse(in: CGRect(x: center.x - 1.5, y: center.y - 1.5, width: 3, height: 3))
-                        holeLights.addEllipse(in: CGRect(x: center.x - 1.5, y: center.y - 0.7, width: 3, height: 3))
-                    }
-                }
-            }
-            rowBottom -= panelHeight
-        }
-        for column in 1..<columns {
-            let x = wall.minX + CGFloat(column) * panelWidth
-            seams.move(to: CGPoint(x: x, y: 0))
-            seams.addLine(to: CGPoint(x: x, y: floor))
-        }
-        // Coulures et nuages du béton.
-        onWall.drawLayer { layer in
-            layer.addFilter(.blur(radius: 26))
-            for _ in 0..<70 {
-                let bw = CGFloat.random(in: 0.05...0.16, using: &random) * wall.width
-                let bh = bw * CGFloat.random(in: 0.3...0.8, using: &random)
-                let x = wall.minX + CGFloat.random(in: 0...1, using: &random) * wall.width - bw / 2
-                let y = CGFloat.random(in: 0...1, using: &random) * wall.height - bh / 2
-                let light = Bool.random(using: &random)
-                layer.fill(Path(ellipseIn: CGRect(x: x, y: y, width: bw, height: bh)), with: .color(light ? gray(1, 0.03) : gray(0, 0.07)))
-            }
-        }
-        // La lumière tombe au centre du mur.
-        let glowRadius = wall.width * 0.5
-        let glowCenter = CGPoint(x: w / 2, y: floor * 0.42)
-        onWall.fill(
-            Path(ellipseIn: CGRect(x: glowCenter.x - glowRadius, y: glowCenter.y - glowRadius, width: 2 * glowRadius, height: 2 * glowRadius)),
-            with: .radialGradient(Gradient(colors: [gray(1, 0.1), gray(1, 0)]), center: glowCenter, startRadius: 0, endRadius: glowRadius)
-        )
-        onWall.stroke(seams.offsetBy(dx: 0.75, dy: 0.75), with: .color(gray(1, 0.05)), lineWidth: 0.5)
-        onWall.stroke(seams, with: .color(gray(0, 0.3)), lineWidth: 1)
-        onWall.fill(holeLights, with: .color(gray(1, 0.07)))
-        onWall.fill(holes, with: .color(gray(0, 0.45)))
-        // L'ombre se creuse au pied du mur et dans ses angles.
-        onWall.fill(Path(CGRect(x: wall.minX, y: floor - 56, width: wall.width, height: 56)), with: .linearGradient(
-            Gradient(colors: [gray(0, 0), gray(0, 0.26)]),
-            startPoint: CGPoint(x: 0, y: floor - 56), endPoint: CGPoint(x: 0, y: floor)
-        ))
-        for x in [wall.minX, wall.maxX] {
-            let inward: CGFloat = x == wall.minX ? 48 : -48
-            onWall.fill(Path(CGRect(x: min(x, x + inward), y: 0, width: 48, height: floor)), with: .linearGradient(
-                Gradient(colors: [gray(0, 0.24), gray(0, 0)]),
-                startPoint: CGPoint(x: x, y: 0), endPoint: CGPoint(x: x + inward, y: 0)
-            ))
-        }
-
-        // Murs latéraux, dans l'ombre.
-        for left in [true, false] {
-            let outer: CGFloat = left ? 0 : w
-            let inner: CGFloat = left ? side : w - side
-            var face = Path()
-            face.move(to: CGPoint(x: outer, y: edgeY(0)))
-            face.addLine(to: CGPoint(x: inner, y: 0))
-            face.addLine(to: CGPoint(x: inner, y: floor))
-            face.addLine(to: CGPoint(x: outer, y: edgeY(floor)))
-            face.closeSubpath()
-            context.fill(face, with: .linearGradient(
-                Gradient(colors: [gray(0.1), gray(0.22)]),
-                startPoint: CGPoint(x: outer, y: 0), endPoint: CGPoint(x: inner, y: 0)
-            ))
-            var sideSeams = Path()
-            var y = floor - panelHeight
-            while y > -panelHeight {
-                sideSeams.move(to: CGPoint(x: inner, y: y))
-                sideSeams.addLine(to: CGPoint(x: outer, y: edgeY(y)))
-                y -= panelHeight
-            }
-            var onSide = context
-            onSide.clip(to: face)
-            onSide.stroke(sideSeams, with: .color(gray(0, 0.28)), lineWidth: 1)
-            var corner = Path()
-            corner.move(to: CGPoint(x: inner, y: 0))
-            corner.addLine(to: CGPoint(x: inner, y: floor))
-            corner.addLine(to: CGPoint(x: outer, y: edgeY(floor)))
-            context.stroke(corner, with: .color(gray(0, 0.5)), lineWidth: 1)
-        }
-        var floorLine = Path()
-        floorLine.move(to: CGPoint(x: side, y: floor))
-        floorLine.addLine(to: CGPoint(x: w - side, y: floor))
-        context.stroke(floorLine, with: .color(gray(0, 0.55)), lineWidth: 1)
-
         // La lampe allumée rougit le sol autour d'elle et le bas du mur.
         if lit {
             var spill = context
@@ -236,6 +73,8 @@ struct ConcreteRoom: View {
                 Path(ellipseIn: CGRect(x: -radius, y: -radius, width: 2 * radius, height: 2 * radius)),
                 with: .radialGradient(Gradient(colors: [Theme.record.opacity(0.3), Theme.record.opacity(0)]), center: .zero, startRadius: 0, endRadius: radius)
             )
+            var onWall = context
+            onWall.clip(to: Path(CGRect(x: 0, y: 0, width: w, height: floor)))
             let wallRadius = min(w * 0.22, 260)
             let wallCenter = CGPoint(x: w / 2, y: floor - 40)
             onWall.fill(
@@ -243,18 +82,10 @@ struct ConcreteRoom: View {
                 with: .radialGradient(Gradient(colors: [Theme.record.opacity(0.16), Theme.record.opacity(0)]), center: wallCenter, startRadius: 0, endRadius: wallRadius)
             )
         }
-
-        // Grain.
-        if let grain {
-            var grained = context
-            grained.blendMode = .overlay
-            grained.opacity = 0.2
-            grained.fill(Path(all), with: .tiledImage(grain))
-        }
-        // Les bords tombent dans l'ombre.
-        context.fill(Path(all), with: .radialGradient(
-            Gradient(colors: [gray(0, 0), gray(0, 0.55)]),
-            center: CGPoint(x: w / 2, y: h * 0.42), startRadius: min(w, h) * 0.32, endRadius: max(w, h) * 0.76
+        // Le bas de la fenêtre s'assombrit sous le texte et le dock.
+        context.fill(Path(CGRect(x: 0, y: floor, width: w, height: h - floor)), with: .linearGradient(
+            Gradient(colors: [Color.black.opacity(0), Color.black.opacity(0.5)]),
+            startPoint: CGPoint(x: 0, y: floor + 24), endPoint: CGPoint(x: 0, y: h)
         ))
     }
 }
