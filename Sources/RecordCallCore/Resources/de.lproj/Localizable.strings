@@ -204,6 +204,6 @@
 "settings.uninstall.button" = "Deinstallieren …";
 "settings.uninstall.hint" = "Entfernt die App, ihre Einstellungen, die geladenen Transkriptionsmodelle, ihre Berechtigungen und den Start bei der Anmeldung. Deine Meetings bleiben, wo sie sind, sofern du nichts anderes wählst.";
 "uninstall.confirm.title" = "RecordCall deinstallieren?";
-"uninstall.confirm.message" = "Die App, ihre Einstellungen, die geladenen Transkriptionsmodelle und ihre Berechtigungen werden von diesem Mac entfernt, und sie startet nicht mehr bei der Anmeldung. Die Dateien werden in den Papierkorb gelegt.";
+"uninstall.confirm.message" = "Die App, ihre Einstellungen, die geladenen Transkriptionsmodelle und ihre Berechtigungen werden von diesem Mac entfernt, und sie startet nicht mehr bei der Anmeldung. Die Dateien werden in den Papierkorb gelegt. RecordCall wird auch aus den KI-Assistenten entfernt, mit denen du es verbunden hast.";
 "uninstall.confirm.meetings" = "Auch meine Meetings in den Papierkorb legen";
 "uninstall.confirm.action" = "Deinstallieren";

@@ -150,6 +150,22 @@ public struct AssistantConnector: @unchecked Sendable {
         try write(updated, for: assistant)
     }
 
+    /// For the uninstall: removes our entry from every file that holds it, installed assistant
+    /// or not. A file we cannot edit is left as it is. Returns the assistants it was removed from.
+    public func disconnectAll() -> [Assistant] {
+        Assistant.allCases.filter { assistant in
+            guard hasEntry(assistant) else { return false }
+            return (try? disconnect(assistant)) != nil
+        }
+    }
+
+    /// The copies made before the first write to each file, where they still exist.
+    public func backups() -> [URL] {
+        Assistant.allCases
+            .map { URL(fileURLWithPath: $0.configURL(home: home).path + Self.backupSuffix) }
+            .filter { fileManager.fileExists(atPath: $0.path) }
+    }
+
     /// True when the app runs from a macOS App Translocation path: a temporary, random place
     /// (app launched from the disk image or Downloads) that is gone at the next launch.
     public static func isTranslocated(_ path: String) -> Bool {

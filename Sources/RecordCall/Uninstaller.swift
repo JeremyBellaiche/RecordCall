@@ -37,6 +37,13 @@ enum Uninstaller {
             UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         }
 
+        // The assistants would otherwise keep launching a server that is no longer there.
+        let assistants = AssistantsModel.systemConnector()
+        _ = assistants.disconnectAll()
+        for backup in assistants.backups() {
+            try? FileManager.default.trashItem(at: backup, resultingItemURL: nil)
+        }
+
         let app = Bundle.main.bundleURL
         let plan = UninstallPlan(
             bundleID: bundleID ?? "dev.recordcall.app",

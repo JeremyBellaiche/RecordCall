@@ -204,6 +204,6 @@
 "settings.uninstall.button" = "Verwijder…";
 "settings.uninstall.hint" = "Verwijdert de app, de instellingen, de gedownloade transcriptiemodellen, de toegangsrechten en het openen bij inloggen. Je vergaderingen blijven waar ze zijn, tenzij je anders kiest.";
 "uninstall.confirm.title" = "RecordCall verwijderen?";
-"uninstall.confirm.message" = "De app, de instellingen, de gedownloade transcriptiemodellen en de toegangsrechten worden van deze Mac verwijderd, en de app opent niet meer bij het inloggen. De bestanden worden naar de prullenmand verplaatst.";
+"uninstall.confirm.message" = "De app, de instellingen, de gedownloade transcriptiemodellen en de toegangsrechten worden van deze Mac verwijderd, en de app opent niet meer bij het inloggen. De bestanden worden naar de prullenmand verplaatst. RecordCall wordt ook verwijderd uit de AI-assistenten waarmee je het had verbonden.";
 "uninstall.confirm.meetings" = "Verplaats ook mijn vergaderingen naar de prullenmand";
 "uninstall.confirm.action" = "Verwijder";

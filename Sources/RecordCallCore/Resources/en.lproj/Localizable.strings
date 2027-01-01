@@ -204,6 +204,6 @@
 "settings.uninstall.button" = "Uninstall…";
 "settings.uninstall.hint" = "Removes the app, its settings, the downloaded transcription models, its permissions and the launch at login. Your meetings stay where they are unless you choose otherwise.";
 "uninstall.confirm.title" = "Uninstall RecordCall?";
-"uninstall.confirm.message" = "The app, its settings, the downloaded transcription models and its permissions will be removed from this Mac, and it will no longer launch at login. The files are moved to the Trash.";
+"uninstall.confirm.message" = "The app, its settings, the downloaded transcription models and its permissions will be removed from this Mac, and it will no longer launch at login. The files are moved to the Trash. RecordCall is also removed from the AI assistants you connected it to.";
 "uninstall.confirm.meetings" = "Also move my meetings to the Trash";
 "uninstall.confirm.action" = "Uninstall";

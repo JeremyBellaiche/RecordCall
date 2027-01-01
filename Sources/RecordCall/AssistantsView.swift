@@ -28,13 +28,7 @@ final class AssistantsModel: ObservableObject {
     init(connector: AssistantConnector? = nil, helperPath: String? = nil) {
         let helperPath = helperPath ?? Self.bundledHelperPath
         self.helperPath = helperPath
-        self.connector = connector ?? AssistantConnector(
-            home: FileManager.default.homeDirectoryForCurrentUser,
-            helperPath: helperPath,
-            isInstalled: { assistant in
-                assistant.bundleIDs.contains { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
-            }
-        )
+        self.connector = connector ?? Self.systemConnector(helperPath: helperPath)
         isTranslocated = AssistantConnector.isTranslocated(helperPath)
         observer = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
@@ -42,6 +36,17 @@ final class AssistantsModel: ObservableObject {
             MainActor.assumeIsolated { self?.refresh() }
         }
         refresh()
+    }
+
+    /// The connector over the user's real files and installed apps.
+    static func systemConnector(helperPath: String? = nil) -> AssistantConnector {
+        AssistantConnector(
+            home: FileManager.default.homeDirectoryForCurrentUser,
+            helperPath: helperPath ?? bundledHelperPath,
+            isInstalled: { assistant in
+                assistant.bundleIDs.contains { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+            }
+        )
     }
 
     /// The MCP server shipped next to the app's own executable.

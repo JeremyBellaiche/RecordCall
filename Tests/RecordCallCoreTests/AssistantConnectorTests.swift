@@ -279,3 +279,35 @@ private func registered(_ assistant: Assistant, in text: String) -> String? {
     #expect(!AssistantConnector.isTranslocated("/Applications/RecordCall.app/Contents/MacOS/recordcall-mcp"))
     #expect(!AssistantConnector.isTranslocated("/Users/me/Sites/app/build/RecordCall.app/Contents/MacOS/recordcall-mcp"))
 }
+
+// MARK: - Uninstall
+
+@Test func uninstallRemovesOurEntryFromEveryAssistantThatHoldsIt() throws {
+    let desk = Desk()
+    for assistant in [Assistant.claude, .chatgpt, .vsCode] {
+        try desk.write(originals[assistant]!, for: assistant)
+        try desk.connector().connect(assistant)
+    }
+    // One file we cannot edit, one without our entry: both are left as they are.
+    try desk.write("{ pas du json", for: .cursor)
+    try desk.write(originals[.geminiCLI]!, for: .geminiCLI)
+
+    // Even for assistants that are no longer installed, and from wherever the app now is.
+    let removed = desk.connector(helperPath: "/elsewhere/recordcall-mcp", installed: []).disconnectAll()
+
+    #expect(Set(removed) == [.claude, .chatgpt, .vsCode])
+    for assistant in [Assistant.claude, .chatgpt, .vsCode, .geminiCLI] {
+        #expect(try desk.read(desk.config(assistant)) == originals[assistant], "\(assistant)")
+    }
+    #expect(try desk.read(desk.config(.cursor)) == "{ pas du json")
+    #expect(Assistant.allCases.allSatisfy { !desk.connector().hasEntry($0) })
+}
+
+/// The copies made before the first write are ours to take away.
+@Test func backupsLeftBehindAreListed() throws {
+    let desk = Desk()
+    try desk.write(originals[.claude]!, for: .claude)
+    try desk.connector().connect(.claude)
+    try desk.connector().connect(.cursor)
+    #expect(desk.connector().backups().map(\.path) == [desk.backup(.claude).path])
+}
