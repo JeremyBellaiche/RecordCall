@@ -23,7 +23,7 @@ SwiftPM package, no Xcode project.
   e.g. `scripts/test.sh --filter WebhookTests`.
 - App: `scripts/build-app.sh` writes `build/RecordCall.app`.
 - Local diagnostics: `RECORDCALL_DIAGNOSTICS=1 scripts/build-app.sh` keeps the commands
-  `--render-ui`, `--record-test`, `--transcribe-test`, `--webhook-test` and `--dump-mic`
+  `--render-ui`, `--record-test`, `--transcribe-test`, `--live-test`, `--suggest-test`, `--webhook-test` and `--dump-mic`
   (see `Sources/RecordCall/main.swift`).
 - UI check: `build/RecordCall.app/Contents/MacOS/RecordCall --render-ui <meetings folder> <output folder>`
   draws the main window and the menu bar panel into PNGs, in dark and in light. Look at them
@@ -142,7 +142,8 @@ never retouch the result by hand.
 The product's promise is that recordings stay on the Mac. Treat it as an invariant.
 
 - No new network call. The only ones are the model download (WhisperKit), the update feed
-  (Sparkle) and the user's webhook. No telemetry, no analytics, no crash reporting.
+  (Sparkle), the user's webhook, and Ollama on this Mac (`127.0.0.1` only) when the user picks
+  one of its models for the live suggestions. No telemetry, no analytics, no crash reporting.
 - The webhook carries the transcript, never the audio, and only goes to `https` (or `http` to
   localhost): keep `WebhookURL` as the single gate.
 - Never log or print the content of a transcript, a recording's path with its title, or a

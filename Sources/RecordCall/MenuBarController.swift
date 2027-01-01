@@ -132,6 +132,9 @@ Theme.surface.ignoresSafeArea()
             bigButton(tr("action.record"), symbol: "record.circle.fill", prominent: true) { actions.acceptDetected() }
         case .recording:
             bigButton(tr("action.stop"), symbol: "stop.fill", prominent: true) { actions.stop() }
+            if library.liveActive {
+                bigButton(tr("menu.live.show"), symbol: "text.bubble", prominent: false) { close(); actions.showLivePanel() }
+            }
         }
     }
 

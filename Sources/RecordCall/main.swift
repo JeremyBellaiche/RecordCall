@@ -38,6 +38,28 @@ if let index = CommandLine.arguments.firstIndex(of: "--record-test"), CommandLin
     RunLoop.main.run()
 }
 
+// Diagnostic: `RecordCall --live-test <mic> <system> [model]` replays two audio files through the live mode.
+if let index = CommandLine.arguments.firstIndex(of: "--live-test"), CommandLine.arguments.count > index + 2 {
+    let mic = CommandLine.arguments[index + 1]
+    let system = CommandLine.arguments[index + 2]
+    let model = CommandLine.arguments.count > index + 3 ? CommandLine.arguments[index + 3] : nil
+    Task { @MainActor in
+        exit(await Diagnostics.liveTest(micFile: mic, systemFile: system, modelID: model))
+    }
+    RunLoop.main.run()
+}
+
+// Diagnostic: `RecordCall --suggest-test <transcript.json> [apple | ollama:<model>]` prints the replies suggested along a written call.
+if let index = CommandLine.arguments.firstIndex(of: "--suggest-test"), CommandLine.arguments.count > index + 1 {
+    let path = CommandLine.arguments[index + 1]
+    // Optional: "apple" (default) or "ollama:<model>".
+    let model = CommandLine.arguments.count > index + 2 ? CommandLine.arguments[index + 2] : "apple"
+    Task {
+        exit(await Diagnostics.suggestTest(transcriptFile: path, model: SuggestionModelChoice(rawValue: model)))
+    }
+    RunLoop.main.run()
+}
+
 // Diagnostic: `RecordCall --webhook-test <url>` sends the test payload.
 if let index = CommandLine.arguments.firstIndex(of: "--webhook-test"), CommandLine.arguments.count > index + 1 {
     let url = CommandLine.arguments[index + 1]

@@ -26,6 +26,7 @@ Then join a call: RecordCall offers to record it. Need help? See the [installati
 - **Who said what**: you, and each voice on the other side.
 - **Plain files**: a Markdown transcript and an audio file per meeting, in a folder of your choice.
 - **Optional webhook**: send each transcript to the tool of your choice.
+- **Live suggestions (beta)**: during a recording, a floating panel shows the transcript as it comes and suggests replies, with Apple Intelligence's on-device model. Off by default; requires macOS 26 or later with Apple Intelligence turned on.
 
 Recording a call can require the other participants' consent, depending on where you and they are. Telling them is your responsibility.
 

@@ -22,6 +22,8 @@ final class AppCoordinator {
         var meeting: Meeting
         let folder: URL
         let recorder: Recorder
+        /// Live transcript and suggestions, when the beta mode is on.
+        var live: LiveSession?
         /// Already reported at startup: no need to say it again at the end.
         var warnedMic = false
         var warnedSystem = false
@@ -66,6 +68,7 @@ final class AppCoordinator {
         actions.retranscribe = { [weak self] folder in self?.retranscribe(folder: folder) }
         actions.resendWebhook = { [weak self] folder in self?.resendWebhook(folder: folder) }
         actions.delete = { [weak self] folder in self?.delete(folder: folder) }
+        actions.showLivePanel = { [weak self] in self?.session?.live?.showPanel() }
         actions.renameSpeaker = { [weak self] folder, voice, name in self?.renameSpeaker(folder: folder, voice: voice, name: name) }
 
         notifier.onPromptAction = { [weak self] action in
@@ -177,6 +180,12 @@ final class AppCoordinator {
             recorder.onProblem = { [weak self] message in
                 Task { @MainActor in self?.notifier.showError(message) }
             }
+            // Beta, and only once its Whisper model is on disk: a call is no time for a download.
+            var live: LiveSession?
+            if settings.liveSuggestionsEnabled, engine.isDownloaded(LiveSession.whisperModel) {
+                live = LiveSession(settings: settings, queue: transcriptions, provider: SuggestionProviders.make(settings.suggestionModel))
+                live?.attach(to: recorder)
+            }
             let report: CaptureStartReport
             do {
                 report = try await recorder.start()
@@ -190,9 +199,12 @@ final class AppCoordinator {
                 meeting: meeting,
                 folder: folder,
                 recorder: recorder,
+                live: live,
                 warnedMic: !report.micAccessGranted || !report.micStarted,
                 warnedSystem: !report.systemStarted
             )
+            live?.start()
+            library.liveActive = live != nil
             // Said right away, while there is still time to fix it.
             for warning in CaptureWarnings.atStart(report) {
                 notifier.showError(warning)
@@ -210,6 +222,8 @@ final class AppCoordinator {
     private func stopSession() async {
         guard var current = session else { return }
         session = nil
+        library.liveActive = false
+        await current.live?.stop()
         do {
             let result = try await current.recorder.stop()
             current.meeting.durationSeconds = result.durationSeconds

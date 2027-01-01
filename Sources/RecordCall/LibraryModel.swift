@@ -16,6 +16,7 @@ final class AppActions {
     var retranscribe: (URL) -> Void = { _ in }
     var resendWebhook: (URL) -> Void = { _ in }
     var delete: (URL) -> Void = { _ in }
+    var showLivePanel: () -> Void = {}
     /// Meeting folder, voice (`nil`: the single unnumbered one), real name.
     var renameSpeaker: (URL, Int?, String) -> Void = { _, _, _ in }
 }
@@ -36,7 +37,7 @@ enum MainTab {
 
 /// The settings sections, in the order of their column.
 enum SettingsSection: CaseIterable {
-    case general, transcription, webhook, ignoredApps, permissions
+    case general, transcription, webhook, ignoredApps, permissions, beta
 
     var title: String {
         switch self {
@@ -45,6 +46,7 @@ enum SettingsSection: CaseIterable {
         case .webhook: tr("settings.webhook.title")
         case .ignoredApps: tr("settings.ignored.title")
         case .permissions: tr("common.permissions")
+        case .beta: tr("settings.section.beta")
         }
     }
 
@@ -55,6 +57,7 @@ enum SettingsSection: CaseIterable {
         case .webhook: "link"
         case .ignoredApps: "eye.slash"
         case .permissions: "checkmark.shield"
+        case .beta: "flask"
         }
     }
 }
@@ -82,6 +85,8 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var folderUnreadable = false
     @Published private(set) var webhookConfigured = false
     @Published var notificationsDenied = false
+    /// The recording in progress has a live panel (beta).
+    @Published var liveActive = false
     @Published var selection: SidebarSelection?
     @Published private var lastSettingsSection = SettingsSection.general
     @Published var query = ""

@@ -30,9 +30,24 @@ final class SettingsModel: ObservableObject {
     @Published var downloadErrors: [String: String] = [:]
     @Published var launchAtLogin: Bool
     @Published var launchAtLoginError = ""
+    @Published var liveSuggestions: Bool
+    @Published var liveAvailability: SuggestionAvailability
+    @Published var suggestionModel: SuggestionModelChoice {
+        didSet {
+            settings.suggestionModel = suggestionModel
+            refreshLiveAvailability()
+        }
+    }
+    /// Models installed in Ollama; nil while Ollama does not answer.
+    @Published var ollamaModels: [String]?
+    private let suggestions: SuggestionProvider
 
-    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, onIgnoredAppsChanged: @escaping () -> Void, onUninstall: @escaping () -> Void = {}) {
+    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, suggestions: SuggestionProvider = SuggestionProviders.make(), onIgnoredAppsChanged: @escaping () -> Void, onUninstall: @escaping () -> Void = {}) {
         self.settings = settings
+        self.suggestions = suggestions
+        liveSuggestions = settings.liveSuggestionsEnabled
+        suggestionModel = settings.suggestionModel
+        liveAvailability = suggestions.availability
         self.updates = updates
         self.store = store
         self.engine = engine
@@ -57,6 +72,37 @@ final class SettingsModel: ObservableObject {
         // A selection that is not on disk gives way to a model that is.
         let usable = ModelCatalog.usableID(selected: settings.modelID, downloaded: downloaded)
         if modelID != usable { modelID = usable }
+        refreshLiveAvailability()
+        Task {
+            ollamaModels = await Ollama.models()
+            refreshLiveAvailability()
+        }
+    }
+
+    /// The Ollama models to offer: those installed, plus the chosen one if it has gone missing.
+    var ollamaChoices: [String] {
+        var names = ollamaModels ?? []
+        if case let .ollama(name) = suggestionModel, !names.contains(name) { names.append(name) }
+        return names
+    }
+
+    private func refreshLiveAvailability() {
+        switch suggestionModel {
+        case .apple:
+            liveAvailability = suggestions.availability
+        case let .ollama(name):
+            guard let ollamaModels else { return liveAvailability = .ollamaNotRunning }
+            liveAvailability = ollamaModels.contains(name) ? .available : .ollamaModelMissing
+        }
+    }
+
+    /// The live transcript needs the fast Whisper model: turning the mode on fetches it.
+    func setLiveSuggestions(_ enabled: Bool) {
+        settings.liveSuggestionsEnabled = enabled
+        liveSuggestions = enabled
+        let model = LiveSession.whisperModel
+        // Fetched for the live transcript only: it must not take over the final transcripts.
+        if enabled, !downloaded.contains(model.id) { download(model, selecting: false) }
     }
 
     var webhookIsInvalid: Bool {
@@ -76,7 +122,8 @@ final class SettingsModel: ObservableObject {
         refresh()
     }
 
-    func download(_ model: TranscriptionModel) {
+    /// `selecting`: whether this model may become the one used for the final transcripts.
+    func download(_ model: TranscriptionModel, selecting: Bool = true) {
         guard downloadProgress[model.id] == nil else { return }
         downloadProgress[model.id] = 0
         downloadErrors[model.id] = nil
@@ -88,7 +135,7 @@ final class SettingsModel: ObservableObject {
                     }
                 }
                 // The first model on disk becomes the one in use: nothing else can be picked yet.
-                if let current = ModelCatalog.model(id: modelID), !engine.isDownloaded(current) {
+                if selecting, let current = ModelCatalog.model(id: modelID), !engine.isDownloaded(current) {
                     modelID = model.id
                 }
                 downloaded.insert(model.id)
@@ -299,6 +346,8 @@ struct SettingsView: View {
                     webhook
                 case .ignoredApps:
                     ignoredApps
+                case .beta:
+                    beta
                 }
             }
             .padding(.horizontal, 32)
@@ -415,6 +464,67 @@ struct SettingsView: View {
 
     private var ignoredApps: some View {
         IgnoredAppsList(model: model)
+    }
+
+    private var beta: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            liveToggle
+            SettingsGroup(footer: tr("settings.live.modelHint")) {
+                SettingsRow {
+                    Text(tr("settings.live.model"))
+                    Spacer()
+                    Picker(tr("settings.live.model"), selection: $model.suggestionModel) {
+                        Text(verbatim: "Apple Intelligence").tag(SuggestionModelChoice.apple)
+                        if !model.ollamaChoices.isEmpty {
+                            Divider()
+                            ForEach(model.ollamaChoices, id: \.self) { name in
+                                Text(verbatim: "Ollama · \(name)").tag(SuggestionModelChoice.ollama(name))
+                            }
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                if let message = model.liveAvailability.message {
+                    SettingsNote(text: message, tint: Theme.warning)
+                    if model.liveAvailability == .intelligenceDisabled {
+                        SettingsRow {
+                            Button(tr("settings.live.openSystemSettings")) {
+                                if let url = URL(string: "x-apple.systempreferences:com.apple.Siri-Settings.extension") {
+                                    NSWorkspace.shared.open(url)
+                                }
+                            }
+                            Spacer()
+                        }
+                    }
+                }
+            }
+        }
+        .onAppear { model.refresh() }
+    }
+
+    private var liveToggle: some View {
+        SettingsGroup(footer: tr("settings.live.hint")) {
+            SettingsRow {
+                Text(tr("settings.live.toggle"))
+                Spacer()
+                Toggle("", isOn: Binding(get: { model.liveSuggestions }, set: { model.setLiveSuggestions($0) }))
+                    .settingsSwitch()
+                    // Can always be turned off, even if the model went away since.
+                    .disabled(model.liveAvailability != .available && !model.liveSuggestions)
+            }
+            let liveModel = LiveSession.whisperModel
+            if let progress = model.downloadProgress[liveModel.id] {
+                SettingsDivider()
+                SettingsRow {
+                    Text(tr("settings.live.downloading")).foregroundStyle(Theme.secondary)
+                    Spacer()
+                    ProgressView(value: progress).tint(Theme.ink).frame(width: 120)
+                }
+            } else if model.liveSuggestions, let error = model.downloadErrors[liveModel.id] {
+                SettingsNote(text: error, tint: Theme.warning)
+            }
+        }
     }
 }
 
