@@ -4,6 +4,8 @@
 
 RecordCall sits in the menu bar, notices when a call starts (Teams, Meet, Zoom, Slack…) and offers to record it. When the call ends, you get a transcript that says who said what.
 
+**New:** AI agents (Claude, ChatGPT) can now access your calls. Connect them in one click from Settings > AI assistants, then ask them what was said.
+
 [![Download RecordCall for macOS](https://img.shields.io/badge/Download_for_macOS-RecordCall.dmg-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/JeremyBellaiche/RecordCall/releases/latest/download/RecordCall.dmg)
 
 Free and open source · macOS 15+ on Apple Silicon · notarized by Apple
