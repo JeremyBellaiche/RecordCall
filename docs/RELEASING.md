@@ -101,7 +101,21 @@ xcrun stapler validate RecordCall.dmg
 
 The first command should answer "accepted" with "source=Notarized Developer ID".
 
-Once that works, remove the "Open Anyway" step and the sentence about permissions being asked again from the Install section of the README.
+Once that works, users no longer need the "Open Anyway" step on first launch: keep the install instructions in the README and the wiki in line with that.
+
+## Automatic updates
+
+Installed copies update themselves with [Sparkle](https://sparkle-project.org). This only applies to notarized releases: an ad hoc signature changes with every build, and macOS would ask for the permissions again after each update.
+
+- The public half of the Sparkle key is `SUPublicEDKey` in `Resources/Info.plist`. The private half is the `SPARKLE_PRIVATE_KEY` repository secret.
+- When the five signing secrets and `SPARKLE_PRIVATE_KEY` are all set, the workflow builds the app with `RECORDCALL_FEED_URL` pointing to `releases/latest/download/appcast.xml`, runs `scripts/make-appcast.sh` and attaches `appcast.xml` to the release next to the disk image.
+- A build only looks for updates when `RECORDCALL_FEED_URL` was set at build time, so local builds never update themselves.
+
+A fork needs its own key pair. After a first `scripts/build-app.sh`, Sparkle's tools are in `.build/artifacts/sparkle/Sparkle/bin`: `generate_keys` creates the pair in your keychain and prints the public key to put in `Info.plist`, and `generate_keys -x <file>` exports the private key to store as the secret.
+
+## Downloads badge
+
+The badge at the top of the README counts `RecordCall.dmg` only, across all releases. A daily workflow (`.github/workflows/downloads.yml`) writes the total to `downloads.json` on the `badges` branch. The stock shields.io counter is not used because it would also count `appcast.xml`, which installed copies fetch every day.
 
 ## If something fails
 
