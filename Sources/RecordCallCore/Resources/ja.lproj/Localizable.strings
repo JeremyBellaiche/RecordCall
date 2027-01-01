@@ -156,6 +156,27 @@
 "nav.meetings" = "ミーティング";
 "settings.section.general" = "一般";
 "settings.section.transcription" = "文字起こし";
+"settings.assistants.title" = "AIアシスタント";
+"settings.assistants.intro" = "アシスタントに会議を読ませることができます。会議の一覧表示、検索、文字起こしの閲覧が可能です。変更を加えたり、音声を聞いたりすることはできません。";
+"settings.assistants.notInstalled" = "未インストール";
+"settings.assistants.notConnected" = "未接続";
+"settings.assistants.connected" = "接続済み";
+"settings.assistants.needsRepair" = "修復が必要です：RecordCallが移動されました";
+"settings.assistants.add" = "%@に追加";
+"settings.assistants.remove" = "削除";
+"settings.assistants.repair" = "修復";
+"settings.assistants.restart" = "適用するには%@を再起動してください。";
+"settings.assistants.other" = "その他のアシスタント";
+"settings.assistants.copy" = "設定をコピー";
+"settings.assistants.copied" = "コピーしました";
+"settings.assistants.invalidConfig" = "%@の設定ファイルを読み取れません。RecordCallは変更を加えていません。";
+"settings.assistants.writeFailed" = "%@の設定を書き込めませんでした。";
+"settings.assistants.translocated" = "アシスタントを接続するには、RecordCallを「アプリケーション」フォルダに移動してください。";
+"settings.assistants.privacy" = "アシスタントが読んだ文字起こしは、その提供元（Anthropic、OpenAIなど）に送信されます。音声がMacの外に出ることはありません。初回は、アシスタントによる会議フォルダへのアクセスの許可をmacOSから求められることがあります。";
+"settings.assistants.prompt.title" = "アシスタントに伝える";
+"settings.assistants.prompt.hint" = "会話に貼り付けると、アシスタントが会議を読めることを把握します。";
+"settings.assistants.prompt.copy" = "プロンプトをコピー";
+"settings.assistants.prompt.text" = "あなたは「recordcall」ツールを通じて、私がRecordCallで録音した会議にアクセスできます。list_meetings（最近の会議）、search_meetings（キーワード検索）、get_meeting（文字起こしを読む）が使えます。私が会議や通話に触れたら、これらを使ってください。まず、直近の会議を3件挙げてください。";
 
 "settings.section.beta" = "ベータ";
 "settings.live.toggle" = "ライブ提案";

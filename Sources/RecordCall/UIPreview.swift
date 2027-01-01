@@ -16,7 +16,15 @@ enum UIPreview {
         let store = MeetingStore(settings: settings)
         let library = LibraryModel(store: store, settings: settings)
         let actions = AppActions()
-        let settingsModel = SettingsModel(settings: settings, store: store, engine: WhisperEngine(), updates: UpdateController.makeIfConfigured(), onIgnoredAppsChanged: {})
+        // The assistants, against a throwaway home: Claude connected, ChatGPT not yet.
+        let fakeHome = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: fakeHome) }
+        let helper = "/Applications/RecordCall.app/Contents/MacOS/recordcall-mcp"
+        let connector = AssistantConnector(home: fakeHome, helperPath: helper, isInstalled: { $0.alwaysListed || $0 == .antigravity })
+        try? connector.connect(.claude)
+        try? FileManager.default.createDirectory(at: fakeHome.appendingPathComponent(".cursor"), withIntermediateDirectories: true)
+        let assistants = AssistantsModel(connector: connector, helperPath: helper)
+        let settingsModel = SettingsModel(settings: settings, store: store, engine: WhisperEngine(), updates: UpdateController.makeIfConfigured(), assistants: assistants, onIgnoredAppsChanged: {})
         library.reload()
         let permissions = PermissionsModel(store: store, defaults: defaults)
         // Everything granted first; the missing-permission screens come at the end.
@@ -55,6 +63,8 @@ enum UIPreview {
             mainWindow("window-settings-transcription")
             library.settingsSection = .webhook
             mainWindow("window-settings-webhook")
+            library.settingsSection = .assistants
+            mainWindow("window-settings-assistants")
             library.settingsSection = .ignoredApps
             mainWindow("window-settings-ignored-apps")
             library.settingsSection = .beta

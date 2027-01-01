@@ -140,10 +140,76 @@ private struct Sandbox {
     #expect(box.store.meetingsFolderUnreadable)
 }
 
+/// What macOS does when it denies the Documents folder to a process: the meetings folder
+/// cannot even be seen, so it looks missing.
+@Test func folderInsideUnreadableParentIsReportedUnreadable() throws {
+    let box = Sandbox()
+    _ = try box.store.create(app: teams, at: meetingDate())
+    let parent = box.root.deletingLastPathComponent()
+    try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: parent.path)
+    defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: parent.path) }
+    #expect(box.store.meetingsFolderUnreadable)
+}
+
 @Test func missingMeetingsFolderIsNotReportedUnreadable() {
     #expect(Sandbox().store.meetingsFolderUnreadable == false)
 }
 
 @Test func usableMeetingsFolderDoesNotFallBack() {
     #expect(Sandbox().store.usedFallbackFolder == false)
+}
+
+/// Something at the folder's place that cannot be listed, whatever the reason.
+@Test func pathThatCannotBeListedIsReportedUnreadable() throws {
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent("recordcall-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+    let notAFolder = base.appendingPathComponent("Réunions")
+    try Data("x".utf8).write(to: notAFolder)
+    #expect(Sandbox(meetingsFolder: notAFolder).store.meetingsFolderUnreadable)
+}
+
+@Test func fallbackFolderHiddenByADeniedParentIsReported() throws {
+    let box = Sandbox()
+    #expect(box.store.fallbackFolderUnreadable == false)
+    let parent = box.fallback.deletingLastPathComponent().appendingPathComponent("Documents")
+    let fallback = parent.appendingPathComponent("Repli")
+    try FileManager.default.createDirectory(at: fallback, withIntermediateDirectories: true)
+    let store = MeetingStore(settings: box.settings, fallbackRoot: fallback, timeZone: paris)
+    #expect(store.fallbackFolderUnreadable == false)
+    try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: parent.path)
+    defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: parent.path) }
+    #expect(store.fallbackFolderUnreadable)
+    #expect(store.meetingsFolderUnreadable == false)
+    // When the fallback is the chosen folder, the chosen folder's own check says it.
+    #expect(Sandbox(meetingsFolder: fallback).store.fallbackFolderUnreadable == false)
+}
+
+@Test func headersListEveryMeetingNewestFirst() throws {
+    let box = Sandbox()
+    var (first, folder) = try box.store.create(app: teams, at: meetingDate(minute: 10))
+    first.status = .transcribed
+    first.durationSeconds = 90
+    first.language = "fr"
+    first.segments = [Segment(start: 0, end: 1, speaker: .me, text: "Bonjour")]
+    try box.store.save(first, in: folder)
+    let (second, _) = try box.store.create(app: nil, at: meetingDate(minute: 20))
+    let headers = box.store.headers()
+    #expect(headers.map(\.id) == [second.id, first.id])
+    #expect(headers[1].title == first.title)
+    #expect(headers[1].appName == "Microsoft Teams")
+    #expect(headers[1].durationSeconds == 90)
+    #expect(headers[1].language == "fr")
+    #expect(headers[1].status == .transcribed)
+    #expect(headers[0].title == second.title)
+    #expect(headers[1].startedAt == first.startedAt)
+}
+
+@Test func meetingIsFoundByItsId() throws {
+    let box = Sandbox()
+    var (wanted, folder) = try box.store.create(app: teams, at: meetingDate(minute: 10))
+    wanted.segments = [Segment(start: 0, end: 1, speaker: .me, text: "Bonjour")]
+    try box.store.save(wanted, in: folder)
+    _ = try box.store.create(app: teams, at: meetingDate(minute: 20))
+    #expect(box.store.meeting(id: wanted.id) == wanted)
+    #expect(box.store.meeting(id: UUID()) == nil)
 }

@@ -14,6 +14,8 @@ final class SettingsModel: ObservableObject {
     private let onUninstall: () -> Void
     /// Absent when the app does not update itself (local builds).
     let updates: UpdateController?
+    /// The AI assistants connected to the meetings.
+    let assistants: AssistantsModel
     /// A model download is in progress.
     var isDownloadingModel: Bool { !downloadProgress.isEmpty }
 
@@ -42,8 +44,9 @@ final class SettingsModel: ObservableObject {
     @Published var ollamaModels: [String]?
     private let suggestions: SuggestionProvider
 
-    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, suggestions: SuggestionProvider = SuggestionProviders.make(), onIgnoredAppsChanged: @escaping () -> Void, onUninstall: @escaping () -> Void = {}) {
+    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, suggestions: SuggestionProvider = SuggestionProviders.make(), assistants: AssistantsModel? = nil, onIgnoredAppsChanged: @escaping () -> Void, onUninstall: @escaping () -> Void = {}) {
         self.settings = settings
+        self.assistants = assistants ?? AssistantsModel()
         self.suggestions = suggestions
         liveSuggestions = settings.liveSuggestionsEnabled
         suggestionModel = settings.suggestionModel
@@ -314,7 +317,14 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                Text(section.title).font(.system(size: 20, weight: .semibold))
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(section.title).font(.system(size: 20, weight: .semibold))
+                    if section == .assistants {
+                        Text(tr("settings.assistants.intro"))
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 switch section {
                 case .general, .permissions:
                     folder
@@ -344,6 +354,8 @@ struct SettingsView: View {
                     language
                 case .webhook:
                     webhook
+                case .assistants:
+                    AssistantsSection(model: model.assistants)
                 case .ignoredApps:
                     ignoredApps
                 case .beta:
@@ -672,7 +684,7 @@ struct SettingsDivider: View {
 }
 
 /// A remark below a row: fallback folder, invalid URL.
-private struct SettingsNote: View {
+struct SettingsNote: View {
     let text: String
     let tint: Color
 

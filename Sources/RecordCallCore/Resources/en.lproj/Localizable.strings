@@ -156,6 +156,27 @@
 "nav.meetings" = "Meetings";
 "settings.section.general" = "General";
 "settings.section.transcription" = "Transcription";
+"settings.assistants.title" = "AI assistants";
+"settings.assistants.intro" = "Let an assistant read your meetings: list them, search them, read a transcript. It cannot change anything or listen to the audio.";
+"settings.assistants.notInstalled" = "Not installed";
+"settings.assistants.notConnected" = "Not connected";
+"settings.assistants.connected" = "Connected";
+"settings.assistants.needsRepair" = "Needs repair: RecordCall was moved";
+"settings.assistants.add" = "Add to %@";
+"settings.assistants.remove" = "Remove";
+"settings.assistants.repair" = "Repair";
+"settings.assistants.restart" = "Restart %@ to apply.";
+"settings.assistants.other" = "Another assistant";
+"settings.assistants.copy" = "Copy configuration";
+"settings.assistants.copied" = "Copied";
+"settings.assistants.invalidConfig" = "%@'s configuration file cannot be read. RecordCall left it untouched.";
+"settings.assistants.writeFailed" = "Could not write %@'s configuration.";
+"settings.assistants.translocated" = "Move RecordCall to Applications to connect an assistant.";
+"settings.assistants.privacy" = "Transcripts an assistant reads are sent to its maker (Anthropic, OpenAI…). Audio never leaves your Mac. The first time, macOS may ask to let the assistant access the meetings folder.";
+"settings.assistants.prompt.title" = "Tell your assistant";
+"settings.assistants.prompt.hint" = "Paste it into a conversation so the assistant knows it can read your meetings.";
+"settings.assistants.prompt.copy" = "Copy the prompt";
+"settings.assistants.prompt.text" = "You have access to the meetings I recorded with RecordCall through the “recordcall” tools: list_meetings (recent meetings), search_meetings (search by keywords) and get_meeting (read a transcript). Use them whenever I mention a meeting or a call. To start, list my three latest meetings.";
 
 "settings.section.beta" = "Beta";
 "settings.live.toggle" = "Live suggestions";

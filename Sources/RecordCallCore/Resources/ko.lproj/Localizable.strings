@@ -156,6 +156,27 @@
 "nav.meetings" = "회의";
 "settings.section.general" = "일반";
 "settings.section.transcription" = "받아쓰기";
+"settings.assistants.title" = "AI 어시스턴트";
+"settings.assistants.intro" = "어시스턴트가 회의를 읽을 수 있게 합니다. 회의 목록 보기, 검색, 전사문 읽기가 가능합니다. 내용을 변경하거나 오디오를 들을 수는 없습니다.";
+"settings.assistants.notInstalled" = "설치되지 않음";
+"settings.assistants.notConnected" = "연결되지 않음";
+"settings.assistants.connected" = "연결됨";
+"settings.assistants.needsRepair" = "복구 필요: RecordCall이 이동되었습니다";
+"settings.assistants.add" = "%@에 추가";
+"settings.assistants.remove" = "제거";
+"settings.assistants.repair" = "복구";
+"settings.assistants.restart" = "적용하려면 %@을(를) 다시 시작하세요.";
+"settings.assistants.other" = "다른 어시스턴트";
+"settings.assistants.copy" = "구성 복사";
+"settings.assistants.copied" = "복사됨";
+"settings.assistants.invalidConfig" = "%@의 구성 파일을 읽을 수 없습니다. RecordCall은 파일을 변경하지 않았습니다.";
+"settings.assistants.writeFailed" = "%@의 구성을 쓸 수 없습니다.";
+"settings.assistants.translocated" = "어시스턴트를 연결하려면 RecordCall을 응용 프로그램 폴더로 옮기세요.";
+"settings.assistants.privacy" = "어시스턴트가 읽은 전사문은 해당 제공업체(Anthropic, OpenAI 등)로 전송됩니다. 오디오는 Mac 밖으로 나가지 않습니다. 처음에는 macOS가 어시스턴트의 회의 폴더 접근을 허용할지 물을 수 있습니다.";
+"settings.assistants.prompt.title" = "어시스턴트에게 알리기";
+"settings.assistants.prompt.hint" = "대화에 붙여 넣으면 어시스턴트가 회의를 읽을 수 있다는 것을 알게 됩니다.";
+"settings.assistants.prompt.copy" = "프롬프트 복사";
+"settings.assistants.prompt.text" = "당신은 \"recordcall\" 도구를 통해 제가 RecordCall로 녹음한 회의에 접근할 수 있습니다. list_meetings(최근 회의), search_meetings(키워드 검색), get_meeting(전사문 읽기)을 사용할 수 있습니다. 제가 회의나 통화를 언급하면 이 도구들을 사용하세요. 먼저 최근 회의 세 개를 나열해 주세요.";
 
 "settings.section.beta" = "베타";
 "settings.live.toggle" = "실시간 제안";

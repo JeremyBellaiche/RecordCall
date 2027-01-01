@@ -76,3 +76,15 @@ private func placeholders(_ text: String) -> [String] {
         #expect(AppSettings.defaultMeetingsFolder(in: documents).lastPathComponent == "Réunions")
     }
 }
+
+/// The prompt to paste into an assistant names our server and its three tools as they are
+/// spelled in the protocol, whatever the language.
+@Test func assistantPromptNamesTheToolsInEveryLanguage() {
+    let prompts = L10n.allTranslations(of: "settings.assistants.prompt.text")
+    #expect(prompts.count == L10n.availableLanguages.count)
+    for (language, prompt) in prompts {
+        for name in ["RecordCall", "recordcall", "list_meetings", "search_meetings", "get_meeting"] {
+            #expect(prompt.contains(name), "\(name) absent en \(language)")
+        }
+    }
+}
