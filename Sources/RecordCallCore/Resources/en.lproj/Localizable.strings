@@ -150,3 +150,5 @@
 "mainmenu.minimize" = "Minimize";
 "nav.home" = "Home";
 "nav.meetings" = "Meetings";
+"settings.section.general" = "General";
+"settings.section.transcription" = "Transcription";

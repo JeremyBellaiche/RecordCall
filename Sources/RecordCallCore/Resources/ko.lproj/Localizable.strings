@@ -150,3 +150,5 @@
 "mainmenu.minimize" = "최소화";
 "nav.home" = "홈";
 "nav.meetings" = "회의";
+"settings.section.general" = "일반";
+"settings.section.transcription" = "받아쓰기";

@@ -130,37 +130,140 @@ final class SettingsModel: ObservableObject {
     }
 }
 
+/// Les réglages : les rubriques à gauche, la rubrique choisie à droite.
+struct SettingsScreen: View {
+    @ObservedObject var library: LibraryModel
+    @ObservedObject var model: SettingsModel
+    @ObservedObject var permissions: PermissionsModel
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(tr("common.settings"))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.muted)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                    .padding(.bottom, 4)
+                ForEach(SettingsSection.allCases, id: \.self) { section in
+                    SettingsSectionRow(
+                        section: section,
+                        selected: library.settingsSection == section,
+                        badge: section == .permissions ? permissions.pending.count : 0
+                    ) {
+                        library.settingsSection = section
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(8)
+            .frame(width: 220)
+            .frame(maxHeight: .infinity)
+            .glassPanel()
+            .focusable()
+            .focusEffectDisabled()
+            .onMoveCommand { direction in
+                let all = SettingsSection.allCases
+                guard let index = all.firstIndex(of: library.settingsSection) else { return }
+                switch direction {
+                case .down: library.settingsSection = all[min(index + 1, all.count - 1)]
+                case .up: library.settingsSection = all[max(index - 1, 0)]
+                default: break
+                }
+            }
+            Group {
+                if library.settingsSection == .permissions {
+                    PermissionsView(permissions: permissions, library: library)
+                } else {
+                    SettingsView(model: model, section: library.settingsSection)
+                }
+            }
+            .buttonStyle(GlassButtonStyle(compact: true))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .glassPanel()
+        }
+    }
+}
+
+private struct SettingsSectionRow: View {
+    let section: SettingsSection
+    let selected: Bool
+    let badge: Int
+    let action: () -> Void
+    @StateObject private var hovering = Box(false)
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: section.symbol)
+                    .font(.system(size: 13))
+                    .foregroundStyle(selected ? Color.white : Theme.secondary)
+                    .frame(width: 20)
+                Text(section.title)
+                    .font(.system(size: 13, weight: selected ? .medium : .regular))
+                    .foregroundStyle(selected ? Color.white : Theme.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                if badge > 0 {
+                    Text(verbatim: "\(badge)")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.black)
+                        .frame(minWidth: 16, minHeight: 16)
+                        .background(Circle().fill(Color.orange))
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color.white.opacity(selected ? 0.1 : hovering.value ? 0.05 : 0))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering.value = $0 }
+    }
+}
+
+/// Le contenu d'une rubrique des réglages (hors autorisations).
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
+    var section = SettingsSection.general
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                Text(tr("common.settings")).font(.system(size: 20, weight: .semibold))
-                folder
-                models
-                language
-                webhook
-                ignoredApps
-                SettingsGroup {
-                    SettingsRow {
-                        Text(tr("settings.login.toggle"))
-                        Spacer()
-                        Toggle("", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
-                            .settingsSwitch()
+                Text(section.title).font(.system(size: 20, weight: .semibold))
+                switch section {
+                case .general, .permissions:
+                    folder
+                    SettingsGroup {
+                        SettingsRow {
+                            Text(tr("settings.login.toggle"))
+                            Spacer()
+                            Toggle("", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+                                .settingsSwitch()
+                        }
+                        if !model.launchAtLoginError.isEmpty {
+                            SettingsNote(text: model.launchAtLoginError, tint: .orange)
+                        }
                     }
-                    if !model.launchAtLoginError.isEmpty {
-                        SettingsNote(text: model.launchAtLoginError, tint: .orange)
+                    if let updates = model.updates {
+                        UpdatesSection(updates: updates)
                     }
-                }
-                if let updates = model.updates {
-                    UpdatesSection(updates: updates)
+                case .transcription:
+                    models
+                    language
+                case .webhook:
+                    webhook
+                case .ignoredApps:
+                    ignoredApps
                 }
             }
             .padding(.horizontal, 32)
             .padding(.vertical, 28)
             .frame(maxWidth: 680, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -242,7 +345,7 @@ struct SettingsView: View {
     }
 
     private var webhook: some View {
-        SettingsGroup(title: tr("settings.webhook.title"), footer: tr("settings.webhook.hint")) {
+        SettingsGroup(footer: tr("settings.webhook.hint")) {
             SettingsRow {
                 Image(systemName: "link").foregroundStyle(Theme.secondary)
                 TextField("URL", text: $model.webhookURL, prompt: Text(verbatim: "https://example.com/webhook"))
@@ -264,7 +367,7 @@ struct SettingsView: View {
     }
 
     private var ignoredApps: some View {
-        SettingsGroup(title: tr("settings.ignored.title"), footer: model.ignoredApps.isEmpty ? tr("settings.ignored.empty") : nil) {
+        SettingsGroup(footer: model.ignoredApps.isEmpty ? tr("settings.ignored.empty") : nil) {
             ForEach(Array(model.ignoredApps.enumerated()), id: \.element.bundleID) { index, app in
                 if index > 0 { SettingsDivider() }
                 SettingsRow {
@@ -378,8 +481,8 @@ private struct SettingsNote: View {
 }
 
 private extension View {
-    /// Interrupteur gris clair : le bleu du système n'a pas sa place dans la pièce.
+    /// Interrupteur bleu quand il est allumé, comme dans les Réglages du Mac.
     func settingsSwitch() -> some View {
-        labelsHidden().toggleStyle(.switch).controlSize(.small).tint(Color(white: 0.8))
+        labelsHidden().toggleStyle(.switch).controlSize(.small).tint(Color(nsColor: .systemBlue))
     }
 }

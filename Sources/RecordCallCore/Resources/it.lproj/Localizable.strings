@@ -150,3 +150,5 @@
 "mainmenu.minimize" = "Contrai";
 "nav.home" = "Home";
 "nav.meetings" = "Riunioni";
+"settings.section.general" = "Generali";
+"settings.section.transcription" = "Trascrizione";

@@ -150,3 +150,5 @@
 "mainmenu.minimize" = "Im Dock ablegen";
 "nav.home" = "Start";
 "nav.meetings" = "Meetings";
+"settings.section.general" = "Allgemein";
+"settings.section.transcription" = "Transkription";

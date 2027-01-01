@@ -29,7 +29,32 @@ enum SidebarSelection: Hashable {
 
 /// Les entrées du dock.
 enum MainTab {
-    case home, meetings, permissions, settings
+    case home, meetings, settings
+}
+
+/// Les rubriques des réglages, dans l'ordre de leur colonne.
+enum SettingsSection: CaseIterable {
+    case general, transcription, webhook, ignoredApps, permissions
+
+    var title: String {
+        switch self {
+        case .general: tr("settings.section.general")
+        case .transcription: tr("settings.section.transcription")
+        case .webhook: tr("settings.webhook.title")
+        case .ignoredApps: tr("settings.ignored.title")
+        case .permissions: tr("common.permissions")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .transcription: "text.quote"
+        case .webhook: "link"
+        case .ignoredApps: "eye.slash"
+        case .permissions: "checkmark.shield"
+        }
+    }
 }
 
 /// État partagé par la fenêtre principale et le panneau de la barre de menus.
@@ -56,6 +81,7 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var webhookConfigured = false
     @Published var notificationsDenied = false
     @Published var selection: SidebarSelection?
+    @Published private var lastSettingsSection = SettingsSection.general
     @Published var query = ""
 
     private let store: MeetingStore
@@ -112,8 +138,21 @@ final class LibraryModel: ObservableObject {
         switch selection {
         case nil: .home
         case .meetings, .meeting: .meetings
-        case .permissions: .permissions
-        case .settings: .settings
+        case .permissions, .settings: .settings
+        }
+    }
+
+    /// La rubrique des réglages affichée ; les autorisations ont leur propre sélection,
+    /// pour qu'on puisse y envoyer depuis l'accueil ou la barre de menus.
+    var settingsSection: SettingsSection {
+        get { selection == .permissions ? .permissions : lastSettingsSection }
+        set {
+            if newValue == .permissions {
+                selection = .permissions
+            } else {
+                lastSettingsSection = newValue
+                selection = .settings
+            }
         }
     }
 

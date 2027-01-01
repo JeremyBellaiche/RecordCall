@@ -21,9 +21,46 @@ struct MainWindowView: View {
                     .padding(.bottom, 16)
             }
         }
+        .background(shortcuts)
         .ignoresSafeArea()
         .frame(minWidth: 860, minHeight: 620)
         .preferredColorScheme(.dark)
+    }
+
+    /// Les raccourcis sans bouton à l'écran : ⌘, pour les réglages, ⌘F pour chercher, Échap pour revenir.
+    private var shortcuts: some View {
+        Group {
+            Button("") { library.selection = .settings }
+                .keyboardShortcut(",", modifiers: .command)
+            Button("") {
+                if library.tab != .meetings { library.showMeetings() }
+                DispatchQueue.main.async { Self.focusSearchField() }
+            }
+            .keyboardShortcut("f", modifiers: .command)
+            Button("") {
+                if !library.query.isEmpty {
+                    library.query = ""
+                } else if library.tab != .home {
+                    library.selection = nil
+                }
+            }
+            .keyboardShortcut(.cancelAction)
+        }
+        .buttonStyle(.plain)
+        .opacity(0)
+        .frame(width: 0, height: 0)
+        .accessibilityHidden(true)
+    }
+
+    /// Le champ de recherche est le premier champ de texte de l'accueil comme des réunions.
+    private static func focusSearchField() {
+        guard let window = NSApp.keyWindow, let root = window.contentView else { return }
+        func first(in view: NSView) -> NSTextField? {
+            if let field = view as? NSTextField, field.isEditable { return field }
+            for sub in view.subviews { if let found = first(in: sub) { return found } }
+            return nil
+        }
+        if let field = first(in: root) { window.makeFirstResponder(field) }
     }
 
     /// Le nom de l'app à côté des boutons de fenêtre, et l'état en cours à droite hors de l'accueil.
@@ -64,22 +101,12 @@ struct MainWindowView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 44)
                 .padding(.bottom, Theme.dockClearance)
-        case .permissions:
-            page { PermissionsView(permissions: permissions, library: library) }
         case .settings:
-            page { SettingsView(model: settingsModel) }
+            SettingsScreen(library: library, model: settingsModel, permissions: permissions)
+                .padding(.horizontal, 16)
+                .padding(.top, 44)
+                .padding(.bottom, Theme.dockClearance)
         }
-    }
-
-    /// Un écran de contenu simple : un panneau de verre centré.
-    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        content()
-            .buttonStyle(GlassButtonStyle(compact: true))
-            .frame(maxWidth: 760, maxHeight: .infinity)
-            .glassPanel()
-            .padding(.horizontal, 16)
-            .padding(.top, 44)
-            .padding(.bottom, Theme.dockClearance)
     }
 }
 
@@ -90,23 +117,23 @@ private struct DockBar: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            DockItem(title: tr("nav.home"), symbol: "house", selected: library.tab == .home) {
+            DockItem(title: tr("nav.home"), symbol: "house", selected: library.tab == .home, key: "1") {
                 library.selection = nil
             }
-            DockItem(title: tr("nav.meetings"), symbol: "waveform", selected: library.tab == .meetings) {
+            DockItem(title: tr("nav.meetings"), symbol: "waveform", selected: library.tab == .meetings, key: "2") {
                 library.showMeetings()
             }
-            Rectangle().fill(Theme.edge).frame(width: 1, height: 24).padding(.horizontal, 4)
+            // La pastille mène droit à ce qui reste à régler.
             DockItem(
-                title: tr("common.permissions"),
-                symbol: permissions.pending.isEmpty ? "checkmark.shield" : "exclamationmark.triangle",
-                selected: library.tab == .permissions,
-                badge: permissions.pending.count
+                title: tr("common.settings"),
+                symbol: "gearshape",
+                selected: library.tab == .settings,
+                badge: permissions.pending.count,
+                key: "3"
             ) {
-                library.selection = .permissions
-            }
-            DockItem(title: tr("common.settings"), symbol: "gearshape", selected: library.tab == .settings) {
-                library.selection = .settings
+                if library.tab != .settings {
+                    library.selection = permissions.pending.isEmpty ? .settings : .permissions
+                }
             }
         }
         .padding(4)
@@ -120,10 +147,16 @@ private struct DockItem: View {
     let symbol: String
     let selected: Bool
     var badge = 0
+    /// Avec Commande : ⌘1, ⌘2, ⌘3.
+    var key: KeyEquivalent?
     let action: () -> Void
     @StateObject private var hovering = Box(false)
 
     var body: some View {
+        button.keyboardShortcut(key.map { KeyboardShortcut($0, modifiers: .command) })
+    }
+
+    private var button: some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: symbol)
@@ -188,8 +221,14 @@ private struct HomeView: View {
                     Label(primaryTitle, systemImage: library.state.isRecording ? "stop.fill" : "record.circle")
                 }
                 .buttonStyle(GlassButtonStyle(kind: library.state == .idle || library.state == .transcribing ? .solid : .record))
+                .keyboardShortcut(.defaultAction)
                 .padding(.top, 20)
-                GlassSearchField(text: query, onSubmit: { library.showMeetings() }, showsSubmit: true)
+                // Entrée dans un champ vide vaut le bouton par défaut, comme partout sur le Mac.
+                GlassSearchField(
+                    text: query,
+                    onSubmit: { if library.query.isEmpty { primaryAction() } else { library.showMeetings() } },
+                    showsSubmit: true
+                )
                     .frame(maxWidth: 520)
                     .padding(.horizontal, 40)
                     .padding(.top, 16)
@@ -338,7 +377,9 @@ private struct MeetingsView: View {
                 switch direction {
                 case .down: library.selectAdjacent(1)
                 case .up: library.selectAdjacent(-1)
-                default: break
+                case .left: player.seek(to: max(player.currentTime - 10, 0))
+                case .right: player.seek(to: min(player.currentTime + 10, player.duration))
+                @unknown default: break
                 }
             }
             .overlay {
@@ -470,6 +511,7 @@ private struct MeetingDetailView: View {
         .onDisappear { player.pause() }
         .confirmationDialog(tr("delete.confirm.title"), isPresented: $confirmingDelete.value) {
             Button(tr("delete.confirm.action"), role: .destructive) { actions.delete(entry.folder) }
+                .keyboardShortcut(.defaultAction)
             Button(tr("common.cancel"), role: .cancel) {}
         } message: {
             Text(tr("delete.confirm.message"))
@@ -496,6 +538,13 @@ private struct MeetingDetailView: View {
                     .buttonStyle(.plain)
                     .keyboardShortcut(.space, modifiers: [])
                     .help(player.isPlaying ? tr("player.pause") : tr("player.play"))
+                    .background(
+                        Button("") { player.toggle() }
+                            .keyboardShortcut(.return, modifiers: [])
+                            .buttonStyle(.plain)
+                            .opacity(0)
+                            .accessibilityHidden(true)
+                    )
                     Slider(
                         value: Binding(get: { player.currentTime }, set: { player.seek(to: $0) }),
                         in: 0...max(player.duration, 0.1)
@@ -524,10 +573,12 @@ private struct MeetingDetailView: View {
                     Label(copied.value ? tr("action.copied") : tr("action.copy"), systemImage: copied.value ? "checkmark" : "doc.on.doc")
                 }
                 .disabled(meeting.segments.isEmpty)
+                .keyboardShortcut("c", modifiers: [.command, .shift])
                 Button { actions.retranscribe(entry.folder) } label: {
                     Label(tr("action.retranscribe"), systemImage: "arrow.clockwise")
                 }
                 .disabled(busy || !entry.hasAudio)
+                .keyboardShortcut("r", modifiers: .command)
                 if library.webhookConfigured {
                     Button { actions.resendWebhook(entry.folder) } label: {
                         Label(tr("action.resendWebhook"), systemImage: "paperplane")
@@ -543,6 +594,15 @@ private struct MeetingDetailView: View {
                 }
                 .buttonStyle(GlassButtonStyle(kind: .danger, compact: true))
                 .disabled(busy)
+                .keyboardShortcut(.delete, modifiers: [])
+                .background(
+                    Button("") { confirmingDelete.value = true }
+                        .keyboardShortcut(.delete, modifiers: .command)
+                        .buttonStyle(.plain)
+                        .opacity(0)
+                        .disabled(busy)
+                        .accessibilityHidden(true)
+                )
             }
             .buttonStyle(GlassButtonStyle(compact: true))
         }
@@ -601,7 +661,7 @@ private struct SegmentRow: View {
             .buttonStyle(.plain)
             .help(tr("player.listenFromHere"))
             .frame(width: 44, alignment: .leading)
-            Text(segment.speaker.displayName)
+            Text(segment.speakerName)
                 .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
                 .foregroundStyle(segment.speaker == .me ? Color.white : Theme.secondary)

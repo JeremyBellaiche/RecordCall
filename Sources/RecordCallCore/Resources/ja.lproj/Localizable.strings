@@ -150,3 +150,5 @@
 "mainmenu.minimize" = "しまう";
 "nav.home" = "ホーム";
 "nav.meetings" = "ミーティング";
+"settings.section.general" = "一般";
+"settings.section.transcription" = "文字起こし";

@@ -180,7 +180,7 @@ struct PermissionsView: View {
             .padding(.horizontal, 32)
             .padding(.vertical, 28)
             .frame(maxWidth: 680, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear { permissions.refresh() }
     }

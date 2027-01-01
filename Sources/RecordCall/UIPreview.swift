@@ -44,8 +44,12 @@ enum UIPreview {
         mainWindow("fenetre-reunions-vide.png")
         library.selection = .settings
         mainWindow("fenetre-reglages.png")
-        // Les réglages en entier : la fenêtre n'en montre que le haut.
-        snapshot(SettingsView(model: settingsModel), size: NSSize(width: 700, height: 1300), appearance: .darkAqua, to: out.appendingPathComponent("reglages-complets.png"))
+        library.settingsSection = .transcription
+        mainWindow("fenetre-reglages-transcription.png")
+        library.settingsSection = .webhook
+        mainWindow("fenetre-reglages-webhook.png")
+        library.settingsSection = .ignoredApps
+        mainWindow("fenetre-reglages-apps.png")
         library.selection = .permissions
         mainWindow("fenetre-autorisations-pretes.png")
 

@@ -150,3 +150,5 @@
 "mainmenu.minimize" = "最小化";
 "nav.home" = "主页";
 "nav.meetings" = "会议";
+"settings.section.general" = "通用";
+"settings.section.transcription" = "转录";

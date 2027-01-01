@@ -150,3 +150,5 @@
 "mainmenu.minimize" = "Minimaliseer";
 "nav.home" = "Start";
 "nav.meetings" = "Vergaderingen";
+"settings.section.general" = "Algemeen";
+"settings.section.transcription" = "Transcriptie";
