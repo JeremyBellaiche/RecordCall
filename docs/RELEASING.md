@@ -113,6 +113,17 @@ Installed copies update themselves with [Sparkle](https://sparkle-project.org). 
 
 A fork needs its own key pair. After a first `scripts/build-app.sh`, Sparkle's tools are in `.build/artifacts/sparkle/Sparkle/bin`: `generate_keys` creates the pair in your keychain and prints the public key to put in `Info.plist`, and `generate_keys -x <file>` exports the private key to store as the secret.
 
+## The disk image window
+
+`RecordCall.dmg` opens on a picture of the app's concrete room, with RecordCall on the left, the Applications folder on the right and an arrow between them. Two files in `Resources` make that window, and `scripts/package-dmg.sh` copies both into every disk image, so CI needs nothing more:
+
+- `dmg-background.tiff` is the picture, at 1x and 2x. `swift scripts/make-dmg-background.swift` draws it again from `room.jpg`.
+- `dmg-DS_Store` holds the window size, the icon size and the two icon positions. `scripts/make-dmg-layout.sh` records it again by driving Finder, which opens a window for a few seconds. Run it on a Mac, never in CI.
+
+The icon positions are written in both scripts and must stay the same in each. After changing them, run the two scripts in that order, open the disk image made by `scripts/package-dmg.sh` to check it, and commit the two files.
+
+Finder writes the icon names in white in the dark appearance and in black in the light one, so the floor under the icons stays a middle gray that both can be read on.
+
 ## Downloads badge
 
 The badge at the top of the README counts `RecordCall.dmg` only, across all releases. A daily workflow (`.github/workflows/downloads.yml`) writes the total to `downloads.json` on the `badges` branch. The stock shields.io counter is not used because it would also count `appcast.xml`, which installed copies fetch every day.
