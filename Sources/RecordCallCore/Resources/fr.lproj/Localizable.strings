@@ -47,7 +47,7 @@
 "settings.model.downloaded" = "Téléchargé";
 "settings.model.download" = "Télécharger";
 "settings.model.downloadFailed" = "Téléchargement impossible.";
-"settings.model.hint" = "Un modèle non téléchargé l'est automatiquement à la première transcription qui l'utilise.";
+"settings.model.hint" = "Seul un modèle téléchargé peut être choisi. Sans aucun modèle, le modèle recommandé est téléchargé automatiquement à la première transcription.";
 "settings.language.title" = "Langue";
 "settings.language.picker" = "Langue des réunions";
 "settings.language.hint" = "En automatique, la langue est reconnue à l'écoute, parmi une centaine. Choisissez-en une si vos réunions sont toujours dans la même langue : c'est plus fiable sur les réunions courtes.";

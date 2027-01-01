@@ -47,7 +47,7 @@
 "settings.model.downloaded" = "Downloaded";
 "settings.model.download" = "Download";
 "settings.model.downloadFailed" = "Download failed.";
-"settings.model.hint" = "A model that isn't downloaded yet is downloaded automatically the first time a transcription uses it.";
+"settings.model.hint" = "Only a downloaded model can be selected. With none, the recommended model is downloaded automatically at the first transcription.";
 "settings.language.title" = "Language";
 "settings.language.picker" = "Meeting language";
 "settings.language.hint" = "With Automatic, the language is recognized from the audio, among about a hundred. Choose one if your meetings are always in the same language: it is more reliable on short meetings.";

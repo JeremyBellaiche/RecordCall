@@ -84,6 +84,10 @@ final class SettingsModel: ObservableObject {
                         if self.downloadProgress[model.id] != nil { self.downloadProgress[model.id] = fraction }
                     }
                 }
+                // The first model on disk becomes the one in use: nothing else can be picked yet.
+                if let current = ModelCatalog.model(id: modelID), !engine.isDownloaded(current) {
+                    modelID = model.id
+                }
                 downloaded.insert(model.id)
             } catch {
                 downloadErrors[model.id] = tr("settings.model.downloadFailed")
@@ -319,16 +323,20 @@ struct SettingsView: View {
     }
 
     /// One model per row: you pick it on the left, you see whether it is on disk on the right.
+    /// Only a model on disk can be picked.
     private var models: some View {
         SettingsGroup(title: tr("settings.model.title"), footer: tr("settings.model.hint")) {
             ForEach(Array(ModelCatalog.all.enumerated()), id: \.element.id) { index, item in
+                let isDownloaded = model.downloaded.contains(item.id)
+                let isSelected = isDownloaded && model.modelID == item.id
                 if index > 0 { SettingsDivider() }
                 SettingsRow(minHeight: 56) {
                     Button { model.modelID = item.id } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: model.modelID == item.id ? "largecircle.fill.circle" : "circle")
+                            Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                                 .font(.system(size: 16))
-                                .foregroundStyle(model.modelID == item.id ? Color.white : Theme.muted)
+                                .foregroundStyle(isSelected ? Color.white : Theme.muted)
+                                .opacity(isDownloaded ? 1 : 0.4)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.label)
                                 Text(verbatim: "\(item.id) · \(item.approxSize)")
@@ -340,12 +348,14 @@ struct SettingsView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .allowsHitTesting(isDownloaded)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                     if let progress = model.downloadProgress[item.id] {
                         ProgressView(value: progress).tint(.white).frame(width: 120)
                         Text(verbatim: progress.formatted(.percent.precision(.fractionLength(0)).locale(L10n.locale)))
                             .monospacedDigit()
                             .foregroundStyle(Theme.secondary)
-                    } else if model.downloaded.contains(item.id) {
+                    } else if isDownloaded {
                         Label(tr("settings.model.downloaded"), systemImage: "checkmark")
                             .font(.system(size: 12))
                             .foregroundStyle(Theme.muted)

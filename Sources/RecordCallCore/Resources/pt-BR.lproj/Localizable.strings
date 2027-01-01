@@ -47,7 +47,7 @@
 "settings.model.downloaded" = "Baixado";
 "settings.model.download" = "Baixar";
 "settings.model.downloadFailed" = "Falha ao baixar.";
-"settings.model.hint" = "Um modelo ainda não baixado é baixado automaticamente na primeira transcrição que o utilizar.";
+"settings.model.hint" = "Só é possível escolher um modelo já baixado. Sem nenhum, o modelo recomendado é baixado automaticamente na primeira transcrição.";
 "settings.language.title" = "Idioma";
 "settings.language.picker" = "Idioma das reuniões";
 "settings.language.hint" = "No modo Automático, o idioma é reconhecido a partir do áudio, entre cerca de cem. Escolha um se suas reuniões são sempre no mesmo idioma: é mais confiável em reuniões curtas.";

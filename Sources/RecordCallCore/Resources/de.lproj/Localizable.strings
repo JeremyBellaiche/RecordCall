@@ -47,7 +47,7 @@
 "settings.model.downloaded" = "Geladen";
 "settings.model.download" = "Laden";
 "settings.model.downloadFailed" = "Download fehlgeschlagen.";
-"settings.model.hint" = "Ein noch nicht geladenes Modell wird automatisch geladen, sobald eine Transkription es zum ersten Mal verwendet.";
+"settings.model.hint" = "Nur ein geladenes Modell kann ausgewählt werden. Ist keines vorhanden, wird das empfohlene Modell bei der ersten Transkription automatisch geladen.";
 "settings.language.title" = "Sprache";
 "settings.language.picker" = "Sprache der Meetings";
 "settings.language.hint" = "Mit „Automatisch“ wird die Sprache anhand der Aufnahme erkannt, aus rund hundert Sprachen. Wähle eine aus, wenn deine Meetings immer in derselben Sprache stattfinden: Das ist bei kurzen Meetings zuverlässiger.";
