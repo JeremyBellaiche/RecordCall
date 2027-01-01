@@ -82,8 +82,8 @@ final class LiveSession {
 
     func start(showingPanel: Bool = true) {
         if showingPanel {
+            // Hidden until asked for: a panel popping up during a screen share would be seen by everyone.
             let panel = LivePanel(model: model)
-            panel.show()
             self.panel = panel
             shortcut = GlobalHotKey { [weak panel] in panel?.toggle() }
         }

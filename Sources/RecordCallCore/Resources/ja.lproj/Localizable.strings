@@ -156,7 +156,7 @@
 
 "settings.section.beta" = "ベータ";
 "settings.live.toggle" = "ライブ提案";
-"settings.live.hint" = "録音中、RecordCallはリアルタイムで文字起こしを行い、フローティングパネルに返答の候補を表示します。すべてこのMac内で処理されます。画面全体を共有するとパネルも映ります。⌃⌥Lで表示／非表示を切り替えるか、ウインドウ単体を共有してください。";
+"settings.live.hint" = "録音中、RecordCallはリアルタイムで文字起こしを行い、フローティングパネルに返答の候補を表示します。すべてこのMac内で処理されます。パネルは最初は非表示です。⌃⌥Lで表示／非表示を切り替えます。画面全体を共有すると相手にも見えます。";
 "settings.live.openSystemSettings" = "システム設定を開く";
 "settings.live.downloading" = "高速文字起こしモデルをダウンロード中…";
 "live.unavailable.needsNewerSystem" = "macOS 26以降が必要です。";

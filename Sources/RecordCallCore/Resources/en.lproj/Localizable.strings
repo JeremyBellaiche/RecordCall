@@ -156,7 +156,7 @@
 
 "settings.section.beta" = "Beta";
 "settings.live.toggle" = "Live suggestions";
-"settings.live.hint" = "During a recording, RecordCall transcribes live and suggests replies in a floating panel. Everything stays on this Mac. The panel is visible when you share your whole screen: hide or show it with ⌃⌥L, or share a single window.";
+"settings.live.hint" = "During a recording, RecordCall transcribes live and suggests replies in a floating panel. Everything stays on this Mac. The panel starts hidden: show or hide it with ⌃⌥L. The others see it if you share your whole screen.";
 "settings.live.openSystemSettings" = "Open System Settings";
 "settings.live.downloading" = "Downloading the fast transcription model…";
 "live.unavailable.needsNewerSystem" = "Requires macOS 26 or later.";
