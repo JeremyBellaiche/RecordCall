@@ -156,7 +156,7 @@
 
 "settings.section.beta" = "测试版";
 "settings.live.toggle" = "实时建议";
-"settings.live.hint" = "录音期间，RecordCall 会实时转写，并在浮动面板中给出回复建议。所有内容都留在这台 Mac 上。面板默认隐藏：用 ⌃⌥L 显示或隐藏。共享整个屏幕时，其他人也会看到它。";
+"settings.live.hint" = "录音期间，RecordCall 会实时转写，并在浮动面板中给出回复建议。所有内容都留在这台 Mac 上。面板默认隐藏：用 ⌥⌘L 显示或隐藏。共享整个屏幕时，其他人也会看到它。";
 "settings.live.openSystemSettings" = "打开系统设置";
 "settings.live.downloading" = "正在下载快速转写模型…";
 "live.unavailable.needsNewerSystem" = "需要 macOS 26 或更高版本。";

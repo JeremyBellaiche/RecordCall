@@ -156,7 +156,7 @@
 
 "settings.section.beta" = "Beta";
 "settings.live.toggle" = "Live-Vorschläge";
-"settings.live.hint" = "Während einer Aufnahme transkribiert RecordCall live und schlägt Antworten in einem schwebenden Fenster vor. Alles bleibt auf diesem Mac. Das Fenster ist anfangs ausgeblendet: Blenden Sie es mit ⌃⌥L ein oder aus. Die anderen sehen es, wenn Sie den ganzen Bildschirm freigeben.";
+"settings.live.hint" = "Während einer Aufnahme transkribiert RecordCall live und schlägt Antworten in einem schwebenden Fenster vor. Alles bleibt auf diesem Mac. Das Fenster ist anfangs ausgeblendet: Blenden Sie es mit ⌥⌘L ein oder aus. Die anderen sehen es, wenn Sie den ganzen Bildschirm freigeben.";
 "settings.live.openSystemSettings" = "Systemeinstellungen öffnen";
 "settings.live.downloading" = "Das schnelle Transkriptionsmodell wird geladen…";
 "live.unavailable.needsNewerSystem" = "Erfordert macOS 26 oder neuer.";

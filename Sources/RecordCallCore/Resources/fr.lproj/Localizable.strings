@@ -156,7 +156,7 @@
 
 "settings.section.beta" = "Bêta";
 "settings.live.toggle" = "Suggestions en direct";
-"settings.live.hint" = "Pendant un enregistrement, RecordCall transcrit en direct et propose des répliques dans un panneau flottant. Tout reste sur ce Mac. Le panneau est masqué au départ : affichez-le ou masquez-le avec ⌃⌥L. Les autres le voient si vous partagez tout votre écran.";
+"settings.live.hint" = "Pendant un enregistrement, RecordCall transcrit en direct et propose des répliques dans un panneau flottant. Tout reste sur ce Mac. Le panneau est masqué au départ : affichez-le ou masquez-le avec ⌥⌘L. Les autres le voient si vous partagez tout votre écran.";
 "settings.live.openSystemSettings" = "Ouvrir les Réglages Système";
 "settings.live.downloading" = "Téléchargement du modèle de transcription rapide…";
 "live.unavailable.needsNewerSystem" = "Demande macOS 26 ou plus récent.";

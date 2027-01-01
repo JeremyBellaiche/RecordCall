@@ -5,14 +5,14 @@ import Carbon.HIToolbox
 /// without asking for the Accessibility permission.
 @MainActor
 final class GlobalHotKey {
-    /// Control-Option-L: hides or shows the live panel.
-    static let livePanelLabel = "⌃⌥L"
+    /// Option-Command-L: hides or shows the live panel.
+    static let livePanelLabel = "⌥⌘L"
 
     private var hotKey: EventHotKeyRef?
     private var handler: EventHandlerRef?
     private let action: () -> Void
 
-    init(keyCode: Int = kVK_ANSI_L, modifiers: Int = controlKey | optionKey, action: @escaping () -> Void) {
+    init(keyCode: Int = kVK_ANSI_L, modifiers: Int = optionKey | cmdKey, action: @escaping () -> Void) {
         self.action = action
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         InstallEventHandler(GetApplicationEventTarget(), { _, _, context in

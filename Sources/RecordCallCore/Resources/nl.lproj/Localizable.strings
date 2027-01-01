@@ -156,7 +156,7 @@
 
 "settings.section.beta" = "Bèta";
 "settings.live.toggle" = "Live suggesties";
-"settings.live.hint" = "Tijdens een opname transcribeert RecordCall live en stelt het antwoorden voor in een zwevend paneel. Alles blijft op deze Mac. Het paneel is eerst verborgen: toon of verberg het met ⌃⌥L. De anderen zien het als je je hele scherm deelt.";
+"settings.live.hint" = "Tijdens een opname transcribeert RecordCall live en stelt het antwoorden voor in een zwevend paneel. Alles blijft op deze Mac. Het paneel is eerst verborgen: toon of verberg het met ⌥⌘L. De anderen zien het als je je hele scherm deelt.";
 "settings.live.openSystemSettings" = "Open Systeeminstellingen";
 "settings.live.downloading" = "Het snelle transcriptiemodel wordt gedownload…";
 "live.unavailable.needsNewerSystem" = "Vereist macOS 26 of nieuwer.";
