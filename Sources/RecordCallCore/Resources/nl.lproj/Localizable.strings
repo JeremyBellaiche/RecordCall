@@ -172,3 +172,7 @@
 "live.panel.failing" = "Suggesties zijn even niet beschikbaar.";
 "menu.live.show" = "Toon livepaneel";
 "live.panel.shortcutHelp" = "Verberg of toon dit paneel";
+"settings.live.model" = "Model voor suggesties";
+"settings.live.modelHint" = "Het model dat de antwoorden schrijft. Het draait altijd op deze Mac. Modellen die in Ollama zijn geïnstalleerd, verschijnen in de lijst wanneer Ollama actief is.";
+"live.unavailable.ollamaNotRunning" = "Ollama reageert niet: open Ollama.";
+"live.unavailable.ollamaModelMissing" = "Dit model is niet meer geïnstalleerd in Ollama.";

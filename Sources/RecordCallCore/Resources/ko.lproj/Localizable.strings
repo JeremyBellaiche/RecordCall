@@ -172,3 +172,7 @@
 "live.panel.failing" = "지금은 제안을 사용할 수 없습니다.";
 "menu.live.show" = "실시간 패널 보기";
 "live.panel.shortcutHelp" = "이 패널 숨기기 또는 표시";
+"settings.live.model" = "제안 모델";
+"settings.live.modelHint" = "답변을 작성하는 모델입니다. 항상 이 Mac에서 실행됩니다. Ollama가 실행 중이면 Ollama에 설치된 모델이 목록에 나타납니다.";
+"live.unavailable.ollamaNotRunning" = "Ollama가 응답하지 않습니다. Ollama를 여세요.";
+"live.unavailable.ollamaModelMissing" = "이 모델은 더 이상 Ollama에 설치되어 있지 않습니다.";

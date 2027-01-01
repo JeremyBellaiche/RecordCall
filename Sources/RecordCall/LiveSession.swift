@@ -90,6 +90,7 @@ final class LiveSession {
         let queue = self.queue
         let engine = self.engine
         let whisperModel = self.whisperModel
+        let provider = self.provider
         startup = Task { [weak self] in
             // Two Whisper models never run at once: the queue starts nothing new, and a
             // transcription already running is left to finish first.
@@ -109,6 +110,7 @@ final class LiveSession {
                 self?.model.status = .failing
                 return
             }
+            await provider.prepare()
             guard !Task.isCancelled, let self else { return }
             self.ready = true
             self.refreshStatus()

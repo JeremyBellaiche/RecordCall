@@ -31,12 +31,21 @@ final class SettingsModel: ObservableObject {
     @Published var launchAtLoginError = ""
     @Published var liveSuggestions: Bool
     @Published var liveAvailability: SuggestionAvailability
+    @Published var suggestionModel: SuggestionModelChoice {
+        didSet {
+            settings.suggestionModel = suggestionModel
+            refreshLiveAvailability()
+        }
+    }
+    /// Models installed in Ollama; nil while Ollama does not answer.
+    @Published var ollamaModels: [String]?
     private let suggestions: SuggestionProvider
 
     init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, suggestions: SuggestionProvider = SuggestionProviders.make(), onIgnoredAppsChanged: @escaping () -> Void) {
         self.settings = settings
         self.suggestions = suggestions
         liveSuggestions = settings.liveSuggestionsEnabled
+        suggestionModel = settings.suggestionModel
         liveAvailability = suggestions.availability
         self.updates = updates
         self.store = store
@@ -58,7 +67,28 @@ final class SettingsModel: ObservableObject {
         usedFallbackFolder = store.usedFallbackFolder
         ignoredApps = settings.ignoredApps
         downloaded = Set(ModelCatalog.all.filter { engine.isDownloaded($0) }.map(\.id))
-        liveAvailability = suggestions.availability
+        refreshLiveAvailability()
+        Task {
+            ollamaModels = await Ollama.models()
+            refreshLiveAvailability()
+        }
+    }
+
+    /// The Ollama models to offer: those installed, plus the chosen one if it has gone missing.
+    var ollamaChoices: [String] {
+        var names = ollamaModels ?? []
+        if case let .ollama(name) = suggestionModel, !names.contains(name) { names.append(name) }
+        return names
+    }
+
+    private func refreshLiveAvailability() {
+        switch suggestionModel {
+        case .apple:
+            liveAvailability = suggestions.availability
+        case let .ollama(name):
+            guard let ollamaModels else { return liveAvailability = .ollamaNotRunning }
+            liveAvailability = ollamaModels.contains(name) ? .available : .ollamaModelMissing
+        }
     }
 
     /// The live transcript needs the fast Whisper model: turning the mode on fetches it.
@@ -408,6 +438,43 @@ struct SettingsView: View {
     }
 
     private var beta: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            liveToggle
+            SettingsGroup(footer: tr("settings.live.modelHint")) {
+                SettingsRow {
+                    Text(tr("settings.live.model"))
+                    Spacer()
+                    Picker(tr("settings.live.model"), selection: $model.suggestionModel) {
+                        Text(verbatim: "Apple Intelligence").tag(SuggestionModelChoice.apple)
+                        if !model.ollamaChoices.isEmpty {
+                            Divider()
+                            ForEach(model.ollamaChoices, id: \.self) { name in
+                                Text(verbatim: "Ollama · \(name)").tag(SuggestionModelChoice.ollama(name))
+                            }
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                if let message = model.liveAvailability.message {
+                    SettingsNote(text: message, tint: .orange)
+                    if model.liveAvailability == .intelligenceDisabled {
+                        SettingsRow {
+                            Button(tr("settings.live.openSystemSettings")) {
+                                if let url = URL(string: "x-apple.systempreferences:com.apple.Siri-Settings.extension") {
+                                    NSWorkspace.shared.open(url)
+                                }
+                            }
+                            Spacer()
+                        }
+                    }
+                }
+            }
+        }
+        .onAppear { model.refresh() }
+    }
+
+    private var liveToggle: some View {
         SettingsGroup(footer: tr("settings.live.hint")) {
             SettingsRow {
                 Text(tr("settings.live.toggle"))
@@ -416,19 +483,6 @@ struct SettingsView: View {
                     .settingsSwitch()
                     // Can always be turned off, even if the model went away since.
                     .disabled(model.liveAvailability != .available && !model.liveSuggestions)
-            }
-            if let message = model.liveAvailability.message {
-                SettingsNote(text: message, tint: .orange)
-                if model.liveAvailability == .intelligenceDisabled {
-                    SettingsRow {
-                        Button(tr("settings.live.openSystemSettings")) {
-                            if let url = URL(string: "x-apple.systempreferences:com.apple.Siri-Settings.extension") {
-                                NSWorkspace.shared.open(url)
-                            }
-                        }
-                        Spacer()
-                    }
-                }
             }
             let liveModel = LiveSession.whisperModel
             if let progress = model.downloadProgress[liveModel.id] {
@@ -442,7 +496,6 @@ struct SettingsView: View {
                 SettingsNote(text: error, tint: .orange)
             }
         }
-        .onAppear { model.refresh() }
     }
 }
 

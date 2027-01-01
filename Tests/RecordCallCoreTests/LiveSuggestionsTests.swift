@@ -83,10 +83,29 @@ private func line(_ speaker: LiveSpeaker, _ text: String, at start: Double = 0) 
 
 @Test func availabilityExplainsItselfExceptWhenAvailable() {
     #expect(SuggestionAvailability.available.message == nil)
-    for state in [SuggestionAvailability.needsNewerSystem, .deviceNotEligible, .intelligenceDisabled, .modelNotReady, .unknown] {
+    for state in [SuggestionAvailability.needsNewerSystem, .deviceNotEligible, .intelligenceDisabled, .modelNotReady, .unknown, .ollamaNotRunning, .ollamaModelMissing] {
         #expect(state.message?.isEmpty == false)
         #expect(state.message?.hasPrefix("live.") == false)
     }
+}
+
+@Test func modelChoiceRoundTripsAndFallsBackToApple() {
+    #expect(SuggestionModelChoice(rawValue: "apple") == .apple)
+    #expect(SuggestionModelChoice(rawValue: "") == .apple)
+    #expect(SuggestionModelChoice(rawValue: "ollama:") == .apple)
+    #expect(SuggestionModelChoice(rawValue: "something else") == .apple)
+    #expect(SuggestionModelChoice(rawValue: "ollama:qwen3:8b") == .ollama("qwen3:8b"))
+    #expect(SuggestionModelChoice.ollama("qwen3:8b").rawValue == "ollama:qwen3:8b")
+    #expect(SuggestionModelChoice.apple.rawValue == "apple")
+}
+
+@Test func modelChoiceIsAppleByDefaultAndPersists() {
+    let name = "recordcall-tests-\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: name)!
+    defaults.removePersistentDomain(forName: name)
+    #expect(AppSettings(defaults: defaults).suggestionModel == .apple)
+    AppSettings(defaults: defaults).suggestionModel = .ollama("llama3.2:3b")
+    #expect(AppSettings(defaults: defaults).suggestionModel == .ollama("llama3.2:3b"))
 }
 
 @Test func liveSuggestionsAreOffByDefaultAndPersist() {

@@ -172,3 +172,7 @@
 "live.panel.failing" = "現在、提案を利用できません。";
 "menu.live.show" = "ライブパネルを表示";
 "live.panel.shortcutHelp" = "このパネルを表示／非表示";
+"settings.live.model" = "提案モデル";
+"settings.live.modelHint" = "返答を書くモデルです。常にこのMac上で動作します。Ollamaが起動していると、Ollamaにインストール済みのモデルが一覧に表示されます。";
+"live.unavailable.ollamaNotRunning" = "Ollamaが応答しません。Ollamaを開いてください。";
+"live.unavailable.ollamaModelMissing" = "このモデルはOllamaにインストールされていません。";

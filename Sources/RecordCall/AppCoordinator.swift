@@ -31,7 +31,6 @@ final class AppCoordinator {
 
     private var session: Session?
     private let engine = WhisperEngine()
-    private let suggestions = SuggestionProviders.make()
     private var transcriptions: TranscriptionQueue!
     /// Meetings waiting for or undergoing transcription.
     private var transcribing = Set<URL>()
@@ -183,7 +182,7 @@ final class AppCoordinator {
             // Beta, and only once its Whisper model is on disk: a call is no time for a download.
             var live: LiveSession?
             if settings.liveSuggestionsEnabled, engine.isDownloaded(LiveSession.whisperModel) {
-                live = LiveSession(settings: settings, queue: transcriptions, provider: suggestions)
+                live = LiveSession(settings: settings, queue: transcriptions, provider: SuggestionProviders.make(settings.suggestionModel))
                 live?.attach(to: recorder)
             }
             let report: CaptureStartReport

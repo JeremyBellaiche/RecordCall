@@ -172,3 +172,7 @@
 "live.panel.failing" = "建议暂时不可用。";
 "menu.live.show" = "显示实时面板";
 "live.panel.shortcutHelp" = "隐藏或显示此面板";
+"settings.live.model" = "建议模型";
+"settings.live.modelHint" = "负责撰写回复的模型，始终在这台 Mac 上运行。Ollama 运行时，其中已安装的模型会出现在列表中。";
+"live.unavailable.ollamaNotRunning" = "Ollama 没有响应：请打开 Ollama。";
+"live.unavailable.ollamaModelMissing" = "Ollama 中已不再安装此模型。";

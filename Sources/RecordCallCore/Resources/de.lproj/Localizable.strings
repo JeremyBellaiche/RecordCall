@@ -172,3 +172,7 @@
 "live.panel.failing" = "Vorschläge sind im Moment nicht verfügbar.";
 "menu.live.show" = "Live-Fenster anzeigen";
 "live.panel.shortcutHelp" = "Dieses Fenster aus- oder einblenden";
+"settings.live.model" = "Modell für Vorschläge";
+"settings.live.modelHint" = "Das Modell, das die Antworten schreibt. Es läuft immer auf diesem Mac. In Ollama installierte Modelle erscheinen in der Liste, wenn Ollama läuft.";
+"live.unavailable.ollamaNotRunning" = "Ollama antwortet nicht: Öffnen Sie Ollama.";
+"live.unavailable.ollamaModelMissing" = "Dieses Modell ist in Ollama nicht mehr installiert.";

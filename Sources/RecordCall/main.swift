@@ -44,11 +44,13 @@ if let index = CommandLine.arguments.firstIndex(of: "--live-test"), CommandLine.
     RunLoop.main.run()
 }
 
-// Diagnostic: `RecordCall --suggest-test <transcript.json>` prints the replies suggested along a written call.
+// Diagnostic: `RecordCall --suggest-test <transcript.json> [apple | ollama:<model>]` prints the replies suggested along a written call.
 if let index = CommandLine.arguments.firstIndex(of: "--suggest-test"), CommandLine.arguments.count > index + 1 {
     let path = CommandLine.arguments[index + 1]
+    // Optional: "apple" (default) or "ollama:<model>".
+    let model = CommandLine.arguments.count > index + 2 ? CommandLine.arguments[index + 2] : "apple"
     Task {
-        exit(await Diagnostics.suggestTest(transcriptFile: path))
+        exit(await Diagnostics.suggestTest(transcriptFile: path, model: SuggestionModelChoice(rawValue: model)))
     }
     RunLoop.main.run()
 }

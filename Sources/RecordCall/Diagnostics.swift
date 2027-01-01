@@ -170,14 +170,15 @@ enum Diagnostics {
     /// `--suggest-test <transcript.json>`: goes through a written call
     /// (`[{"speaker": "me" | "others", "text": "…"}]`) and prints what would be suggested
     /// after each line of the others, with the real instructions and model.
-    static func suggestTest(transcriptFile: String) async -> Int32 {
+    static func suggestTest(transcriptFile: String, model: SuggestionModelChoice = .apple) async -> Int32 {
         struct Turn: Decodable {
             let speaker: String
             let text: String
         }
         do {
             let turns = try JSONDecoder().decode([Turn].self, from: Data(contentsOf: URL(fileURLWithPath: transcriptFile)))
-            let provider = SuggestionProviders.make()
+            let provider = SuggestionProviders.make(model)
+            await provider.prepare()
             if let reason = provider.availability.message {
                 print("Modèle de langage indisponible : \(reason)")
                 return 1

@@ -151,9 +151,39 @@ public struct FailureStreak: Sendable {
     }
 }
 
-/// Whether the on-device language model can be used, and why not.
+/// Which local language model writes the replies.
+public enum SuggestionModelChoice: Equatable, Hashable, Sendable {
+    /// The model built into macOS (Apple Intelligence).
+    case apple
+    /// A model served by Ollama on this Mac, by its name ("qwen3:8b").
+    case ollama(String)
+
+    private static let ollamaPrefix = "ollama:"
+
+    /// The stored form; anything unreadable falls back to the built-in model.
+    public init(rawValue: String) {
+        if rawValue.hasPrefix(Self.ollamaPrefix), rawValue.count > Self.ollamaPrefix.count {
+            self = .ollama(String(rawValue.dropFirst(Self.ollamaPrefix.count)))
+        } else {
+            self = .apple
+        }
+    }
+
+    public var rawValue: String {
+        switch self {
+        case .apple: "apple"
+        case let .ollama(name): Self.ollamaPrefix + name
+        }
+    }
+}
+
+/// Whether the chosen language model can be used, and why not.
 public enum SuggestionAvailability: Equatable, Sendable {
     case available, needsNewerSystem, deviceNotEligible, intelligenceDisabled, modelNotReady, unknown
+    /// Ollama does not answer on this Mac.
+    case ollamaNotRunning
+    /// Ollama answers, but no longer has the chosen model.
+    case ollamaModelMissing
 
     /// Text for the user; nil when available.
     public var message: String? {
@@ -164,6 +194,8 @@ public enum SuggestionAvailability: Equatable, Sendable {
         case .intelligenceDisabled: tr("live.unavailable.intelligenceDisabled")
         case .modelNotReady: tr("live.unavailable.modelNotReady")
         case .unknown: tr("live.unavailable.unknown")
+        case .ollamaNotRunning: tr("live.unavailable.ollamaNotRunning")
+        case .ollamaModelMissing: tr("live.unavailable.ollamaModelMissing")
         }
     }
 }
