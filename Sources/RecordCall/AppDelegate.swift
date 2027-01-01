@@ -7,8 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var instanceLock: InstanceLock?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Une seule instance : une seconde prendrait l'enregistrement en cours de la
-        // première pour un plantage et finaliserait ses fichiers sous ses pieds.
+        // A single instance: a second one would mistake the first one's ongoing
+        // recording for a crash and finalize its files out from under it.
         let lockURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("RecordCall/instance.lock")
         guard let lock = InstanceLock(url: lockURL) else {
@@ -35,18 +35,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             updates: UpdateController.makeIfConfigured()
         )
         coordinator.start()
-        // Relancée par une mise à jour silencieuse : elle revient sans ouvrir de fenêtre.
+        // Relaunched by a silent update: it comes back without opening a window.
         let relaunchedByUpdate = UpdateController.consumeSilentRelaunch()
 
         if CommandLine.arguments.contains("--show-settings") {
             coordinator.showSettings()
         } else if !Self.launchedAsLoginItem && !relaunchedByUpdate {
-            // Lancée à la main : on montre la fenêtre. À l'ouverture de session, l'app reste discrète.
+            // Launched by hand: we show the window. At login, the app stays discreet.
             coordinator.showMainWindow()
         }
     }
 
-    /// Clic sur l'icône du Dock, ou nouveau lancement alors que l'app tourne déjà.
+    /// Click on the Dock icon, or a new launch while the app is already running.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         coordinator?.showMainWindow()
         return false
@@ -71,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
     }
 
-    /// Sans menu principal, ⌘C, ⌘V, ⌘W et ⌘Q ne fonctionnent pas dans la fenêtre.
+    /// Without a main menu, ⌘C, ⌘V, ⌘W and ⌘Q do not work in the window.
     private static func makeMainMenu() -> NSMenu {
         let main = NSMenu()
 

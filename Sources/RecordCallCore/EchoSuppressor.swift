@@ -1,36 +1,36 @@
 import Foundation
 
-/// En haut-parleur, la voix des autres ressort des enceintes et revient dans le micro :
-/// transcrite deux fois, elle apparaît une fois pour « Autres », une fois pour « Moi ».
-/// Avant de transcrire le micro, on en soustrait donc ce retour, puis on coupe ce qu'il en reste.
+/// On speakerphone, the others' voice comes out of the speakers and back into the microphone:
+/// transcribed twice, it shows up once for "Others", once for "Me".
+/// So before transcribing the microphone, we subtract this echo from it, then cut what is left of it.
 public enum EchoSuppressor {
-    /// Le micro n'est gardé, pendant que les autres parlent, que s'il dépasse le retour attendu de ce facteur.
+    /// While the others speak, the microphone is kept only if it exceeds the expected echo by this factor.
     static let margin: Float = 2.5
-    /// Après soustraction, le reste du retour est faible et régulier : une marge plus fine suffit,
-    /// et laisse passer une voix bien plus basse que le retour d'origine.
+    /// After subtraction, what is left of the echo is weak and steady: a finer margin is enough,
+    /// and lets through a voice much quieter than the original echo.
     static let restMargin: Float = 1.6
 
-    /// Le micro débarrassé de la voix des autres. Inchangé s'il ne les entend pas (casque).
+    /// The microphone rid of the others' voice. Unchanged if it does not hear them (headphones).
     public static func clean(mic: [Float], system: [Float], sampleRate: Double = 16_000) -> [Float] {
         let frame = max(1, Int(sampleRate / 50))
         guard let echo = detect(mic: mic, system: system, frame: frame, mustFollow: true) else { return mic }
-        // D'abord soustraire le retour : ma voix reste, même plus faible que lui.
+        // First subtract the echo: my voice remains, even when weaker than it.
         let cancelled = EchoCanceller.cancel(mic: mic, system: system, delay: echo.lag * frame)
-        // Puis couper ce que la soustraction a laissé passer.
+        // Then cut what the subtraction let through.
         guard let rest = detect(mic: cancelled, system: system, frame: frame, mustFollow: false, lag: echo.lag) else { return cancelled }
         return gate(cancelled, echo: Echo(lag: echo.lag, gain: min(rest.gain, echo.gain), micLevel: rest.micLevel, systemLevel: rest.systemLevel), frame: frame, margin: restMargin)
     }
 
-    /// Coupe le micro là où il ne contient que le retour des enceintes, sans rien soustraire.
+    /// Cuts the microphone where it contains only the echo from the speakers, without subtracting anything.
     public static func suppress(mic: [Float], system: [Float], sampleRate: Double = 16_000) -> [Float] {
-        let frame = max(1, Int(sampleRate / 50))   // trames de 20 ms
+        let frame = max(1, Int(sampleRate / 50))   // 20 ms frames
         guard let echo = detect(mic: mic, system: system, frame: frame, mustFollow: true) else { return mic }
         return gate(mic, echo: echo, frame: frame, margin: margin)
     }
 
     private struct Echo {
-        var lag: Int            // retard du retour, en trames
-        var gain: Float         // niveau du retour par rapport au son d'origine
+        var lag: Int            // delay of the echo, in frames
+        var gain: Float         // level of the echo relative to the original sound
         var micLevel: [Float]
         var systemLevel: [Float]
     }
@@ -45,7 +45,7 @@ public enum EchoSuppressor {
         guard loud > 0.002 else { return nil }
         let active = max(0.002, loud * 0.1)
 
-        // Retard du retour (enceintes, pièce, décalage entre les deux captures).
+        // Delay of the echo (speakers, room, offset between the two captures).
         var lag = known ?? 0
         if known == nil {
             var best = -Double.infinity
@@ -58,8 +58,8 @@ public enum EchoSuppressor {
             }
         }
 
-        // Là où les autres parlent, le micro suit-il leur niveau ? On écarte les trames
-        // où le micro est le plus fort par rapport à eux : c'est moi qui parle par-dessus.
+        // Where the others speak, does the microphone follow their level? We set aside the frames
+        // where the microphone is loudest relative to them: that is me talking over them.
         var pairs: [(ratio: Float, system: Float, mic: Float)] = []
         for index in 0..<count {
             let source = index - lag
@@ -71,15 +71,15 @@ public enum EchoSuppressor {
         let quiet = Array(pairs.prefix(pairs.count * 6 / 10))
         if mustFollow {
             let follows = correlation(count: quiet.count) { (log(Double(quiet[$0].system) + 1e-6), log(Double(quiet[$0].mic) + 1e-6)) }
-            guard follows > 0.5 else { return nil }   // casque : le micro n'entend pas les autres
+            guard follows > 0.5 else { return nil }   // headphones: the microphone does not hear the others
         }
-        let gain = quiet[quiet.count * 5 / 6].ratio   // la médiane de toutes les trames
+        let gain = quiet[quiet.count * 5 / 6].ratio   // the median of all frames
         return Echo(lag: lag, gain: gain, micLevel: micLevel, systemLevel: systemLevel)
     }
 
     private static func gate(_ mic: [Float], echo found: Echo, frame: Int, margin: Float) -> [Float] {
         let count = found.micLevel.count
-        // Niveau de retour attendu, avec la traîne de la pièce.
+        // Expected echo level, with the room's tail.
         var keep = [Bool](repeating: true, count: count)
         var echo: Float = 0
         for index in 0..<count {
@@ -91,8 +91,8 @@ public enum EchoSuppressor {
             echo = max(found.gain * source, echo * 0.7)
             keep[index] = echo < 0.0003 || found.micLevel[index] > margin * echo
         }
-        removeShortRuns(&keep, of: true, shorterThan: 5)    // un pic du retour n'est pas ma voix
-        removeShortRuns(&keep, of: false, shorterThan: 9)   // ne pas hacher ma phrase entre deux syllabes
+        removeShortRuns(&keep, of: true, shorterThan: 5)    // a spike of the echo is not my voice
+        removeShortRuns(&keep, of: false, shorterThan: 9)   // do not chop my sentence between two syllables
         guard keep.contains(false) else { return mic }
 
         var cleaned = mic
@@ -135,7 +135,7 @@ public enum EchoSuppressor {
         return spread > 0 ? covariance / spread : 0
     }
 
-    /// Inverse les suites de la valeur donnée plus courtes que la longueur, sauf en début et en fin de piste.
+    /// Flips runs of the given value shorter than the length, except at the start and end of the track.
     private static func removeShortRuns(_ flags: inout [Bool], of value: Bool, shorterThan length: Int) {
         var index = 0
         while index < flags.count {

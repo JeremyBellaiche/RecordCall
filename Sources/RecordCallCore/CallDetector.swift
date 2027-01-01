@@ -2,18 +2,18 @@ import Foundation
 
 public enum DetectorState: Equatable, Sendable {
     case idle
-    /// Une app tient le micro, mais pas encore depuis assez longtemps pour notifier.
+    /// An app holds the microphone, but not yet for long enough to notify.
     case candidate(AudioProcess, since: Date)
-    /// La proposition d'enregistrer est affichée.
+    /// The offer to record is displayed.
     case prompting(AudioProcess)
-    /// Appel ignoré : on se tait tant que l'app tient le micro.
+    /// Call ignored: we stay quiet as long as the app holds the microphone.
     case dismissed(AudioProcess)
-    /// Enregistrement en cours ; `nil` = démarré à la main.
+    /// Recording in progress; `nil` = started by hand.
     case recording(AudioProcess?, releasedAt: Date?)
 }
 
 public enum DetectorEvent: Sendable {
-    /// Apps qui tiennent le micro à cet instant. Envoyé chaque seconde.
+    /// Apps holding the microphone right now. Sent every second.
     case snapshot(active: Set<AudioProcess>, at: Date)
     case accepted(at: Date)
     case ignored
@@ -28,16 +28,16 @@ public enum DetectorEffect: Equatable, Sendable {
     case stopRecording
 }
 
-/// Décide quand proposer, démarrer et arrêter un enregistrement.
-/// Logique pure : aucune dépendance à Core Audio ni à l'horloge système.
+/// Decides when to offer, start and stop a recording.
+/// Pure logic: no dependency on Core Audio or the system clock.
 public struct CallDetector: Sendable {
     public let startDelay: TimeInterval
     public let stopDelay: TimeInterval
     public var excludedBundleIDs: Set<String> = []
     public private(set) var state: DetectorState = .idle
     private var lastActive: Set<AudioProcess> = []
-    /// Apps dont l'appel a été ignoré et qui tiennent toujours le micro : on ne les
-    /// repropose pas, mais elles n'empêchent pas de détecter l'appel d'une autre app.
+    /// Apps whose call was ignored and that still hold the microphone: we do not
+    /// offer them again, but they do not prevent detecting another app's call.
     private var dismissed: Set<AudioProcess> = []
 
     public init(startDelay: TimeInterval = 5, stopDelay: TimeInterval = 10) {
@@ -85,7 +85,7 @@ public struct CallDetector: Sendable {
 
         case .manualStop:
             guard case let .recording(process, _) = state else { return [] }
-            // Si l'appel dure encore, ne pas le reproposer.
+            // If the call is still going, do not offer it again.
             if let process {
                 if lastActive.contains(process) { dismissed.insert(process) }
             } else {
@@ -98,7 +98,7 @@ public struct CallDetector: Sendable {
 
     private mutating func handleSnapshot(_ active: Set<AudioProcess>, at: Date) -> [DetectorEffect] {
         lastActive = active
-        dismissed.formIntersection(active)   // une app qui relâche le micro est oubliée
+        dismissed.formIntersection(active)   // an app that releases the microphone is forgotten
         switch state {
         case .idle, .dismissed:
             if let process = Self.pick(from: active.subtracting(dismissed)) {
@@ -138,12 +138,12 @@ public struct CallDetector: Sendable {
         }
     }
 
-    /// État de repos : un appel ignoré encore en cours reste proposé dans le menu.
+    /// Idle state: an ignored call still in progress stays offered in the menu.
     private func restingState(_ active: Set<AudioProcess>) -> DetectorState {
         Self.pick(from: dismissed.intersection(active)).map { .dismissed($0) } ?? .idle
     }
 
-    /// Choix déterministe quand plusieurs apps tiennent le micro.
+    /// Deterministic choice when several apps hold the microphone.
     private static func pick(from active: Set<AudioProcess>) -> AudioProcess? {
         active.min { $0.bundleID < $1.bundleID }
     }

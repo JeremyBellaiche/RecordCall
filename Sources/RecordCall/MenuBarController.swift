@@ -9,7 +9,7 @@ enum MenuState: Equatable {
     case transcribing
 }
 
-/// L'icône de la barre de menus et son panneau.
+/// The menu bar icon and its panel.
 @MainActor
 final class MenuBarController: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)

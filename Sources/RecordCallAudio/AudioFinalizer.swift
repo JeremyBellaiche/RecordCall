@@ -13,8 +13,8 @@ public enum AudioFinalizerError: Error {
     case cannotCreateBuffer
 }
 
-/// Transforme les pistes brutes en `audio.m4a` stéréo (gauche = micro, droite = son système)
-/// et relit ce fichier pour la transcription.
+/// Turns the raw tracks into a stereo `audio.m4a` (left = microphone, right = system sound)
+/// and reads that file back for transcription.
 public enum AudioFinalizer {
     private static let chunkFrames = 48_000
 
@@ -77,12 +77,12 @@ public enum AudioFinalizer {
             }
             output.close()
         } catch {
-            // Ne jamais laisser un m4a tronqué à côté des pistes brutes intactes.
+            // Never leave a truncated m4a next to the intact raw tracks.
             try? FileManager.default.removeItem(at: outputURL)
             throw error
         }
 
-        // Les pistes brutes ne sont supprimées qu'une fois le fichier final écrit en entier.
+        // The raw tracks are deleted only once the final file is fully written.
         try? FileManager.default.removeItem(at: micURL)
         try? FileManager.default.removeItem(at: systemURL)
 
@@ -94,7 +94,7 @@ public enum AudioFinalizer {
         )
     }
 
-    /// Les deux canaux de `audio.m4a`, chacun en mono 16 kHz (le format attendu par Whisper).
+    /// The two channels of `audio.m4a`, each as 16 kHz mono (the format Whisper expects).
     public static func loadChannels(_ m4a: URL) throws -> (mic: [Float], system: [Float]) {
         let file = try AVAudioFile(forReading: m4a)
         let inputFormat = file.processingFormat
@@ -147,14 +147,14 @@ public enum AudioFinalizer {
         return (mic, system)
     }
 
-    // MARK: - Lecture des pistes brutes
+    // MARK: - Reading the raw tracks
 
     private static func frameCount(_ url: URL) -> Int {
         let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
         return size / MemoryLayout<Float>.size
     }
 
-    /// Lit `count` échantillons ; complète par du silence si la piste est finie ou absente.
+    /// Reads `count` samples; pads with silence if the track is finished or missing.
     private static func readFrames(_ handle: FileHandle?, count: Int) -> [Float] {
         var samples = [Float](repeating: 0, count: count)
         guard let handle, let data = try? handle.read(upToCount: count * MemoryLayout<Float>.size), !data.isEmpty else {

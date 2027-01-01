@@ -5,7 +5,7 @@ import RecordCallCore
 import SwiftUI
 import UserNotifications
 
-/// État des autorisations macOS, relu à chaque retour dans l'app.
+/// State of the macOS permissions, reread each time the app comes back to the front.
 @MainActor
 final class PermissionsModel: ObservableObject {
     @Published private(set) var states: [PermissionKind: PermissionState] = [:]
@@ -43,7 +43,7 @@ final class PermissionsModel: ObservableObject {
         next[.meetingsFolder] = (store.meetingsFolderUnreadable || store.usedFallbackFolder) ? .denied : .granted
         if next != states { states = next }
 
-        // UNUserNotificationCenter exige un bundle : indisponible quand le binaire est lancé nu.
+        // UNUserNotificationCenter requires a bundle: unavailable when the binary is run bare.
         guard Bundle.main.bundleIdentifier != nil else { return }
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             let state: PermissionState = switch settings.authorizationStatus {
@@ -58,7 +58,7 @@ final class PermissionsModel: ObservableObject {
         }
     }
 
-    /// Le dernier enregistrement dit si le son de l'ordinateur passe vraiment.
+    /// The last recording tells whether the computer's sound really gets through.
     func recordSystemAudio(captured: Bool) {
         defaults.set(captured, forKey: Self.systemAudioKey)
         refresh()
@@ -93,8 +93,8 @@ final class PermissionsModel: ObservableObject {
         if let url = URL(string: address) { NSWorkspace.shared.open(url) }
     }
 
-    /// Capte deux secondes pendant qu'un son système est joué : c'est le seul moyen de
-    /// savoir si macOS laisse passer le son de l'ordinateur. Déclenche aussi sa demande d'accès.
+    /// Captures two seconds while a system sound is played: it is the only way to
+    /// know whether macOS lets the computer's sound through. Also triggers its access request.
     private func testSystemAudio() {
         guard !testingSystemAudio else { return }
         testingSystemAudio = true
@@ -152,7 +152,7 @@ extension PermissionKind {
     }
 }
 
-/// Mini-parcours d'accueil : une ligne par autorisation, avec son état et le bouton qui la règle.
+/// Mini onboarding: one row per permission, with its state and the button that sets it up.
 struct PermissionsView: View {
     @ObservedObject var permissions: PermissionsModel
     @ObservedObject var library: LibraryModel

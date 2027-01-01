@@ -1,9 +1,9 @@
 import Foundation
 
-/// Les images embarquées avec l'app.
+/// The images shipped with the app.
 public enum Artwork {
-    /// La pièce en béton derrière la fenêtre principale (`scripts/render-room.py`).
-    /// Dans l'app assemblée elle est dans le bundle principal ; sinon, dans celui du paquet.
+    /// The concrete room behind the main window (`scripts/render-room.py`).
+    /// In the assembled app it is in the main bundle; otherwise, in the package's bundle.
     public static var room: URL? {
         Bundle.main.url(forResource: "room", withExtension: "jpg") ?? Bundle.module.url(forResource: "room", withExtension: "jpg")
     }

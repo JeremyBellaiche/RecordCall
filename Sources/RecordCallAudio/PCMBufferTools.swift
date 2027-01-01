@@ -1,7 +1,7 @@
 import AVFoundation
 
 public enum PCMBufferTools {
-    /// Moyenne des canaux d'un tampon Float32, entrelacé ou non.
+    /// Average of the channels of a Float32 buffer, interleaved or not.
     public static func monoSamples(from buffer: AVAudioPCMBuffer) -> [Float] {
         let frames = Int(buffer.frameLength)
         let channels = Int(buffer.format.channelCount)
@@ -36,7 +36,7 @@ public enum ResamplerError: Error {
     case unsupportedRate(Double)
 }
 
-/// Rééchantillonne un flux mono vers 48 kHz, bloc après bloc.
+/// Resamples a mono stream to 48 kHz, block after block.
 public final class MonoResampler {
     private let converter: AVAudioConverter?
     private let inputFormat: AVAudioFormat

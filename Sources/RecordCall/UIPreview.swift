@@ -2,8 +2,8 @@ import AppKit
 import RecordCallCore
 import SwiftUI
 
-/// Diagnostic : `RecordCall --render-ui <dossier des réunions> <dossier de sortie>`
-/// dessine la fenêtre principale et le panneau de la barre de menus dans des PNG.
+/// Diagnostic: `RecordCall --render-ui <meetings folder> <output folder>`
+/// draws the main window and the menu bar panel into PNGs.
 @MainActor
 enum UIPreview {
     static func run(meetingsFolder: String, output: String) -> Int32 {
@@ -18,7 +18,7 @@ enum UIPreview {
         let settingsModel = SettingsModel(settings: settings, store: store, engine: WhisperEngine(), updates: UpdateController.makeIfConfigured(), onIgnoredAppsChanged: {})
         library.reload()
         let permissions = PermissionsModel(store: store, defaults: defaults)
-        // Tout autorisé d'abord ; les écrans d'autorisations manquantes viennent à la fin.
+        // Everything granted first; the missing-permission screens come at the end.
         permissions.recordSystemAudio(captured: true)
         let out = URL(fileURLWithPath: output, isDirectory: true)
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
@@ -34,46 +34,46 @@ enum UIPreview {
         }
 
         library.selection = nil
-        mainWindow("fenetre-accueil.png")
+        mainWindow("window-home.png")
         let withText = library.entries.first { !$0.meeting.segments.isEmpty } ?? library.entries.first
         library.selection = withText.map { .meeting($0.id) }
-        mainWindow("fenetre-reunion.png")
+        mainWindow("window-meeting.png")
         library.selection = library.entries.last.map { .meeting($0.id) }
-        mainWindow("fenetre-autre-reunion.png")
+        mainWindow("window-other-meeting.png")
         library.selection = .meetings
-        mainWindow("fenetre-reunions-vide.png")
+        mainWindow("window-meetings-empty.png")
         library.selection = .settings
-        mainWindow("fenetre-reglages.png")
+        mainWindow("window-settings.png")
         library.settingsSection = .transcription
-        mainWindow("fenetre-reglages-transcription.png")
+        mainWindow("window-settings-transcription.png")
         library.settingsSection = .webhook
-        mainWindow("fenetre-reglages-webhook.png")
+        mainWindow("window-settings-webhook.png")
         library.settingsSection = .ignoredApps
-        mainWindow("fenetre-reglages-apps.png")
+        mainWindow("window-settings-ignored-apps.png")
         library.selection = .permissions
-        mainWindow("fenetre-autorisations-pretes.png")
+        mainWindow("window-permissions-ready.png")
 
-        panel("panneau-repos.png")
+        panel("panel-idle.png")
         library.update(state: .callDetected(AudioProcess(bundleID: "company.thebrowser.dia", name: "Dia")), transcribing: [])
-        panel("panneau-appel.png")
+        panel("panel-call.png")
         library.selection = nil
-        mainWindow("fenetre-accueil-appel.png")
+        mainWindow("window-home-call.png")
         library.update(state: .recording(since: Date().addingTimeInterval(-754)), transcribing: [])
-        panel("panneau-enregistrement.png")
-        mainWindow("fenetre-accueil-enregistrement.png")
+        panel("panel-recording.png")
+        mainWindow("window-home-recording.png")
         library.selection = withText.map { .meeting($0.id) }
-        mainWindow("fenetre-reunion-enregistrement.png")
+        mainWindow("window-meeting-recording.png")
         library.update(state: .transcribing, transcribing: [])
-        panel("panneau-transcription.png")
+        panel("panel-transcribing.png")
         library.selection = nil
-        mainWindow("fenetre-accueil-transcription.png")
+        mainWindow("window-home-transcribing.png")
 
         permissions.recordSystemAudio(captured: false)
         library.update(state: .idle, transcribing: [])
-        mainWindow("fenetre-accueil-autorisations.png")
-        panel("panneau-autorisations.png")
+        mainWindow("window-home-permissions.png")
+        panel("panel-permissions.png")
         library.selection = .permissions
-        mainWindow("fenetre-autorisations.png")
+        mainWindow("window-permissions.png")
         print("Images écrites dans \(out.path)")
         return 0
     }
@@ -89,7 +89,7 @@ enum UIPreview {
         if let size { window.setContentSize(size) } else { window.setContentSize(hosting.view.fittingSize) }
         window.setFrameOrigin(NSPoint(x: -20000, y: -20000))
         window.orderFrontRegardless()
-        // Laisse SwiftUI poser la mise en page avant la capture.
+        // Lets SwiftUI settle the layout before the capture.
         RunLoop.main.run(until: Date().addingTimeInterval(0.8))
         guard let frameView = window.contentView?.superview ?? window.contentView,
               let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds) else { return }

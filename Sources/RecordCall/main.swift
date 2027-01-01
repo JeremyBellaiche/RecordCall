@@ -1,7 +1,7 @@
 import AppKit
 import RecordCallCore
 
-// Diagnostic : `RecordCall --dump-mic` affiche les apps qui utilisent le micro, puis quitte.
+// Diagnostic: `RecordCall --dump-mic` prints the apps using the microphone, then quits.
 if CommandLine.arguments.contains("--dump-mic") {
     let snapshot = MicActivityMonitor.currentSnapshot()
     if snapshot.isEmpty {
@@ -13,7 +13,7 @@ if CommandLine.arguments.contains("--dump-mic") {
     exit(0)
 }
 
-// Diagnostic : `RecordCall --transcribe-test <micro> <système>` transcrit deux fichiers audio.
+// Diagnostic: `RecordCall --transcribe-test <mic> <system>` transcribes two audio files.
 if let index = CommandLine.arguments.firstIndex(of: "--transcribe-test"), CommandLine.arguments.count > index + 2 {
     let mic = CommandLine.arguments[index + 1]
     let system = CommandLine.arguments[index + 2]
@@ -23,7 +23,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--transcribe-test"), Comman
     RunLoop.main.run()
 }
 
-// Diagnostic : `RecordCall --record-test <secondes> <journal>` capte micro + son système.
+// Diagnostic: `RecordCall --record-test <seconds> <log>` captures mic + system sound.
 if let index = CommandLine.arguments.firstIndex(of: "--record-test"), CommandLine.arguments.count > index + 2 {
     let seconds = Double(CommandLine.arguments[index + 1]) ?? 5
     let log = CommandLine.arguments[index + 2]
@@ -33,7 +33,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--record-test"), CommandLin
     RunLoop.main.run()
 }
 
-// Diagnostic : `RecordCall --webhook-test <url>` envoie la charge utile d'essai.
+// Diagnostic: `RecordCall --webhook-test <url>` sends the test payload.
 if let index = CommandLine.arguments.firstIndex(of: "--webhook-test"), CommandLine.arguments.count > index + 1 {
     let url = CommandLine.arguments[index + 1]
     Task {
@@ -42,7 +42,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--webhook-test"), CommandLi
     RunLoop.main.run()
 }
 
-// Diagnostic : `RecordCall --render-ui <dossier des réunions> <sortie>` dessine l'interface dans des PNG.
+// Diagnostic: `RecordCall --render-ui <meetings folder> <output>` draws the interface into PNGs.
 if let index = CommandLine.arguments.firstIndex(of: "--render-ui"), CommandLine.arguments.count > index + 2 {
     let preview = NSApplication.shared
     preview.setActivationPolicy(.accessory)

@@ -4,12 +4,12 @@ public struct TranscriptionModel: Identifiable, Equatable, Sendable {
     public let id: String
     let labelKey: String
     let approxBytes: Int64
-    /// Nom de la variante dans le dépôt de modèles de WhisperKit.
+    /// Name of the variant in WhisperKit's model repository.
     public let whisperKitVariant: String
 
     public var label: String { tr(labelKey) }
 
-    /// « 1,5 Go », « 1.5 GB » : selon la langue.
+    /// "1,5 Go", "1.5 GB": depending on the language.
     public var approxSize: String {
         approxBytes.formatted(.byteCount(style: .file).locale(L10n.locale))
     }

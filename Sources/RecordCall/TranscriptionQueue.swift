@@ -9,12 +9,12 @@ enum TranscriptionQueueError: Error {
 }
 
 enum TranscriptionOutcome: Sendable {
-    /// Transcription écrite ; `webhookFailed` si l'envoi au webhook (optionnel) a échoué.
+    /// Transcript written; `webhookFailed` if sending to the (optional) webhook failed.
     case done(Meeting, webhookFailed: Bool)
     case failed(Meeting?, Error)
 }
 
-/// Transcrit les réunions une par une, dans l'ordre d'arrivée, et écrit les résultats.
+/// Transcribes meetings one by one, in order of arrival, and writes the results.
 actor TranscriptionQueue {
     static let transcriptFileName = "transcription.md"
 
@@ -60,7 +60,7 @@ actor TranscriptionQueue {
             do {
                 var meeting = try await transcribe(folder: folder)
                 var webhookFailed = false
-                // Le webhook est optionnel : son échec ne remet jamais en cause la transcription locale.
+                // The webhook is optional: its failure never calls the local transcript into question.
                 if WebhookURL.validate(settings.webhookURL) != nil {
                     do {
                         meeting = try await sendWebhook(folder: folder)
@@ -80,7 +80,7 @@ actor TranscriptionQueue {
         draining = false
     }
 
-    /// Envoie (ou renvoie) la transcription d'une réunion au webhook réglé.
+    /// Sends (or resends) a meeting's transcript to the configured webhook.
     @discardableResult
     func sendWebhook(folder: URL) async throws -> Meeting {
         guard let url = WebhookURL.validate(settings.webhookURL) else { throw TranscriptionQueueError.invalidWebhookURL }
@@ -99,17 +99,17 @@ actor TranscriptionQueue {
         let model = ModelCatalog.model(id: settings.modelID) ?? ModelCatalog.all[1]
         let language = settings.language
         let (rawMic, system) = try AudioFinalizer.loadChannels(folder.appendingPathComponent(AudioFiles.output))
-        // En haut-parleur, le micro réentend les autres : on retire ce retour, sinon
-        // leurs phrases sont transcrites une seconde fois sous « Moi ».
+        // On speakerphone, the microphone picks up the others again: we remove this bleed, otherwise
+        // their sentences are transcribed a second time under "Me".
         let mic = EchoSuppressor.clean(mic: rawMic, system: system)
 
-        // Une piste silencieuse n'est pas envoyée au modèle : Whisper invente du texte sur du silence.
+        // A silent track is not sent to the model: Whisper makes up text on silence.
         let micResult = SilenceCheck.isSilent(mic) ? nil : try await engine.transcribe(mic, model: model, language: language)
         let systemResult = SilenceCheck.isSilent(system) ? nil : try await engine.transcribe(system, model: model, language: language)
 
         var systemSegments = TranscriptMerger.removingSegmentsOverSilence(systemResult?.segments ?? [], samples: system)
-        // Qui parle, parmi les autres ? Sans réponse (modèle indisponible, hors ligne au
-        // premier usage), la transcription reste simplement sous « Autres ».
+        // Who is speaking, among the others? Without an answer (model unavailable, offline on
+        // first use), the transcript simply stays under "Others".
         if !systemSegments.isEmpty {
             do {
                 systemSegments = VoiceAttribution.assign(systemSegments, turns: try await voices.turns(in: system))

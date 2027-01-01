@@ -2,35 +2,35 @@ import AppKit
 import RecordCallCore
 import Sparkle
 
-/// Mises à jour automatiques (Sparkle). Une version téléchargée ne s'installe que lorsque
-/// l'app est au repos : jamais pendant un enregistrement ou une transcription.
+/// Automatic updates (Sparkle). A downloaded version is installed only when
+/// the app is idle: never during a recording or a transcription.
 @MainActor
 final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate {
     private static let silentRelaunchKey = "updateSilentRelaunchAt"
 
-    /// Ce que fait l'app en ce moment ; fourni par le coordinateur. Par défaut : occupée, on n'installe rien.
+    /// What the app is doing right now; provided by the coordinator. By default: busy, nothing gets installed.
     var activity: () -> UpdateActivity = { UpdateActivity(recording: true) }
 
-    /// Vérifier, télécharger et installer sans rien demander.
+    /// Check, download and install without asking anything.
     @Published var automatic = true {
         didSet {
             updater.automaticallyChecksForUpdates = automatic
             updater.automaticallyDownloadsUpdates = automatic
-            // Recochée : une version déjà téléchargée peut repartir.
+            // Re-enabled: an already downloaded version can go ahead.
             activityChanged()
         }
     }
 
-    /// Faux pendant qu'une vérification est déjà en cours.
+    /// False while a check is already in progress.
     @Published private(set) var canCheck = false
 
-    /// Un enregistrement ou une transcription est en cours : pas de mise à jour à la demande.
+    /// A recording or a transcription is in progress: no update on demand.
     @Published private(set) var busy = false
 
-    /// Une version est téléchargée et attend d'être installée.
+    /// A version is downloaded and waiting to be installed.
     @Published private(set) var updateReady = false
 
-    /// Ce que propose le bouton des réglages.
+    /// What the settings button offers.
     var manualAction: ManualUpdateAction {
         UpdatePolicy.manualAction(updateReady: updateReady, canCheck: canCheck, busy: busy)
     }
@@ -40,14 +40,14 @@ final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate {
     private var controller: SPUStandardUpdaterController!
     private var updater: SPUUpdater { controller.updater }
     private var canCheckObservation: NSKeyValueObservation?
-    /// Installation silencieuse prête, retenue jusqu'au repos.
+    /// Silent installation ready, held until idle.
     private var pendingInstall: (() -> Void)? {
         didSet { updateReady = pendingInstall != nil }
     }
-    /// Redémarrage demandé par l'utilisateur, retenu jusqu'à la fin de l'enregistrement ou de la transcription.
+    /// Restart requested by the user, held until the recording or transcription ends.
     private var pendingRelaunch: (() -> Void)?
 
-    /// Rien si le bundle n'a pas d'adresse de flux ou de clé publique : builds locaux et non notarisés.
+    /// Nothing if the bundle has no feed URL or public key: local and non-notarized builds.
     static func makeIfConfigured(bundle: Bundle = .main, defaults: UserDefaults = .standard) -> UpdateController? {
         func filled(_ key: String) -> Bool {
             !((bundle.object(forInfoDictionaryKey: key) as? String) ?? "").isEmpty
@@ -56,7 +56,7 @@ final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate {
         return UpdateController(bundle: bundle, defaults: defaults)
     }
 
-    /// Vrai une seule fois, si ce lancement suit une installation silencieuse : l'app reste alors discrète.
+    /// True only once, if this launch follows a silent installation: the app then stays discreet.
     static func consumeSilentRelaunch(defaults: UserDefaults = .standard, now: Date = Date()) -> Bool {
         let markedAt = defaults.object(forKey: silentRelaunchKey) as? Date
         defaults.removeObject(forKey: silentRelaunchKey)
@@ -76,20 +76,20 @@ final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate {
         }
     }
 
-    /// Vérification demandée par l'utilisateur, avec les fenêtres habituelles de Sparkle.
+    /// Check requested by the user, with Sparkle's usual windows.
     func checkNow() {
         updater.checkForUpdates()
     }
 
-    /// Installe tout de suite la version téléchargée, à la demande de l'utilisateur : sa fenêtre
-    /// ouverte ne la retient pas, et l'app rouvrira sa fenêtre au redémarrage.
+    /// Installs the downloaded version right away, at the user's request: their open
+    /// window does not hold it back, and the app will reopen its window on restart.
     func installNow() {
         guard let install = pendingInstall, !UpdatePolicy.mustPostponeRelaunch(activity()) else { return }
         pendingInstall = nil
         install()
     }
 
-    /// À appeler dès que l'activité de l'app change : lance ce qui attendait.
+    /// To be called whenever the app's activity changes: starts what was waiting.
     func activityChanged() {
         let current = activity()
         let nowBusy = UpdatePolicy.mustPostponeRelaunch(current)
@@ -108,15 +108,15 @@ final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate {
 
     // MARK: - SPUUpdaterDelegate
 
-    /// Une mise à jour est téléchargée et s'installera à la fermeture : on la devance dès le repos.
+    /// An update is downloaded and will install on quit: we get ahead of it as soon as the app is idle.
     func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
         pendingInstall = immediateInstallHandler
-        // Hors du rappel de Sparkle : l'installation peut partir aussitôt.
+        // Outside Sparkle's callback: the installation can start right away.
         DispatchQueue.main.async { [weak self] in self?.activityChanged() }
         return true
     }
 
-    /// L'utilisateur a cliqué « Installer et relancer » : on attend la fin d'un enregistrement ou d'une transcription.
+    /// The user clicked "Install and Relaunch": we wait for a recording or a transcription to end.
     func updater(_ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem, untilInvokingBlock installHandler: @escaping () -> Void) -> Bool {
         guard UpdatePolicy.mustPostponeRelaunch(activity()) else { return false }
         pendingRelaunch = installHandler

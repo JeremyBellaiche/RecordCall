@@ -15,7 +15,7 @@ private func words(_ text: String, from start: Double, every step: Double) -> [R
         RawSegment(start: 4.8, end: 9, text: "Bonjour, on commence ?"),
         RawSegment(start: 10.5, end: 13, text: "Oui, allons-y."),
     ]
-    // Numérotés dans l'ordre où ils prennent la parole, quel que soit le numéro donné par le modèle.
+    // Numbered in the order they start speaking, whatever number the model gave.
     #expect(VoiceAttribution.assign(segments, turns: turns).map(\.voice) == [1, 2, 1])
 }
 
@@ -42,7 +42,7 @@ private func words(_ text: String, from start: Double, every step: Double) -> [R
 }
 
 @Test func aLoneWordDoesNotMakeAVoiceChange() {
-    // Un seul mot attribué à l'autre voix au milieu d'une phrase : une erreur du modèle.
+    // A single word attributed to the other voice in the middle of a sentence: a model error.
     let turns = [VoiceTurn(start: 0, end: 3, voice: 0), VoiceTurn(start: 3, end: 4, voice: 1), VoiceTurn(start: 4, end: 8, voice: 0),
                  VoiceTurn(start: 9, end: 12, voice: 1)]
     let segments = [

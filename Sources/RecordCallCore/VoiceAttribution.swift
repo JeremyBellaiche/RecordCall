@@ -1,6 +1,6 @@
 import Foundation
 
-/// Un moment où une voix donnée parle, d'après le modèle de reconnaissance des voix.
+/// A moment when a given voice speaks, according to the voice recognition model.
 public struct VoiceTurn: Equatable, Sendable {
     public var start: Double
     public var end: Double
@@ -13,9 +13,9 @@ public struct VoiceTurn: Equatable, Sendable {
     }
 }
 
-/// Rapproche le texte transcrit des tours de parole : qui, parmi les autres, a dit quoi.
+/// Matches the transcribed text to the speaking turns: who, among the others, said what.
 public enum VoiceAttribution {
-    /// Une voix qui ne tient que sur moins de mots que cela au milieu d'une phrase est une erreur.
+    /// A voice that holds for fewer words than this in the middle of a sentence is an error.
     static let minimumWords = 2
 
     public static func assign(_ segments: [RawSegment], turns: [VoiceTurn]) -> [RawSegment] {
@@ -29,7 +29,7 @@ public enum VoiceAttribution {
                 pieces.append(piece)
                 continue
             }
-            // Suites de mots dits par la même voix.
+            // Runs of words said by the same voice.
             var runs: [(voice: Int?, words: [RawWord])] = []
             for word in segment.words {
                 let voice = voice(from: word.start, to: word.end, in: turns)
@@ -39,7 +39,7 @@ public enum VoiceAttribution {
                     runs.append((voice, [word]))
                 }
             }
-            // Une suite trop courte rejoint la précédente (ou la suivante en début de segment).
+            // A run that is too short joins the previous one (or the next one at the start of a segment).
             var index = 0
             while runs.count > 1, index < runs.count {
                 guard runs[index].words.count < minimumWords else { index += 1; continue }
@@ -50,7 +50,7 @@ public enum VoiceAttribution {
                     runs[1].words = runs[0].words + runs[1].words
                     runs.remove(at: 0)
                 }
-                // Deux suites de la même voix peuvent maintenant se toucher.
+                // Two runs of the same voice may now touch.
                 var merged: [(voice: Int?, words: [RawWord])] = []
                 for run in runs {
                     if let last = merged.indices.last, merged[last].voice == run.voice { merged[last].words += run.words } else { merged.append(run) }
@@ -70,9 +70,9 @@ public enum VoiceAttribution {
             }
         }
 
-        // Une seule voix retenue au final : inutile de la numéroter.
+        // Only one voice kept in the end: no need to number it.
         guard Set(pieces.compactMap(\.voice)).count > 1 else { return segments }
-        // Numéros dans l'ordre de prise de parole.
+        // Numbers in order of first speaking.
         var numbers: [Int: Int] = [:]
         for index in pieces.indices.sorted(by: { pieces[$0].start < pieces[$1].start }) {
             guard let voice = pieces[index].voice else { continue }
@@ -82,7 +82,7 @@ public enum VoiceAttribution {
         return pieces
     }
 
-    /// La voix qui parle le plus longtemps entre deux instants ; à défaut, la plus proche.
+    /// The voice that speaks the longest between two times; failing that, the nearest one.
     private static func voice(from start: Double, to end: Double, in turns: [VoiceTurn]) -> Int? {
         var shares: [Int: Double] = [:]
         for turn in turns {

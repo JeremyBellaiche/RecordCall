@@ -2,37 +2,37 @@ import AppKit
 import RecordCallCore
 import SwiftUI
 
-/// Le style de l'app : un studio en béton, une lampe d'enregistrement posée au sol, et autour
-/// d'elle une interface grise et discrète. Le rouge ne sert qu'à dire « on enregistre ».
+/// The app's style: a concrete studio, a recording lamp standing on the floor, and around
+/// it a gray, discreet interface. Red is only used to say "recording".
 enum Theme {
-    /// Filet des contours.
+    /// Hairline for outlines.
     static let edge = Color.white.opacity(0.09)
-    /// Fond des commandes posées sur le décor.
+    /// Background of controls placed on the backdrop.
     static let glass = Color.white.opacity(0.08)
-    /// Fond des panneaux de contenu.
+    /// Background of content panels.
     static let panel = Color(white: 0.1, opacity: 0.9)
     static let record = Color(red: 0.91, green: 0.25, blue: 0.2)
     static let secondary = Color.white.opacity(0.62)
     static let muted = Color.white.opacity(0.4)
     static let orbSize: CGFloat = 128
-    /// Place laissée au dock en bas de la fenêtre.
+    /// Room left for the dock at the bottom of the window.
     static let dockClearance: CGFloat = 88
 
-    /// Hauteur de la ligne où le mur rencontre le sol ; l'accueil y pose sa lampe.
+    /// Height of the line where the wall meets the floor; the home screen stands its lamp there.
     static func floorY(_ height: CGFloat) -> CGFloat {
         max(min(height - 356, height * 0.56), 180)
     }
 }
 
-/// Le décor : une pièce en béton banché, calculée une fois par `scripts/render-room.py` et
-/// cadrée pour que la ligne du sol tombe là où l'accueil pose sa lampe.
+/// The backdrop: a board-formed concrete room, computed once by `scripts/render-room.py` and
+/// framed so that the floor line falls where the home screen stands its lamp.
 struct ConcreteRoom: View {
-    /// Assombri derrière les écrans de contenu, pour laisser le texte lisible.
+    /// Darkened behind content screens, to keep the text readable.
     var dimmed = false
-    /// La lampe est allumée : elle teinte le sol et le bas du mur.
+    /// The lamp is on: it tints the floor and the bottom of the wall.
     var lit = false
 
-    /// Hauteur de la ligne du sol dans l'image, en fraction ; donnée par le script de rendu.
+    /// Height of the floor line in the image, as a fraction; given by the render script.
     private static let floorLine: CGFloat = 0.4815
     private static let photo: NSImage? = Artwork.room.flatMap { NSImage(contentsOf: $0) }
 
@@ -51,7 +51,7 @@ struct ConcreteRoom: View {
         let floor = Theme.floorY(h)
         context.fill(Path(all), with: .color(Color(white: 0.12)))
         if let photo, photo.size.width > 0, photo.size.height > 0 {
-            // Assez grande pour couvrir la fenêtre au-dessus et au-dessous de la ligne du sol.
+            // Large enough to cover the window above and below the floor line.
             let scale = max(
                 w / photo.size.width,
                 floor / (floorLine * photo.size.height),
@@ -63,7 +63,7 @@ struct ConcreteRoom: View {
                 in: CGRect(x: (w - drawn.width) / 2, y: floor - floorLine * drawn.height, width: drawn.width, height: drawn.height)
             )
         }
-        // La lampe allumée rougit le sol autour d'elle et le bas du mur.
+        // The lit lamp reddens the floor around it and the bottom of the wall.
         if lit {
             var spill = context
             spill.translateBy(x: w / 2, y: floor + 24)
@@ -82,7 +82,7 @@ struct ConcreteRoom: View {
                 with: .radialGradient(Gradient(colors: [Theme.record.opacity(0.16), Theme.record.opacity(0)]), center: wallCenter, startRadius: 0, endRadius: wallRadius)
             )
         }
-        // Le bas de la fenêtre s'assombrit sous le texte et le dock.
+        // The bottom of the window darkens under the text and the dock.
         context.fill(Path(CGRect(x: 0, y: floor, width: w, height: h - floor)), with: .linearGradient(
             Gradient(colors: [Color.black.opacity(0), Color.black.opacity(0.5)]),
             startPoint: CGPoint(x: 0, y: floor + 24), endPoint: CGPoint(x: 0, y: h)
@@ -90,7 +90,7 @@ struct ConcreteRoom: View {
     }
 }
 
-/// L'humeur du bouton central.
+/// The mood of the central button.
 enum OrbMood {
     case idle, alert, recording, working
 }
@@ -114,7 +114,7 @@ extension MenuState {
         }
     }
 
-    /// Couleur de la pastille d'état.
+    /// Color of the status badge.
     var dot: Color {
         switch self {
         case .idle: Theme.muted
@@ -130,7 +130,7 @@ extension MenuState {
     }
 }
 
-/// La ligne sous le titre d'état : app qui parle, chrono, attente.
+/// The line under the status title: app that is talking, timer, waiting.
 struct StateSubtitle: View {
     let state: MenuState
 
@@ -144,9 +144,9 @@ struct StateSubtitle: View {
     }
 }
 
-/// La lampe d'enregistrement : un globe de verre dépoli sur son pied. Éteinte au repos, elle
-/// s'allume par à-coups quand un appel est détecté, reste rouge pendant l'enregistrement et
-/// respire en blanc pendant la transcription.
+/// The recording lamp: a frosted glass globe on its stand. Off at rest, it
+/// flickers on when a call is detected, stays red during recording and
+/// breathes in white during transcription.
 struct RecordOrb: View {
     let mood: OrbMood
     var size: CGFloat = Theme.orbSize
@@ -178,12 +178,12 @@ struct RecordOrb: View {
                 ))
                 .opacity(red)
             Circle().fill(Color.white.opacity(0.4 * white))
-            // Le sol renvoie un peu de lumière sous le globe.
+            // The floor reflects a little light under the globe.
             Circle().fill(LinearGradient(colors: [.white.opacity(0), .white.opacity(0.1)], startPoint: .center, endPoint: .bottom))
             Circle().strokeBorder(Color.black.opacity(0.2), lineWidth: 0.5)
         }
         .frame(width: size, height: size)
-        // Le halo de la lampe allumée, derrière le globe et sans peser sur la mise en page.
+        // The halo of the lit lamp, behind the globe and without weighing on the layout.
         .background {
             Circle()
                 .fill(RadialGradient(
@@ -195,7 +195,7 @@ struct RecordOrb: View {
     }
 }
 
-/// La lampe posée au sol : son pied, son ombre de contact et son reflet dans le béton ciré.
+/// The lamp standing on the floor: its stand, its contact shadow and its reflection in the polished concrete.
 struct GroundedOrb: View {
     let mood: OrbMood
     var size: CGFloat = Theme.orbSize
@@ -231,14 +231,14 @@ struct GroundedOrb: View {
     }
 }
 
-/// Capsule tracée à la main : le contour de `Capsule` laisse un trait droit à ses extrémités.
+/// Hand-drawn capsule: the outline of `Capsule` leaves a straight stroke at its ends.
 struct Pill: Shape {
     func path(in rect: CGRect) -> Path {
         Path(roundedRect: rect, cornerRadius: min(rect.width, rect.height) / 2, style: .circular)
     }
 }
 
-/// Bouton en capsule : verre par défaut, plein pour l'action principale, rouge pour enregistrer.
+/// Capsule button: glass by default, filled for the main action, red for recording.
 struct GlassButtonStyle: ButtonStyle {
     enum Kind { case glass, solid, record, danger }
     var kind: Kind = .glass
@@ -268,7 +268,7 @@ private struct GlassButtonBody: View {
             .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
     }
 
-    /// Capsule pour les actions de l'accueil, coins de 8 pour les commandes des panneaux.
+    /// Capsule for the home screen actions, corners of 8 for the panel controls.
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: compact ? 8 : 18, style: .continuous)
     }
@@ -292,7 +292,7 @@ private struct GlassButtonBody: View {
 }
 
 extension View {
-    /// Panneau de verre sombre posé sur le décor.
+    /// Dark glass panel placed on the backdrop.
     func glassPanel(radius: CGFloat = 16) -> some View {
         self
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.panel))
@@ -301,12 +301,12 @@ extension View {
     }
 }
 
-/// Champ de recherche en capsule.
+/// Capsule search field.
 struct GlassSearchField: View {
     let text: Binding<String>
     var height: CGFloat = 44
     var onSubmit: () -> Void = {}
-    /// Flèche d'envoi à droite, comme sur l'accueil.
+    /// Send arrow on the right, as on the home screen.
     var showsSubmit = false
 
     var body: some View {

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import RecordCallCore
 
-// Signaux de synthèse : du bruit modulé comme des syllabes, à 16 kHz.
+// Synthetic signals: noise modulated like syllables, at 16 kHz.
 
 private let rate = 16_000.0
 
@@ -37,7 +37,7 @@ private func rms(_ samples: [Float], from: Double, to: Double) -> Float {
     return (slice.reduce(0) { $0 + $1 * $1 } / Float(slice.count)).squareRoot()
 }
 
-/// Les autres parlent de 1 à 4 s, de 6 à 9 s et de 12 à 14 s.
+/// The others speak from 1 to 4 s, from 6 to 9 s and from 12 to 14 s.
 private func others(total: Double = 16) -> [Float] {
     mixed(
         voice(seed: 1, from: 1, to: 4, amplitude: 0.3, syllables: 4, total: total),
@@ -50,7 +50,7 @@ private func roomNoise(total: Double = 16) -> [Float] {
     voice(seed: 9, from: 0, to: total, amplitude: 0.0004, syllables: 0.1, total: total)
 }
 
-// MARK: - Haut-parleur : la voix des autres revient dans le micro
+// MARK: - Speakerphone: the others' voice comes back into the microphone
 
 @Test func speakerEchoIsRemovedFromTheMicTrack() {
     let system = others()
@@ -99,14 +99,14 @@ private func resemblance(_ a: [Float], _ b: [Float], from: Double, to: Double) -
     return ab / (aa * bb).squareRoot()
 }
 
-/// Le retour des enceintes : un trajet direct et une réflexion de la pièce.
+/// The speaker feedback: a direct path and a room reflection.
 private func speakerEcho(_ system: [Float]) -> [Float] {
     mixed(delayed(system, by: 0.06, gain: 0.25), delayed(system, by: 0.095, gain: 0.1))
 }
 
 @Test func myVoiceQuieterThanTheirEchoSurvives() {
     let system = others()
-    // Je parle par-dessus eux, deux fois moins fort que leur retour dans le micro.
+    // I talk over them, half as loud as their feedback in the microphone.
     let me = voice(seed: 5, from: 6.8, to: 8.2, amplitude: 0.04, syllables: 3.3, total: 16)
     let mic = mixed(speakerEcho(system), me, roomNoise())
     #expect(rms(me, from: 6.8, to: 8.2) < 0.6 * rms(speakerEcho(system), from: 6.8, to: 8.2))
@@ -126,7 +126,7 @@ private func speakerEcho(_ system: [Float]) -> [Float] {
     #expect(EchoSuppressor.clean(mic: mic, system: system) == mic)
 }
 
-// MARK: - Filet de sécurité sur le texte
+// MARK: - Safety net on the text
 
 @Test func micSegmentRepeatingTheOthersIsDropped() {
     let system = [RawSegment(start: 10, end: 15, text: "On livre la nouvelle version jeudi matin, si les tests passent.")]

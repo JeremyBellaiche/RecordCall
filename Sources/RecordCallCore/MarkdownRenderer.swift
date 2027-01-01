@@ -1,6 +1,6 @@
 import Foundation
 
-/// Produit le contenu de `transcription.md`.
+/// Produces the contents of `transcription.md`.
 public enum MarkdownRenderer {
     public static func render(
         _ meeting: Meeting,

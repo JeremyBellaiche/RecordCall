@@ -1,19 +1,19 @@
 import Foundation
 
-/// Annulation d'écho hors ligne : apprend comment le son des autres arrive dans le micro
-/// (enceintes, pièce) et l'en soustrait. Ce qui reste est ce que le micro a capté d'autre : ma voix.
+/// Offline echo cancellation: learns how the others' sound reaches the microphone
+/// (speakers, room) and subtracts it. What remains is whatever else the microphone picked up: my voice.
 ///
-/// Le calcul se fait par bandes de fréquences, sur des tranches de dix secondes : dans chaque
-/// bande, le retour est modélisé comme un mélange des dernières trames du son d'origine, ajusté
-/// aux moindres carrés. Ma voix, sans lien avec celle des autres, ne fausse pas cet ajustement.
+/// The computation runs per frequency band, over ten-second blocks: in each
+/// band, the echo is modelled as a mix of the last frames of the original sound, fitted
+/// by least squares. My voice, unrelated to the others', does not skew this fit.
 enum EchoCanceller {
-    static let size = 512          // 32 ms à 16 kHz
+    static let size = 512          // 32 ms at 16 kHz
     static let hop = 256
-    static let taps = 10           // 160 ms de traîne
+    static let taps = 10           // 160 ms of tail
     static let lookahead = 1
     static let blockFrames = 625   // 10 s
 
-    /// delay : retard approximatif du retour dans le micro, en échantillons.
+    /// delay: approximate delay of the echo in the microphone, in samples.
     static func cancel(mic: [Float], system: [Float], delay: Int) -> [Float] {
         let length = min(mic.count, system.count)
         guard length >= size * 2 else { return mic }
@@ -29,7 +29,7 @@ enum EchoCanceller {
         var first = 0
         while first < frames {
             let count = min(blockFrames, frames - first)
-            // Spectres du son d'origine (avec l'historique nécessaire) et du micro.
+            // Spectra of the original sound (with the history needed) and of the microphone.
             let historyFrames = count + taps
             let base = first + lookahead - (taps - 1)
             var xRe = [Float](repeating: 0, count: historyFrames * bins), xIm = xRe
@@ -58,7 +58,7 @@ enum EchoCanceller {
                 for bin in 0..<bins { yRe[local * bins + bin] = re[bin]; yIm[local * bins + bin] = im[bin] }
             }
 
-            // Les autres se taisent pendant toute la tranche : rien à soustraire.
+            // The others are silent for the whole block: nothing to subtract.
             if power / Float(historyFrames * bins) > 1e-7 {
                 subtractEcho(xRe: xRe, xIm: xIm, yRe: &yRe, yIm: &yIm, count: count, bins: bins)
             }
@@ -75,12 +75,12 @@ enum EchoCanceller {
             }
             first += count
         }
-        // Aux bords, une seule fenêtre couvre le signal : on complète avec le micro d'origine.
+        // At the edges, a single window covers the signal: we fill in with the original microphone.
         for index in output.indices { output[index] += (1 - min(weight[index], 1)) * mic[index] }
         return output
     }
 
-    /// Ajuste le filtre de chaque bande sur la tranche, puis retire du micro le retour estimé.
+    /// Fits each band's filter on the block, then removes the estimated echo from the microphone.
     private static func subtractEcho(xRe: [Float], xIm: [Float], yRe: inout [Float], yIm: inout [Float], count: Int, bins: Int) {
         let k = taps
         var rRe = [Double](repeating: 0, count: k * k), rIm = rRe
@@ -90,7 +90,7 @@ enum EchoCanceller {
             for bin in 0..<bins {
                 for index in 0..<(k * k) { rRe[index] = 0; rIm[index] = 0 }
                 for index in 0..<k { pRe[index] = 0; pIm[index] = 0 }
-                // La prise j de la trame t est la trame d'origine t + lookahead - j.
+                // Tap j of frame t is the original frame t + lookahead - j.
                 for t in 0..<count {
                     let row = (t + k - 1) * bins + bin
                     let yr = Double(yRe[t * bins + bin]), yi = Double(yIm[t * bins + bin])
@@ -123,8 +123,8 @@ enum EchoCanceller {
                     }
                     let index = t * bins + bin
                     var outR = Double(yRe[index]) - er, outI = Double(yIm[index]) - ei
-                    // Ce que le filtre n'a pas su retirer (haut-parleur qui sature, pièce qui
-                    // change) est proportionnel au retour estimé : on l'atténue.
+                    // What the filter could not remove (a saturating loudspeaker, a changing
+                    // room) is proportional to the estimated echo: we attenuate it.
                     let rest = outR * outR + outI * outI, echo = er * er + ei * ei
                     if rest > 0 {
                         let gain = max(0.1, 1 - 0.1 * echo / rest)
@@ -136,7 +136,7 @@ enum EchoCanceller {
         } }
     }
 
-    /// Résout R h = p (complexe) par élimination de Gauss avec pivot.
+    /// Solves R h = p (complex) by Gaussian elimination with pivoting.
     private static func solve(_ aRe: inout [Double], _ aIm: inout [Double], _ bRe: inout [Double], _ bIm: inout [Double],
                               _ xRe: inout [Double], _ xIm: inout [Double], _ n: Int) {
         for column in 0..<n {
@@ -178,7 +178,7 @@ enum EchoCanceller {
     }
 }
 
-/// Transformée de Fourier rapide (taille : une puissance de deux).
+/// Fast Fourier transform (size: a power of two).
 struct FFT {
     let size: Int
     private let cosines: [Float]

@@ -2,7 +2,7 @@ import AppKit
 import RecordCallCore
 import SwiftUI
 
-/// La fenêtre principale : le décor, l'écran de l'onglet courant, et le dock par-dessus.
+/// The main window: the backdrop, the current tab's screen, and the dock on top.
 struct MainWindowView: View {
     @ObservedObject var library: LibraryModel
     @ObservedObject var settingsModel: SettingsModel
@@ -27,7 +27,7 @@ struct MainWindowView: View {
         .preferredColorScheme(.dark)
     }
 
-    /// Les raccourcis sans bouton à l'écran : ⌘, pour les réglages, ⌘F pour chercher, Échap pour revenir.
+    /// Shortcuts with no on-screen button: ⌘, for settings, ⌘F to search, Esc to go back.
     private var shortcuts: some View {
         Group {
             Button("") { library.selection = .settings }
@@ -52,7 +52,7 @@ struct MainWindowView: View {
         .accessibilityHidden(true)
     }
 
-    /// Le champ de recherche est le premier champ de texte de l'accueil comme des réunions.
+    /// The search field is the first text field on both the home screen and the meetings screen.
     private static func focusSearchField() {
         guard let window = NSApp.keyWindow, let root = window.contentView else { return }
         func first(in view: NSView) -> NSTextField? {
@@ -63,7 +63,7 @@ struct MainWindowView: View {
         if let field = first(in: root) { window.makeFirstResponder(field) }
     }
 
-    /// Le nom de l'app à côté des boutons de fenêtre, et l'état en cours à droite hors de l'accueil.
+    /// The app name next to the window buttons, and the current state on the right outside the home screen.
     private var topBar: some View {
         HStack {
             Text(verbatim: "RecordCall")
@@ -110,7 +110,7 @@ struct MainWindowView: View {
     }
 }
 
-/// Le dock flottant en bas de la fenêtre.
+/// The floating dock at the bottom of the window.
 private struct DockBar: View {
     @ObservedObject var library: LibraryModel
     @ObservedObject var permissions: PermissionsModel
@@ -123,7 +123,7 @@ private struct DockBar: View {
             DockItem(title: tr("nav.meetings"), symbol: "waveform", selected: library.tab == .meetings, key: "2") {
                 library.showMeetings()
             }
-            // La pastille mène droit à ce qui reste à régler.
+            // The badge leads straight to what is left to set up.
             DockItem(
                 title: tr("common.settings"),
                 symbol: "gearshape",
@@ -147,7 +147,7 @@ private struct DockItem: View {
     let symbol: String
     let selected: Bool
     var badge = 0
-    /// Avec Commande : ⌘1, ⌘2, ⌘3.
+    /// With Command: ⌘1, ⌘2, ⌘3.
     var key: KeyEquivalent?
     let action: () -> Void
     @StateObject private var hovering = Box(false)
@@ -190,7 +190,7 @@ private struct DockItem: View {
     }
 }
 
-/// L'accueil : la lampe d'enregistrement posée dans la pièce, l'état, l'action, la recherche.
+/// The home screen: the recording lamp standing in the room, the state, the action, the search.
 private struct HomeView: View {
     @ObservedObject var library: LibraryModel
     @ObservedObject var permissions: PermissionsModel
@@ -199,7 +199,7 @@ private struct HomeView: View {
     var body: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
-                // La lampe se tient juste devant la ligne du sol dessinée par le décor.
+                // The lamp stands just in front of the floor line drawn by the backdrop.
                 Color.clear.frame(height: max(Theme.floorY(geometry.size.height) + 24 - Theme.orbSize * 1.05, 36))
                 Button(action: primaryAction) {
                     GroundedOrb(mood: library.state.mood)
@@ -223,7 +223,7 @@ private struct HomeView: View {
                 .buttonStyle(GlassButtonStyle(kind: library.state == .idle || library.state == .transcribing ? .solid : .record))
                 .keyboardShortcut(.defaultAction)
                 .padding(.top, 20)
-                // Entrée dans un champ vide vaut le bouton par défaut, comme partout sur le Mac.
+                // Return in an empty field triggers the default button, as everywhere on the Mac.
                 GlassSearchField(
                     text: query,
                     onSubmit: { if library.query.isEmpty { primaryAction() } else { library.showMeetings() } },
@@ -242,7 +242,7 @@ private struct HomeView: View {
         }
     }
 
-    /// Écrit dans le modèle après la mise à jour de la vue : SwiftUI interdit de publier pendant.
+    /// Writes to the model after the view update: SwiftUI forbids publishing during it.
     private var query: Binding<String> {
         Binding(get: { library.query }, set: { value in DispatchQueue.main.async { library.query = value } })
     }
@@ -277,7 +277,7 @@ private struct HomeView: View {
         }
     }
 
-    /// Sous la recherche : les autorisations à régler s'il y en a, puis les dernières réunions.
+    /// Below the search: the permissions to set up if any, then the latest meetings.
     private var recents: some View {
         let pending = permissions.pending.count
         return HStack(spacing: 24) {
@@ -296,7 +296,7 @@ private struct HomeView: View {
     }
 }
 
-/// Une réunion récente, en simple ligne de texte sous la recherche.
+/// A recent meeting, as a plain line of text below the search.
 private struct RecentLink: View {
     let entry: LibraryModel.Entry
     let action: () -> Void
@@ -319,7 +319,7 @@ private struct RecentLink: View {
     }
 }
 
-/// Les réunions : la liste à gauche, la réunion ouverte à droite, chacune dans son panneau de verre.
+/// Meetings: the list on the left, the open meeting on the right, each in its glass panel.
 private struct MeetingsView: View {
     @ObservedObject var library: LibraryModel
     @ObservedObject var player: PlayerModel
@@ -336,7 +336,7 @@ private struct MeetingsView: View {
         }
     }
 
-    /// Écrit dans le modèle après la mise à jour de la vue : SwiftUI interdit de publier pendant.
+    /// Writes to the model after the view update: SwiftUI forbids publishing during it.
     private var query: Binding<String> {
         Binding(get: { library.query }, set: { value in DispatchQueue.main.async { library.query = value } })
     }
@@ -347,7 +347,7 @@ private struct MeetingsView: View {
                 .font(.system(size: 13))
                 .padding(.horizontal, 12)
                 .padding(.top, 12)
-            // Liste dessinée à la main : celle du système surligne la sélection en bleu.
+            // Hand-drawn list: the system one highlights the selection in blue.
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(library.sections) { section in
@@ -399,7 +399,7 @@ private struct MeetingsView: View {
     }
 }
 
-/// Une ligne de la liste des réunions, avec sa sélection et son survol.
+/// A row of the meeting list, with its selection and hover states.
 private struct MeetingListRow: View {
     let entry: LibraryModel.Entry
     let transcribing: Bool
@@ -696,7 +696,7 @@ private struct StatusMessage: View {
     }
 }
 
-/// La fenêtre principale. L'icône du Dock n'existe que tant qu'elle est ouverte.
+/// The main window. The Dock icon exists only while it is open.
 @MainActor
 final class MainWindowController: NSObject, NSWindowDelegate {
     private let library: LibraryModel
@@ -705,10 +705,10 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     private let actions: AppActions
     private var window: NSWindow?
     private var shownOnboarding = false
-    /// Appelé une fois la fenêtre fermée.
+    /// Called once the window is closed.
     var onClose: () -> Void = {}
 
-    /// Une fenêtre réduite dans le Dock compte : l'utilisateur s'attend à la retrouver.
+    /// A window minimized to the Dock counts: the user expects to find it again.
     var isVisible: Bool {
         guard let window else { return false }
         return window.isVisible || window.isMiniaturized
@@ -729,7 +729,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
             library.query = ""
             library.selection = selection
         } else if !permissions.pending.isEmpty, !shownOnboarding {
-            // Première ouverture avec des autorisations manquantes : on commence par là.
+            // First opening with missing permissions: we start there.
             library.selection = .permissions
         }
         if window == nil {
@@ -737,7 +737,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "RecordCall"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-            // Le décor monte jusqu'en haut : la barre de titre ne garde que ses boutons.
+            // The backdrop goes all the way to the top: the title bar keeps only its buttons.
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.appearance = NSAppearance(named: .darkAqua)
@@ -757,7 +757,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        // Au tour suivant : la fenêtre est encore visible pendant ce rappel.
+        // On the next turn: the window is still visible during this callback.
         DispatchQueue.main.async { [weak self] in self?.onClose() }
     }
 }

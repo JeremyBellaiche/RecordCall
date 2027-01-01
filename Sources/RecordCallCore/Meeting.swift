@@ -1,11 +1,11 @@
 import Foundation
 
-/// Les valeurs brutes sont le format des fichiers et du webhook : elles ne se traduisent pas.
+/// The raw values are the format of the files and the webhook: they are not translated.
 public enum Speaker: String, Codable, Sendable {
     case me = "Moi"
     case others = "Autres"
 
-    /// Nom affiché, dans la langue de l'utilisateur.
+    /// Displayed name, in the user's language.
     public var displayName: String {
         switch self {
         case .me: tr("speaker.me")
@@ -19,8 +19,8 @@ public struct Segment: Equatable, Codable, Sendable {
     public var end: Double
     public var speaker: Speaker
     public var text: String
-    /// Parmi les autres, la voix reconnue (1, 2, 3… dans l'ordre de prise de parole) ;
-    /// `nil` pour moi, ou quand une seule voix a été entendue en face.
+    /// Among the others, the recognised voice (1, 2, 3... in order of first speaking);
+    /// `nil` for me, or when only one voice was heard on the other side.
     public var voice: Int?
 
     public init(start: Double, end: Double, speaker: Speaker, text: String, voice: Int? = nil) {
@@ -31,7 +31,7 @@ public struct Segment: Equatable, Codable, Sendable {
         self.voice = voice
     }
 
-    /// Nom affiché : « Moi », « Autres », ou « Personne 2 » quand les voix ont été distinguées.
+    /// Displayed name: "Me", "Others", or "Person 2" when the voices were told apart.
     public var speakerName: String {
         if speaker == .others, let voice { return tr("speaker.person", voice) }
         return speaker.displayName
@@ -39,9 +39,9 @@ public struct Segment: Equatable, Codable, Sendable {
 }
 
 public enum MeetingStatus: String, Codable, Sendable {
-    /// Enregistrement en cours (ou interrompu par un plantage).
+    /// Recording in progress (or interrupted by a crash).
     case recording
-    /// Audio finalisé, transcription à faire.
+    /// Audio finalised, transcription still to do.
     case recorded
     case transcribed
     case failed
@@ -49,7 +49,7 @@ public enum MeetingStatus: String, Codable, Sendable {
 
 public struct Meeting: Codable, Equatable, Identifiable, Sendable {
     public let id: UUID
-    /// Nom complet de l'app d'origine ; `nil` pour un enregistrement manuel.
+    /// Full name of the originating app; `nil` for a manual recording.
     public var appName: String?
     public var appShortName: String?
     public var startedAt: Date

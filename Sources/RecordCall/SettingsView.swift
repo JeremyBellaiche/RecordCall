@@ -3,16 +3,16 @@ import RecordCallCore
 import ServiceManagement
 import SwiftUI
 
-/// État affiché par la fenêtre de réglages ; chaque changement est écrit aussitôt dans AppSettings.
+/// State shown by the settings window; every change is written to AppSettings right away.
 @MainActor
 final class SettingsModel: ObservableObject {
     private let settings: AppSettings
     private let store: MeetingStore
     private let engine: WhisperEngine
     private let onIgnoredAppsChanged: () -> Void
-    /// Absent quand l'app ne se met pas à jour seule (builds locaux).
+    /// Absent when the app does not update itself (local builds).
     let updates: UpdateController?
-    /// Un téléchargement de modèle est en cours.
+    /// A model download is in progress.
     var isDownloadingModel: Bool { !downloadProgress.isEmpty }
 
     @Published var folderPath: String
@@ -45,7 +45,7 @@ final class SettingsModel: ObservableObject {
         refresh()
     }
 
-    /// Relit ce qui peut avoir changé hors de la fenêtre.
+    /// Rereads what may have changed outside the window.
     func refresh() {
         folderPath = settings.meetingsFolder.path
         usedFallbackFolder = store.usedFallbackFolder
@@ -86,7 +86,7 @@ final class SettingsModel: ObservableObject {
                 downloadErrors[model.id] = tr("settings.model.downloadFailed")
             }
             downloadProgress[model.id] = nil
-            // Une mise à jour attendait peut-être la fin du téléchargement.
+            // An update may have been waiting for the download to finish.
             updates?.activityChanged()
         }
     }
@@ -97,7 +97,7 @@ final class SettingsModel: ObservableObject {
         webhookStatus = ""
         Task {
             do {
-                // Un seul essai : ici on veut une réponse immédiate, pas des relances.
+                // A single attempt: here we want an immediate answer, not retries.
                 try await WebhookSender(transport: URLSessionTransport(), retryDelays: []).send(.sample(), to: url)
                 webhookStatus = tr("settings.webhook.sent")
             } catch let WebhookError.httpStatus(code) {
@@ -130,7 +130,7 @@ final class SettingsModel: ObservableObject {
     }
 }
 
-/// Les réglages : les rubriques à gauche, la rubrique choisie à droite.
+/// Settings: the sections on the left, the chosen section on the right.
 struct SettingsScreen: View {
     @ObservedObject var library: LibraryModel
     @ObservedObject var model: SettingsModel
@@ -225,7 +225,7 @@ private struct SettingsSectionRow: View {
     }
 }
 
-/// Le contenu d'une rubrique des réglages (hors autorisations).
+/// The content of a settings section (other than permissions).
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
     var section = SettingsSection.general
@@ -284,7 +284,7 @@ struct SettingsView: View {
         }
     }
 
-    /// Un modèle par ligne : on le choisit à gauche, on voit s'il est sur le disque à droite.
+    /// One model per row: you pick it on the left, you see whether it is on disk on the right.
     private var models: some View {
         SettingsGroup(title: tr("settings.model.title"), footer: tr("settings.model.hint")) {
             ForEach(Array(ModelCatalog.all.enumerated()), id: \.element.id) { index, item in
@@ -380,7 +380,7 @@ struct SettingsView: View {
     }
 }
 
-/// Mises à jour : à part, pour suivre l'état de l'UpdateController.
+/// Updates: kept apart, to follow the UpdateController's state.
 private struct UpdatesSection: View {
     @ObservedObject var updates: UpdateController
 
@@ -408,7 +408,7 @@ private struct UpdatesSection: View {
     }
 }
 
-/// Un groupe de réglages : son titre, ses lignes dans un cadre, une note dessous.
+/// A settings group: its title, its rows in a frame, a note underneath.
 struct SettingsGroup<Content: View>: View {
     let title: String?
     let footer: String?
@@ -465,7 +465,7 @@ struct SettingsDivider: View {
     }
 }
 
-/// Une remarque sous une ligne : dossier de repli, URL non valide.
+/// A remark below a row: fallback folder, invalid URL.
 private struct SettingsNote: View {
     let text: String
     let tint: Color
@@ -481,7 +481,7 @@ private struct SettingsNote: View {
 }
 
 private extension View {
-    /// Interrupteur bleu quand il est allumé, comme dans les Réglages du Mac.
+    /// Switch that is blue when on, as in the Mac's Settings.
     func settingsSwitch() -> some View {
         labelsHidden().toggleStyle(.switch).controlSize(.small).tint(Color(nsColor: .systemBlue))
     }

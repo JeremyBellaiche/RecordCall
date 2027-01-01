@@ -1,6 +1,6 @@
 import Foundation
 
-/// Réglages de l'app, conservés dans UserDefaults.
+/// App settings, stored in UserDefaults.
 public final class AppSettings: @unchecked Sendable {
     private let defaults: UserDefaults
 
@@ -8,7 +8,7 @@ public final class AppSettings: @unchecked Sendable {
         self.defaults = defaults
     }
 
-    /// Apps qui tiennent le micro sans être des appels : jamais proposées.
+    /// Apps that hold the microphone without being calls: never offered.
     public static let builtInExcludedBundleIDs: Set<String> = [
         "dev.recordcall.app",
         "com.apple.SpeechRecognitionCore.speechrecognitiond",
@@ -22,9 +22,9 @@ public final class AppSettings: @unchecked Sendable {
         defaultMeetingsFolder(in: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0])
     }
 
-    /// Le dossier porte le nom de la langue affichée (« Réunions », « Meetings »…). Si des réunions
-    /// existent déjà sous le nom d'une autre langue, on continue de s'en servir : changer de langue
-    /// ne doit pas faire disparaître les réunions.
+    /// The folder is named after the displayed language ("Réunions", "Meetings"...). If meetings
+    /// already exist under another language's name, we keep using it: changing language
+    /// must not make the meetings disappear.
     static func defaultMeetingsFolder(in documents: URL, fileManager: FileManager = .default) -> URL {
         let current = documents.appendingPathComponent(tr("folder.meetings"), isDirectory: true)
         if fileManager.fileExists(atPath: current.path) { return current }
@@ -65,7 +65,7 @@ public final class AppSettings: @unchecked Sendable {
         set { defaults.set(newValue.rawValue, forKey: "language") }
     }
 
-    /// Chaîne vide = webhook désactivé.
+    /// Empty string = webhook disabled.
     public var webhookURL: String {
         get { defaults.string(forKey: "webhookURL") ?? "" }
         set { defaults.set(newValue, forKey: "webhookURL") }
@@ -79,7 +79,7 @@ public final class AppSettings: @unchecked Sendable {
         set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "ignoredApps") }
     }
 
-    /// Tout ce que la détection doit ignorer : liste fixe + apps ignorées par l'utilisateur.
+    /// Everything detection must ignore: fixed list + apps ignored by the user.
     public var excludedBundleIDs: Set<String> {
         Self.builtInExcludedBundleIDs.union(ignoredApps.map(\.bundleID))
     }

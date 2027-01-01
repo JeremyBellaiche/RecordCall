@@ -1,6 +1,6 @@
 import Foundation
 
-/// Une piste « silencieuse » du début à la fin trahit une autorisation refusée.
+/// A track that is "silent" from start to finish gives away a denied permission.
 public enum SilenceCheck {
     public static let defaultThreshold: Float = 0.001
 

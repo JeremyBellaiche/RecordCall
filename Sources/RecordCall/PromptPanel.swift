@@ -2,8 +2,8 @@ import AppKit
 import RecordCallCore
 import SwiftUI
 
-/// Petite fenêtre flottante « Réunion détectée » : ne dépend ni des notifications
-/// système ni du mode Concentration, et ne prend pas le focus de l'app d'appel.
+/// Small floating "Meeting detected" window: depends neither on system
+/// notifications nor on Focus mode, and does not take focus from the calling app.
 @MainActor
 final class PromptPanel {
     var onAction: ((PromptAction) -> Void)?

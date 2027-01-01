@@ -3,7 +3,7 @@ import RecordCallAudio
 import RecordCallCore
 import SwiftUI
 
-/// Ce que l'interface peut demander à l'app. Rempli par AppCoordinator au démarrage.
+/// What the interface can ask of the app. Filled in by AppCoordinator at startup.
 @MainActor
 final class AppActions {
     var acceptDetected: () -> Void = {}
@@ -18,21 +18,21 @@ final class AppActions {
     var delete: (URL) -> Void = { _ in }
 }
 
-/// Ce que montre la fenêtre principale ; `nil` est l'accueil.
+/// What the main window shows; `nil` is the home screen.
 enum SidebarSelection: Hashable {
-    /// La liste des réunions, sans réunion ouverte.
+    /// The meeting list, with no meeting open.
     case meetings
     case meeting(String)
     case permissions
     case settings
 }
 
-/// Les entrées du dock.
+/// The dock entries.
 enum MainTab {
     case home, meetings, settings
 }
 
-/// Les rubriques des réglages, dans l'ordre de leur colonne.
+/// The settings sections, in the order of their column.
 enum SettingsSection: CaseIterable {
     case general, transcription, webhook, ignoredApps, permissions
 
@@ -57,7 +57,7 @@ enum SettingsSection: CaseIterable {
     }
 }
 
-/// État partagé par la fenêtre principale et le panneau de la barre de menus.
+/// State shared by the main window and the menu bar panel.
 @MainActor
 final class LibraryModel: ObservableObject {
     struct Entry: Identifiable, Equatable {
@@ -92,7 +92,7 @@ final class LibraryModel: ObservableObject {
         self.settings = settings
     }
 
-    /// Relit les réunions sur disque.
+    /// Rereads the meetings from disk.
     func reload() {
         let loaded = store.allMeetings().map { meeting, folder in
             Entry(
@@ -142,8 +142,8 @@ final class LibraryModel: ObservableObject {
         }
     }
 
-    /// La rubrique des réglages affichée ; les autorisations ont leur propre sélection,
-    /// pour qu'on puisse y envoyer depuis l'accueil ou la barre de menus.
+    /// The settings section shown; permissions have their own selection,
+    /// so that the home screen or the menu bar can send the user there.
     var settingsSection: SettingsSection {
         get { selection == .permissions ? .permissions : lastSettingsSection }
         set {
@@ -156,13 +156,13 @@ final class LibraryModel: ObservableObject {
         }
     }
 
-    /// Ouvre la liste des réunions sur la plus récente.
+    /// Opens the meeting list on the most recent one.
     func showMeetings() {
         if case .meeting = selection { return }
         selection = filteredEntries.first.map { .meeting($0.id) } ?? .meetings
     }
 
-    /// Passe à la réunion voisine dans la liste affichée (flèches haut et bas).
+    /// Moves to the neighboring meeting in the displayed list (up and down arrows).
     func selectAdjacent(_ offset: Int) {
         let shown = filteredEntries
         guard !shown.isEmpty else { return }
@@ -182,16 +182,16 @@ final class LibraryModel: ObservableObject {
 }
 
 extension LibraryModel.Entry {
-    /// « 13:53 », au format de la langue.
+    /// "13:53", in the locale's format.
     var timeText: String { MeetingLibrary.time(meeting.startedAt) }
 
-    /// « 31 décembre 2026 à 13:53 »
+    /// "December 31, 2026 at 13:53"
     var dateText: String { MeetingLibrary.dateTime(meeting.startedAt) }
 
     var durationText: String { MeetingLibrary.duration(meeting.durationSeconds) }
 }
 
-/// Petit état local de vue. Remplace `@State`, dont la macro demande Xcode sur ce SDK.
+/// Small local view state. Replaces `@State`, whose macro requires Xcode on this SDK.
 @MainActor
 final class Box<Value>: ObservableObject {
     @Published var value: Value

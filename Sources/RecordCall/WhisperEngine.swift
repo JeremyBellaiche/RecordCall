@@ -6,7 +6,7 @@ enum WhisperEngineError: Error {
     case noResult
 }
 
-/// Transcription locale avec WhisperKit. Garde le modèle chargé entre deux réunions.
+/// Local transcription with WhisperKit. Keeps the model loaded between two meetings.
 actor WhisperEngine {
     private static let completeMarker = ".recordcall-complete"
 
@@ -15,14 +15,14 @@ actor WhisperEngine {
             .appendingPathComponent("RecordCall/Models", isDirectory: true)
     }
 
-    /// Dossier où WhisperKit range une variante sous `modelsFolder`.
+    /// Folder where WhisperKit stores a variant under `modelsFolder`.
     private static func folder(for model: TranscriptionModel) -> URL {
         modelsFolder.appendingPathComponent("models/argmaxinc/whisperkit-coreml/\(model.whisperKitVariant)", isDirectory: true)
     }
 
     private var loaded: (id: String, kit: WhisperKit)?
 
-    /// Un modèle n'est « téléchargé » qu'une fois son téléchargement terminé en entier.
+    /// A model is "downloaded" only once its download has finished entirely.
     nonisolated func isDownloaded(_ model: TranscriptionModel) -> Bool {
         FileManager.default.fileExists(atPath: Self.folder(for: model).appendingPathComponent(Self.completeMarker).path)
     }
@@ -48,8 +48,8 @@ actor WhisperEngine {
             language: language == .auto ? nil : language.rawValue,
             detectLanguage: language == .auto,
             skipSpecialTokens: true,
-            // Horodatage mot à mot : sans lui, un segment démarre au début du bruit de
-            // fond et non à la première parole, ce qui fausse l'ordre des répliques.
+            // Word-level timestamps: without them, a segment starts at the beginning of the background
+            // noise and not at the first speech, which skews the order of the lines.
             wordTimestamps: true,
             chunkingStrategy: .vad
         )
@@ -81,8 +81,8 @@ actor WhisperEngine {
         loaded = nil
         let config = WhisperKitConfig(
             modelFolder: Self.folder(for: model).path,
-            // Sans cela, WhisperKit range le tokenizer dans ~/Documents/huggingface :
-            // un dossier protégé par macOS, hors de celui de l'app.
+            // Without this, WhisperKit stores the tokenizer in ~/Documents/huggingface:
+            // a folder protected by macOS, outside the app's own.
             tokenizerFolder: Self.modelsFolder,
             verbose: false,
             logLevel: .error,

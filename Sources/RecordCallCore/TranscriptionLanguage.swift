@@ -1,11 +1,11 @@
 import Foundation
 
-/// Langue parlée dans les réunions : détectée par le modèle (`auto`), ou imposée parmi
-/// celles que Whisper sait transcrire.
+/// Language spoken in meetings: detected by the model (`auto`), or forced among
+/// those Whisper can transcribe.
 public struct TranscriptionLanguage: RawRepresentable, Hashable, Sendable {
     public let rawValue: String
 
-    /// `nil` pour un code que Whisper ne connaît pas.
+    /// `nil` for a code Whisper does not know.
     public init?(rawValue: String) {
         guard rawValue == "auto" || Self.whisperCodes.contains(rawValue) else { return nil }
         self.rawValue = rawValue
@@ -19,7 +19,7 @@ public struct TranscriptionLanguage: RawRepresentable, Hashable, Sendable {
 
     public var isAuto: Bool { self == .auto }
 
-    /// Les langues que l'on peut imposer, dans l'ordre alphabétique de la langue affichée.
+    /// The languages that can be forced, in alphabetical order of the displayed language.
     public static var all: [TranscriptionLanguage] {
         let locale = L10n.locale
         return whisperCodes.map(TranscriptionLanguage.init(code:))
@@ -28,11 +28,11 @@ public struct TranscriptionLanguage: RawRepresentable, Hashable, Sendable {
             .map(\.language)
     }
 
-    /// Nom de la langue dans celle de l'utilisateur : « Français », « Japonais ».
+    /// Name of the language in the user's own: "French", "Japanese".
     public var displayName: String {
         if isAuto { return tr("language.auto") }
         let locale = L10n.locale
-        // Whisper appelle le javanais « jw » ; son code normalisé est « jv ».
+        // Whisper calls Javanese "jw"; its standard code is "jv".
         let code = rawValue == "jw" ? "jv" : rawValue
         guard let name = locale.localizedString(forLanguageCode: code), !name.isEmpty, name != code else {
             return rawValue.uppercased()
@@ -40,7 +40,7 @@ public struct TranscriptionLanguage: RawRepresentable, Hashable, Sendable {
         return name.prefix(1).uppercased(with: locale) + name.dropFirst()
     }
 
-    /// Codes de langue communs à tous les modèles multilingues de Whisper.
+    /// Language codes common to all of Whisper's multilingual models.
     static let whisperCodes: [String] = [
         "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar", "sv", "it", "id", "hi",
         "fi", "vi", "he", "uk", "el", "ms", "cs", "ro", "da", "hu", "ta", "no", "th", "ur", "hr", "bg", "lt", "la",

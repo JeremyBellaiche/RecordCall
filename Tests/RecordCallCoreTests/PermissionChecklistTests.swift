@@ -14,7 +14,7 @@ import Testing
 }
 
 @Test func refusedNotificationsAreAChoiceNotAnOmission() {
-    // La fenêtre flottante remplace la notification : un refus n'empêche rien.
+    // The floating window replaces the notification: a refusal blocks nothing.
     #expect(PermissionChecklist.needsAttention(.notifications, .denied) == false)
     #expect(PermissionChecklist.needsAttention(.notifications, .notAsked))
 }

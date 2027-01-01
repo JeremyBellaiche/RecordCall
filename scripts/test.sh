@@ -1,11 +1,11 @@
 #!/bin/bash
-# Lance les tests. Avec les seuls Command Line Tools, le compilateur oublie
-# par intermittence de charger le plugin de macros de Swift Testing : on lui
-# donne son dossier explicitement quand il existe.
+# Runs the tests. With only the Command Line Tools, the compiler intermittently
+# forgets to load the Swift Testing macro plugin: we give it
+# its folder explicitly when it exists.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Les tests comparent des textes français : on fixe la langue, quelle que soit celle du Mac.
+# The tests compare French texts: we pin the language, whatever the Mac's is.
 export RECORDCALL_LANG="${RECORDCALL_LANG:-fr}"
 
 PLUGINS="$(xcode-select -p)/usr/lib/swift/host/plugins/testing"

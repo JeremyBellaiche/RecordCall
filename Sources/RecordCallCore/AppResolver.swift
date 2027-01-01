@@ -1,8 +1,8 @@
 import Foundation
 
-/// Ramène un processus audio (souvent un « helper ») à l'app que l'utilisateur connaît.
+/// Maps an audio process (often a "helper") back to the app the user knows.
 public enum AppResolver {
-    /// Chemin du `.app` le plus externe qui contient l'exécutable, s'il y en a un.
+    /// Path of the outermost `.app` that contains the executable, if there is one.
     public static func owningAppPath(executablePath: String) -> String? {
         var prefix: [String] = []
         for component in executablePath.split(separator: "/") {
@@ -14,7 +14,7 @@ public enum AppResolver {
         return nil
     }
 
-    /// Processus système qui travaillent pour le compte d'une app connue.
+    /// System processes that work on behalf of a known app.
     public static func knownOwner(ofBundleID bundleID: String) -> AudioProcess? {
         switch bundleID {
         case "com.apple.WebKit.GPU":
