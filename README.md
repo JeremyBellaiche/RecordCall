@@ -4,7 +4,7 @@
 
 RecordCall sits in the menu bar, notices when a call starts (Teams, Meet, Zoom, Slack…) and offers to record it. When the call ends, you get a transcript that says who said what.
 
-**New:** AI agents (Claude, ChatGPT) can now access your calls. Connect them in one click from Settings > AI assistants, then ask them what was said.
+**New:** AI agents (Claude, ChatGPT, Claude Code, Antigravity, Cursor, Gemini…) can now access your calls. Connect them in one click from Settings > AI assistants, then ask them what was said.
 
 [![Download RecordCall for macOS](https://img.shields.io/badge/Download_for_macOS-RecordCall.dmg-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/JeremyBellaiche/RecordCall/releases/latest/download/RecordCall.dmg)
 
@@ -26,7 +26,7 @@ Then join a call: RecordCall offers to record it. Need help? See the [installati
 - **Who said what**: you, and each voice on the other side.
 - **Plain files**: a Markdown transcript and an audio file per meeting, in a folder of your choice.
 - **Optional webhook**: send each transcript to the tool of your choice.
-- **Optional AI assistants**: let Claude, ChatGPT or any local MCP client list, search and read your transcripts, from Settings > AI assistants. Read-only. An assistant you connect sends what it reads to its maker; the audio never leaves your Mac.
+- **Optional AI assistants**: let Claude, ChatGPT, Claude Code, Antigravity, Cursor, Gemini CLI, Windsurf, LM Studio, VS Code or any other local MCP client list, search and read your transcripts, from Settings > AI assistants. Read-only. An assistant you connect sends what it reads to its maker; the audio never leaves your Mac.
 
 Recording a call can require the other participants' consent, depending on where you and they are. Telling them is your responsibility.
 

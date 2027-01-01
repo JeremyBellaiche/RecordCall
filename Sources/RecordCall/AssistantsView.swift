@@ -51,6 +51,12 @@ final class AssistantsModel: ObservableObject {
 
     func state(_ assistant: Assistant) -> AssistantState { states[assistant] ?? .notConnected }
 
+    /// Claude and ChatGPT always; the others only when they are on this Mac, or still hold
+    /// our entry.
+    var listed: [Assistant] {
+        Assistant.allCases.filter { $0.alwaysListed || state($0) != .notInstalled || entries.contains($0) }
+    }
+
     func refresh() {
         var next: [Assistant: AssistantState] = [:]
         for assistant in Assistant.allCases { next[assistant] = connector.state(of: assistant) }
@@ -117,7 +123,7 @@ struct AssistantsSection: View {
 
     var body: some View {
         SettingsGroup(footer: tr("settings.assistants.privacy")) {
-            ForEach(Array(Assistant.allCases.enumerated()), id: \.element) { index, assistant in
+            ForEach(Array(model.listed.enumerated()), id: \.element) { index, assistant in
                 if index > 0 { SettingsDivider() }
                 row(assistant)
             }
@@ -154,10 +160,18 @@ struct AssistantsSection: View {
     private func row(_ assistant: Assistant) -> some View {
         let state = model.state(assistant)
         return SettingsRow(minHeight: 56) {
-            Image(nsImage: Self.icon(for: assistant))
-                .resizable()
-                .frame(width: 28, height: 28)
-                .opacity(state == .notInstalled ? 0.4 : 1)
+            Group {
+                if let icon = Self.icon(for: assistant) {
+                    Image(nsImage: icon).resizable()
+                } else {
+                    // Used from the command line: no app here, hence no icon to show.
+                    Image(systemName: "terminal")
+                        .font(.system(size: 17))
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            .frame(width: 28, height: 28)
+            .opacity(state == .notInstalled ? 0.4 : 1)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: assistant.displayName)
                 Text(Self.label(state))
@@ -193,12 +207,12 @@ struct AssistantsSection: View {
         }
     }
 
-    private static func icon(for assistant: Assistant) -> NSImage {
+    private static func icon(for assistant: Assistant) -> NSImage? {
         for bundleID in assistant.bundleIDs {
             if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
                 return NSWorkspace.shared.icon(forFile: url.path)
             }
         }
-        return NSWorkspace.shared.icon(for: .application)
+        return nil
     }
 }

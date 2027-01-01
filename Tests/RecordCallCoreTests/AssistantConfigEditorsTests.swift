@@ -374,3 +374,18 @@ private let claudeHandWritten = """
     #expect(CodexConfigEditor.removing(from: added) == codexExisting)
     #expect(ClaudeConfigEditor.command(in: try ClaudeConfigEditor.adding(command: odd, to: claudeHandWritten)) == odd)
 }
+
+// MARK: - The same editor for the assistants that share Claude's format
+
+@Test func jsonEditorFollowsTheAssistantsKeyAndNamesTheTransport() throws {
+    let editor = MCPJSONEditor(serversKey: "servers", declaresType: true)
+    let original = "{\n\t\"servers\": {\n\t\t\"herd\": {\n\t\t\t\"type\": \"stdio\",\n\t\t\t\"command\": \"/herd\"\n\t\t}\n\t},\n\t\"mcpServers\": {\"recordcall\": {\"command\": \"/not-this-key\"}}\n}\n"
+    #expect(editor.command(in: original) == nil)
+    let added = try editor.adding(command: helper, to: original)
+    #expect(editor.command(in: added) == helper)
+    #expect(added.contains("\n\t\t\"recordcall\": {\n\t\t\t\"args\": [],\n\t\t\t\"command\": \"\(helper)\",\n\t\t\t\"type\": \"stdio\"\n\t\t}\n\t},"))
+    #expect(try editor.removing(from: added) == original)
+    let fresh = try object(try editor.adding(command: helper, to: nil))
+    #expect(((fresh["servers"] as? [String: Any])?["recordcall"] as? [String: Any])?["type"] as? String == "stdio")
+    #expect(throws: ConfigEditError.invalidFormat) { try editor.adding(command: helper, to: #"{"servers": []}"#) }
+}

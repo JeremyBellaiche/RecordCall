@@ -9,36 +9,50 @@ public enum ConfigEditError: Error, Equatable {
 }
 
 private let serverName = "recordcall"
-private let serversKey = "mcpServers"
-
-/// Claude (desktop): `claude_desktop_config.json`, key `mcpServers.recordcall`.
+/// A JSON file that lists MCP servers under one key of its root object, the way Claude does.
 /// Only our entry's characters are inserted, replaced or removed: the rest of the file keeps
 /// its order, its indentation and the way its numbers are written.
-public enum ClaudeConfigEditor {
-    public static func adding(command: String, to text: String?) throws -> String {
-        var (root, servers) = try parse(text)
-        servers[serverName] = ["command": command, "args": [String]()]
-        root[serversKey] = servers
-        if let text, let edited = JSONText(text)?.adding(command: command), same(edited, root) { return edited }
-        return try serialize(root)
+public struct MCPJSONEditor: Sendable {
+    /// The root key that holds the servers: "mcpServers", or "servers" for VS Code.
+    public let serversKey: String
+    /// Whether an entry names its transport ("type": "stdio"), as Claude Code and VS Code do.
+    public let declaresType: Bool
+
+    public init(serversKey: String = "mcpServers", declaresType: Bool = false) {
+        self.serversKey = serversKey
+        self.declaresType = declaresType
     }
 
-    public static func removing(from text: String) throws -> String {
+    public func adding(command: String, to text: String?) throws -> String {
+        var (root, servers) = try parse(text)
+        var entry: [String: Any] = ["command": command, "args": [String]()]
+        if declaresType { entry["type"] = "stdio" }
+        servers[serverName] = entry
+        root[serversKey] = servers
+        if let text, let edited = document(text)?.adding(command: command), same(edited, root) { return edited }
+        return try Self.serialize(root)
+    }
+
+    public func removing(from text: String) throws -> String {
         var (root, servers) = try parse(text)
         guard servers[serverName] != nil else { return text }
         servers[serverName] = nil
         root[serversKey] = servers.isEmpty ? nil : servers
-        if let edited = JSONText(text)?.removing(), same(edited, root) { return edited }
-        return try serialize(root)
+        if let edited = document(text)?.removing(), same(edited, root) { return edited }
+        return try Self.serialize(root)
     }
 
     /// The command currently registered for RecordCall, if any.
-    public static func command(in text: String?) -> String? {
+    public func command(in text: String?) -> String? {
         guard let servers = try? parse(text).servers else { return nil }
         return (servers[serverName] as? [String: Any])?["command"] as? String
     }
 
-    private static func parse(_ text: String?) throws -> (root: [String: Any], servers: [String: Any]) {
+    private func document(_ text: String) -> JSONText? {
+        JSONText(text, serversKey: serversKey, declaresType: declaresType)
+    }
+
+    private func parse(_ text: String?) throws -> (root: [String: Any], servers: [String: Any]) {
         guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return ([:], [:]) }
         guard let root = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else {
             throw ConfigEditError.invalidFormat
@@ -49,7 +63,7 @@ public enum ClaudeConfigEditor {
     }
 
     /// The edited text must say exactly what was meant; otherwise the whole file is rewritten.
-    private static func same(_ text: String, _ expected: [String: Any]) -> Bool {
+    private func same(_ text: String, _ expected: [String: Any]) -> Bool {
         guard let object = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else { return false }
         return NSDictionary(dictionary: object).isEqual(to: expected)
     }
@@ -57,6 +71,23 @@ public enum ClaudeConfigEditor {
     fileprivate static func serialize(_ root: [String: Any]) throws -> String {
         let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         return String(decoding: data, as: UTF8.self) + "\n"
+    }
+}
+
+/// Claude (desktop): `claude_desktop_config.json`, key `mcpServers.recordcall`.
+public enum ClaudeConfigEditor {
+    private static let editor = MCPJSONEditor()
+
+    public static func adding(command: String, to text: String?) throws -> String {
+        try editor.adding(command: command, to: text)
+    }
+
+    public static func removing(from text: String) throws -> String {
+        try editor.removing(from: text)
+    }
+
+    public static func command(in text: String?) -> String? {
+        editor.command(in: text)
     }
 }
 
@@ -79,8 +110,12 @@ private struct JSONText {
     private let bytes: [UInt8]
     private let root: Object
     private let newline: String
+    private let serversKey: String
+    private let declaresType: Bool
 
-    init?(_ text: String) {
+    init?(_ text: String, serversKey: String, declaresType: Bool) {
+        self.serversKey = serversKey
+        self.declaresType = declaresType
         bytes = Array(text.utf8)
         newline = text.contains("\r\n") ? "\r\n" : "\n"
         guard let start = bytes.firstIndex(where: { !Self.isSpace($0) }), let root = Self.object(bytes, at: start) else { return nil }
@@ -117,9 +152,11 @@ private struct JSONText {
 
     /// Our entry's value; on several lines when the member sits on a line of its own.
     private func entry(_ quotedCommand: String, indent: String?, unit: String) -> String {
-        guard let indent else { return "{\"args\": [], \"command\": \(quotedCommand)}" }
+        var members = ["\"args\": []", "\"command\": \(quotedCommand)"]
+        if declaresType { members.append("\"type\": \"stdio\"") }
+        guard let indent else { return "{" + members.joined(separator: ", ") + "}" }
         let inner = indent + unit
-        return "{" + newline + inner + "\"args\": []," + newline + inner + "\"command\": " + quotedCommand + newline + indent + "}"
+        return "{" + newline + inner + members.joined(separator: "," + newline + inner) + newline + indent + "}"
     }
 
     /// Adds a last member, written the way the object's other members are.
@@ -466,7 +503,7 @@ public enum CodexConfigEditor {
 public enum AssistantConfigSnippet {
     /// The standard block for any other MCP client, for the clipboard.
     public static func json(command: String) -> String {
-        let root: [String: Any] = [serversKey: [serverName: ["command": command, "args": [String]()]]]
-        return (try? ClaudeConfigEditor.serialize(root)) ?? ""
+        let root: [String: Any] = ["mcpServers": [serverName: ["command": command, "args": [String]()]]]
+        return (try? MCPJSONEditor.serialize(root)) ?? ""
     }
 }
