@@ -170,3 +170,7 @@
 "settings.assistants.writeFailed" = "%@の設定を書き込めませんでした。";
 "settings.assistants.translocated" = "アシスタントを接続するには、RecordCallを「アプリケーション」フォルダに移動してください。";
 "settings.assistants.privacy" = "アシスタントが読んだ文字起こしは、その提供元（Anthropic、OpenAIなど）に送信されます。音声がMacの外に出ることはありません。初回は、アシスタントによる会議フォルダへのアクセスの許可をmacOSから求められることがあります。";
+"settings.assistants.prompt.title" = "アシスタントに伝える";
+"settings.assistants.prompt.hint" = "会話に貼り付けると、アシスタントが会議を読めることを把握します。";
+"settings.assistants.prompt.copy" = "プロンプトをコピー";
+"settings.assistants.prompt.text" = "あなたは「recordcall」ツールを通じて、私がRecordCallで録音した会議にアクセスできます。list_meetings（最近の会議）、search_meetings（キーワード検索）、get_meeting（文字起こしを読む）が使えます。私が会議や通話に触れたら、これらを使ってください。まず、直近の会議を3件挙げてください。";

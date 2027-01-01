@@ -170,3 +170,7 @@
 "settings.assistants.writeFailed" = "无法写入 %@ 的配置。";
 "settings.assistants.translocated" = "请将 RecordCall 移到“应用程序”文件夹以连接助手。";
 "settings.assistants.privacy" = "助手读取的转写文本会发送给其提供商（Anthropic、OpenAI 等）。音频绝不会离开你的 Mac。首次使用时，macOS 可能会询问是否允许助手访问会议文件夹。";
+"settings.assistants.prompt.title" = "告诉你的助手";
+"settings.assistants.prompt.hint" = "把它粘贴到对话中，让助手知道它可以读取你的会议。";
+"settings.assistants.prompt.copy" = "拷贝提示词";
+"settings.assistants.prompt.text" = "你可以通过“recordcall”工具访问我用 RecordCall 录制的会议：list_meetings（最近的会议）、search_meetings（按关键词搜索）和 get_meeting（阅读转写文本）。每当我提到会议或通话时，请使用这些工具。首先，请列出我最近的三场会议。";

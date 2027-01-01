@@ -12,7 +12,12 @@ final class AssistantsModel: ObservableObject {
     @Published private(set) var entries: Set<Assistant> = []
     @Published private(set) var notice = ""
     @Published private(set) var noticeIsError = false
-    @Published private(set) var copied = false
+    /// What was just put on the clipboard, for a short confirmation next to its button.
+    @Published private(set) var copied: Copied?
+
+    enum Copied {
+        case configuration, prompt
+    }
     /// Running from a temporary place: a path written now would be dead at the next launch.
     let isTranslocated: Bool
 
@@ -58,7 +63,7 @@ final class AssistantsModel: ObservableObject {
     func sectionAppeared() {
         notice = ""
         noticeIsError = false
-        copied = false
+        copied = nil
         refresh()
     }
 
@@ -72,12 +77,21 @@ final class AssistantsModel: ObservableObject {
     }
 
     func copyConfiguration() {
+        copy(AssistantConfigSnippet.json(command: helperPath), as: .configuration)
+    }
+
+    /// A message to paste into the assistant, so that it knows it can read the meetings.
+    func copyPrompt() {
+        copy(tr("settings.assistants.prompt.text"), as: .prompt)
+    }
+
+    private func copy(_ text: String, as item: Copied) {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(AssistantConfigSnippet.json(command: helperPath), forType: .string)
-        copied = true
+        NSPasteboard.general.setString(text, forType: .string)
+        copied = item
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: 2_000_000_000)
-            self?.copied = false
+            if self?.copied == item { self?.copied = nil }
         }
     }
 
@@ -114,11 +128,21 @@ struct AssistantsSection: View {
             }
         }
         .onAppear { model.sectionAppeared() }
+        SettingsGroup(footer: tr("settings.assistants.prompt.hint")) {
+            SettingsRow {
+                Text(tr("settings.assistants.prompt.title"))
+                Spacer()
+                if model.copied == .prompt {
+                    Text(tr("settings.assistants.copied")).foregroundStyle(Theme.secondary)
+                }
+                Button(tr("settings.assistants.prompt.copy")) { model.copyPrompt() }
+            }
+        }
         SettingsGroup {
             SettingsRow {
                 Text(tr("settings.assistants.other"))
                 Spacer()
-                if model.copied {
+                if model.copied == .configuration {
                     Text(tr("settings.assistants.copied")).foregroundStyle(Theme.secondary)
                 }
                 Button(tr("settings.assistants.copy")) { model.copyConfiguration() }

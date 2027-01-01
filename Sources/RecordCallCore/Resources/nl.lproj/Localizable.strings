@@ -170,3 +170,7 @@
 "settings.assistants.writeFailed" = "De configuratie van %@ kon niet worden geschreven.";
 "settings.assistants.translocated" = "Verplaats RecordCall naar Apps om een assistent te verbinden.";
 "settings.assistants.privacy" = "Transcripten die een assistent leest, worden naar de maker ervan gestuurd (Anthropic, OpenAI…). Audio verlaat je Mac nooit. De eerste keer kan macOS vragen of de assistent toegang mag krijgen tot de map met vergaderingen.";
+"settings.assistants.prompt.title" = "Vertel het je assistent";
+"settings.assistants.prompt.hint" = "Plak hem in een gesprek zodat de assistent weet dat hij je vergaderingen kan lezen.";
+"settings.assistants.prompt.copy" = "Prompt kopiëren";
+"settings.assistants.prompt.text" = "Je hebt toegang tot de vergaderingen die ik met RecordCall heb opgenomen via de “recordcall”-tools: list_meetings (recente vergaderingen), search_meetings (zoeken op trefwoorden) en get_meeting (een transcript lezen). Gebruik ze zodra ik een vergadering of een gesprek noem. Som om te beginnen mijn drie laatste vergaderingen op.";

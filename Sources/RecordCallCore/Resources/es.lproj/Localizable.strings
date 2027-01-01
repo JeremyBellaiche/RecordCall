@@ -170,3 +170,7 @@
 "settings.assistants.writeFailed" = "No se ha podido escribir la configuración de %@.";
 "settings.assistants.translocated" = "Mueve RecordCall a Aplicaciones para conectar un asistente.";
 "settings.assistants.privacy" = "Las transcripciones que lee un asistente se envían a su proveedor (Anthropic, OpenAI…). El audio nunca sale de tu Mac. La primera vez, macOS puede pedir permiso para que el asistente acceda a la carpeta de reuniones.";
+"settings.assistants.prompt.title" = "Avisa a tu asistente";
+"settings.assistants.prompt.hint" = "Pégalo en una conversación para que el asistente sepa que puede leer tus reuniones.";
+"settings.assistants.prompt.copy" = "Copiar el prompt";
+"settings.assistants.prompt.text" = "Tienes acceso a las reuniones que he grabado con RecordCall mediante las herramientas «recordcall»: list_meetings (reuniones recientes), search_meetings (buscar por palabras clave) y get_meeting (leer una transcripción). Úsalas siempre que mencione una reunión o una llamada. Para empezar, enumera mis tres últimas reuniones.";

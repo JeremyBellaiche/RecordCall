@@ -170,3 +170,7 @@
 "settings.assistants.writeFailed" = "Die Konfiguration von %@ konnte nicht geschrieben werden.";
 "settings.assistants.translocated" = "Verschiebe RecordCall in den Ordner „Programme“, um einen Assistenten zu verbinden.";
 "settings.assistants.privacy" = "Transkripte, die ein Assistent liest, werden an dessen Anbieter gesendet (Anthropic, OpenAI …). Der Ton verlässt deinen Mac nie. Beim ersten Mal fragt macOS möglicherweise, ob der Assistent auf den Meetings-Ordner zugreifen darf.";
+"settings.assistants.prompt.title" = "Dem Assistenten Bescheid geben";
+"settings.assistants.prompt.hint" = "Füge ihn in eine Unterhaltung ein, damit der Assistent weiß, dass er deine Meetings lesen kann.";
+"settings.assistants.prompt.copy" = "Prompt kopieren";
+"settings.assistants.prompt.text" = "Du hast über die „recordcall“-Tools Zugriff auf die Meetings, die ich mit RecordCall aufgenommen habe: list_meetings (aktuelle Meetings), search_meetings (Suche nach Stichwörtern) und get_meeting (ein Transkript lesen). Nutze sie, sobald ich ein Meeting oder einen Anruf erwähne. Liste zum Einstieg meine drei letzten Meetings auf.";
