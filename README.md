@@ -1,6 +1,6 @@
 # RecordCall
 
-[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJeremyBellaiche%2FRecordCall%2Fbadges%2Fdownloads.json)](https://github.com/JeremyBellaiche/RecordCall/releases)
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJeremyBellaiche%2FRecordCall%2Fbadges%2Fdownloads.json&cacheSeconds=3600)](https://github.com/JeremyBellaiche/RecordCall/releases)
 
 A macOS menu bar app that notices when a call starts (Teams, Google Meet, Zoom, Slack, or any app that takes the microphone), offers to record it, and transcribes it on your Mac. Audio never leaves the machine. Optionally, the finished transcript is sent to a webhook.
 
