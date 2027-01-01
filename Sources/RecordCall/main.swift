@@ -44,6 +44,15 @@ if let index = CommandLine.arguments.firstIndex(of: "--live-test"), CommandLine.
     RunLoop.main.run()
 }
 
+// Diagnostic: `RecordCall --suggest-test <transcript.json>` prints the replies suggested along a written call.
+if let index = CommandLine.arguments.firstIndex(of: "--suggest-test"), CommandLine.arguments.count > index + 1 {
+    let path = CommandLine.arguments[index + 1]
+    Task {
+        exit(await Diagnostics.suggestTest(transcriptFile: path))
+    }
+    RunLoop.main.run()
+}
+
 // Diagnostic: `RecordCall --webhook-test <url>` sends the test payload.
 if let index = CommandLine.arguments.firstIndex(of: "--webhook-test"), CommandLine.arguments.count > index + 1 {
     let url = CommandLine.arguments[index + 1]

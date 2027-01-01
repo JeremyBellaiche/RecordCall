@@ -167,6 +167,48 @@ enum Diagnostics {
         }
     }
 
+    /// `--suggest-test <transcript.json>`: goes through a written call
+    /// (`[{"speaker": "me" | "others", "text": "…"}]`) and prints what would be suggested
+    /// after each line of the others, with the real instructions and model.
+    static func suggestTest(transcriptFile: String) async -> Int32 {
+        struct Turn: Decodable {
+            let speaker: String
+            let text: String
+        }
+        do {
+            let turns = try JSONDecoder().decode([Turn].self, from: Data(contentsOf: URL(fileURLWithPath: transcriptFile)))
+            let provider = SuggestionProviders.make()
+            if let reason = provider.availability.message {
+                print("Modèle de langage indisponible : \(reason)")
+                return 1
+            }
+            var lines: [LiveLine] = []
+            for (index, turn) in turns.enumerated() {
+                let line = LiveLine(speaker: turn.speaker == "me" ? .me : .others, start: Double(index), end: Double(index) + 1, text: turn.text)
+                lines.append(line)
+                print("\(line.speaker == .me ? "MOI   " : "AUTRES") \(turn.text)")
+                guard SuggestionTrigger.shouldSuggest(after: line, meSpeaking: false) else { continue }
+                let started = Date()
+                do {
+                    var text = ""
+                    for try await partial in provider.suggest(instructions: SuggestionPrompt.instructions, request: SuggestionPrompt.request(lines)) {
+                        text = partial
+                    }
+                    let replies = SuggestionParser.replies(from: text)
+                    for reply in replies { print("        → \(reply)") }
+                    if replies.isEmpty { print("        → (rien)") }
+                    print(String(format: "        (%.1f s)", Date().timeIntervalSince(started)))
+                } catch {
+                    print("        ✗ \(error.localizedDescription)")
+                }
+            }
+            return 0
+        } catch {
+            print("Échec : \(error)")
+            return 1
+        }
+    }
+
     /// A whole audio file as 48 kHz mono samples.
     private static func monoTrack(from path: String) throws -> [Float] {
         let file = try AVAudioFile(forReading: URL(fileURLWithPath: path))
