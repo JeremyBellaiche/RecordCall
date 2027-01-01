@@ -3,7 +3,7 @@ name: CI
 # Tests on every pull request and push to main. A push to main that passes
 # also publishes a GitHub release with RecordCall.dmg and, when the release is
 # notarized, the appcast.xml that installed copies update themselves from, then
-# deletes all but the last five releases.
+# deletes all but the last five releases and their tags.
 on:
   push:
     branches: [main]
@@ -134,12 +134,11 @@ jobs:
       GH_REPO: ${{ github.repository }}
       KEEP: 5
     steps:
-      # The tags stay: they still say which commit each version was built from.
-      - name: Delete all but the last releases
+      - name: Delete all but the last releases, with their tags
         run: |
           gh release list --limit 1000 --exclude-drafts --json tagName,publishedAt \
             --jq "sort_by(.publishedAt) | reverse | .[$KEEP:] | .[].tagName" \
             | while read -r tag; do
                 echo "Deleting $tag"
-                gh release delete "$tag" --yes
+                gh release delete "$tag" --yes --cleanup-tag
               done

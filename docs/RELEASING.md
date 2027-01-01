@@ -10,7 +10,7 @@ The workflow in `.github/workflows/ci.yml` does everything. On every push to `ma
 2. builds the app (`scripts/build-app.sh`) and wraps it in a disk image (`scripts/package-dmg.sh`);
 3. signs and notarizes it, if the secrets described below exist;
 4. publishes a GitHub release named `v0.1.N` with `RecordCall.dmg` attached, where `N` is the workflow run number;
-5. deletes all but the last five releases. Their tags stay.
+5. deletes all but the last five releases, and their tags.
 
 The download link in the README, `releases/latest/download/RecordCall.dmg`, always points to the newest release.
 
