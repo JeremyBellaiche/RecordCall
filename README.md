@@ -37,6 +37,7 @@ Recording a call can require the other participants' consent, depending on where
 
 - [Installation guide](https://github.com/JeremyBellaiche/RecordCall/wiki/Installation): permissions, updates, uninstalling, troubleshooting
 - [Using RecordCall](https://github.com/JeremyBellaiche/RecordCall/wiki/Using-RecordCall): settings, keyboard shortcuts, known limitations
+- [AI assistants](https://github.com/JeremyBellaiche/RecordCall/wiki/AI-assistants): connect Claude, ChatGPT and others, what they can read
 - [Webhook](https://github.com/JeremyBellaiche/RecordCall/wiki/Webhook): the JSON payload
 - [Development](https://github.com/JeremyBellaiche/RecordCall/wiki/Development): build from source and contribute
 
