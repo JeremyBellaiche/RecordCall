@@ -24,6 +24,7 @@ Then join a call: RecordCall offers to record it. Need help? See the [installati
 - **Who said what**: you, and each voice on the other side.
 - **Plain files**: a Markdown transcript and an audio file per meeting, in a folder of your choice.
 - **Optional webhook**: send each transcript to the tool of your choice.
+- **Optional AI assistants**: let Claude, ChatGPT or any local MCP client list, search and read your transcripts, from Settings > AI assistants. Read-only. An assistant you connect sends what it reads to its maker; the audio never leaves your Mac.
 
 Recording a call can require the other participants' consent, depending on where you and they are. Telling them is your responsibility.
 
