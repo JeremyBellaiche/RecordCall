@@ -53,9 +53,12 @@ public enum ClaudeConfigEditor {
 public enum CodexConfigEditor {
     private static let table = "mcp_servers.\(serverName)"
 
-    /// Replaces our table if there is one, then appends it after a blank line.
-    public static func adding(command: String, to text: String?) -> String {
+    /// Replaces our table if there is one, then appends it after a blank line. Throws
+    /// `invalidFormat` when the server is also defined in a form we do not edit (an inline
+    /// table, a dotted key): a second definition would make the whole file invalid.
+    public static func adding(command: String, to text: String?) throws -> String {
         let base = removing(from: text ?? "")
+        if definesServerOtherwise(base) { throw ConfigEditError.invalidFormat }
         let escaped = command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         let block = "[\(table)]\ncommand = \"\(escaped)\"\nargs = []"
         if base.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return block + "\n" }
@@ -63,14 +66,16 @@ public enum CodexConfigEditor {
         return base.hasSuffix("\n") ? base + "\n" + block + "\n" : base + "\n\n" + block
     }
 
-    /// Removes our table, its sub-tables and the blank line that separated it.
+    /// Removes our table, its sub-tables (wherever they are) and the blank line before each.
     public static func removing(from text: String) -> String {
         var lines = text.components(separatedBy: "\n")
-        guard var block = ourBlock(in: lines, withSubtables: true) else { return text }
-        if block.lowerBound > 0, isBlank(lines[block.lowerBound - 1]) {
-            block = (block.lowerBound - 1)..<block.upperBound
+        while let start = lines.firstIndex(where: { header($0).map(isOurs) ?? false }) {
+            var block = ourBlock(in: lines, from: start, withSubtables: true)
+            if block.lowerBound > 0, isBlank(lines[block.lowerBound - 1]) {
+                block = (block.lowerBound - 1)..<block.upperBound
+            }
+            lines.removeSubrange(block)
         }
-        lines.removeSubrange(block)
         return lines.joined(separator: "\n")
     }
 
@@ -78,8 +83,8 @@ public enum CodexConfigEditor {
     public static func command(in text: String?) -> String? {
         guard let text else { return nil }
         let lines = text.components(separatedBy: "\n")
-        guard let block = ourBlock(in: lines, withSubtables: false) else { return nil }
-        for line in lines[block].dropFirst() {
+        guard let start = lines.firstIndex(where: { header($0) == table }) else { return nil }
+        for line in lines[ourBlock(in: lines, from: start, withSubtables: false)].dropFirst() {
             let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
             if parts.count == 2, parts[0] == "command" { return string(parts[1]) }
         }
@@ -88,13 +93,12 @@ public enum CodexConfigEditor {
 
     // MARK: - Private
 
-    /// From our table's header to the next table that is not ours, trailing blank lines excluded.
-    private static func ourBlock(in lines: [String], withSubtables: Bool) -> Range<Int>? {
-        guard let start = lines.firstIndex(where: { header($0) == table }) else { return nil }
+    /// From the header at `start` to the next table that is not ours, trailing blank lines excluded.
+    private static func ourBlock(in lines: [String], from start: Int, withSubtables: Bool) -> Range<Int> {
         var end = lines.count
         for index in (start + 1)..<lines.count {
             guard let name = header(lines[index]) else { continue }
-            if withSubtables, name == table || name.hasPrefix(table + ".") { continue }
+            if withSubtables, isOurs(name) { continue }
             end = index
             break
         }
@@ -102,12 +106,42 @@ public enum CodexConfigEditor {
         return start..<end
     }
 
-    /// The name of the table a line opens (`[a.b]` or `[[a.b]]`), spaces removed; nil for any other line.
+    /// Our table or one of its sub-tables.
+    private static func isOurs(_ name: String) -> Bool {
+        name == table || name.hasPrefix(table + ".")
+    }
+
+    /// The name of the table a line opens (`[a.b]`, `[[a.b]]`, `[a."b"]`), without spaces or
+    /// quotes; nil for any other line.
     private static func header(_ line: String) -> String? {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         guard trimmed.hasPrefix("["), let close = trimmed.firstIndex(of: "]") else { return nil }
-        let name = trimmed[trimmed.index(after: trimmed.startIndex)..<close].drop { $0 == "[" }
-        return name.filter { !$0.isWhitespace }
+        return key(String(trimmed[trimmed.index(after: trimmed.startIndex)..<close].drop { $0 == "[" }))
+    }
+
+    /// A key as written, without the spaces and quotes TOML allows around its parts.
+    private static func key(_ text: String) -> String {
+        text.filter { !$0.isWhitespace && $0 != "\"" && $0 != "'" }
+    }
+
+    /// True when the server is defined outside a table of its own: as a key of `[mcp_servers]`
+    /// (`recordcall = { ... }`, `recordcall.command = ...`), as a dotted key, or inside an
+    /// inline `mcp_servers = { ... }`.
+    private static func definesServerOtherwise(_ text: String) -> Bool {
+        var current = ""
+        for line in text.components(separatedBy: "\n") {
+            if let name = header(line) {
+                current = name
+                continue
+            }
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard !trimmed.hasPrefix("#"), let equals = trimmed.firstIndex(of: "=") else { continue }
+            let name = key(String(trimmed[..<equals]))
+            let full = current.isEmpty ? name : current + "." + name
+            if isOurs(full) { return true }
+            if full == "mcp_servers", trimmed[equals...].contains(serverName) { return true }
+        }
+        return false
     }
 
     private static func isBlank(_ line: String) -> Bool {

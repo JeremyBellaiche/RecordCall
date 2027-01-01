@@ -46,11 +46,11 @@ args = ["run", "main.py"]
 @Test func emptyFileIsTreatedAsAbsent() throws {
     for blank in ["", "  \n"] {
         #expect(ClaudeConfigEditor.command(in: try ClaudeConfigEditor.adding(command: helper, to: blank)) == helper)
-        #expect(CodexConfigEditor.command(in: CodexConfigEditor.adding(command: helper, to: blank)) == helper)
+        #expect(try CodexConfigEditor.command(in: CodexConfigEditor.adding(command: helper, to: blank)) == helper)
         #expect(ClaudeConfigEditor.command(in: blank) == nil)
         #expect(CodexConfigEditor.command(in: blank) == nil)
     }
-    #expect(CodexConfigEditor.adding(command: helper, to: "").hasPrefix("[mcp_servers.recordcall]"))
+    #expect(try CodexConfigEditor.adding(command: helper, to: "").hasPrefix("[mcp_servers.recordcall]"))
 }
 
 @Test func claudeAddingKeepsOtherKeysAndServers() throws {
@@ -82,7 +82,7 @@ args = ["run", "main.py"]
     #expect(NSDictionary(dictionary: try object(try ClaudeConfigEditor.removing(from: claudeExisting))) == NSDictionary(dictionary: try object(claudeExisting)))
 }
 
-@Test func claudeInvalidJsonThrows() {
+@Test func claudeInvalidJsonThrows() throws {
     for broken in ["{ pas du json", "[]", #"{"mcpServers": 3}"#, "12"] {
         #expect(throws: ConfigEditError.invalidFormat) { try ClaudeConfigEditor.adding(command: helper, to: broken) }
         #expect(throws: ConfigEditError.invalidFormat) { try ClaudeConfigEditor.removing(from: broken) }
@@ -102,8 +102,8 @@ args = ["run", "main.py"]
 
 // MARK: - ChatGPT
 
-@Test func codexAddingAppendsABlockAfterExistingTables() {
-    let result = CodexConfigEditor.adding(command: helper, to: codexExisting)
+@Test func codexAddingAppendsABlockAfterExistingTables() throws {
+    let result = try CodexConfigEditor.adding(command: helper, to: codexExisting)
     #expect(result.hasPrefix(codexExisting))
     #expect(result.hasSuffix("""
     [mcp_servers.recordcall]
@@ -114,25 +114,25 @@ args = ["run", "main.py"]
     #expect(CodexConfigEditor.command(in: result) == helper)
 }
 
-@Test func codexAddingReplacesAnExistingBlock() {
-    let stale = CodexConfigEditor.adding(command: "/old/recordcall-mcp", to: codexExisting)
-    let fresh = CodexConfigEditor.adding(command: helper, to: stale)
+@Test func codexAddingReplacesAnExistingBlock() throws {
+    let stale = try CodexConfigEditor.adding(command: "/old/recordcall-mcp", to: codexExisting)
+    let fresh = try CodexConfigEditor.adding(command: helper, to: stale)
     #expect(fresh.components(separatedBy: "[mcp_servers.recordcall]").count == 2)
     #expect(CodexConfigEditor.command(in: fresh) == helper)
-    #expect(fresh == CodexConfigEditor.adding(command: helper, to: codexExisting))
+    #expect(try fresh == CodexConfigEditor.adding(command: helper, to: codexExisting))
 }
 
-@Test func codexAddThenRemoveIsIdentity() {
+@Test func codexAddThenRemoveIsIdentity() throws {
     let noFinalNewline = String(codexExisting.dropLast())
     let severalBlankLines = codexExisting + "\n\n"
     for original in [codexExisting, noFinalNewline, severalBlankLines, "model = \"gpt-5\"", "# only a comment\n"] {
-        #expect(CodexConfigEditor.removing(from: CodexConfigEditor.adding(command: helper, to: original)) == original)
+        #expect(try CodexConfigEditor.removing(from: CodexConfigEditor.adding(command: helper, to: original)) == original)
     }
     // Nothing of ours in the file: nothing changes.
     #expect(CodexConfigEditor.removing(from: codexExisting) == codexExisting)
 }
 
-@Test func removingTakesSubtablesToo() {
+@Test func removingTakesSubtablesToo() throws {
     let text = """
     [mcp_servers.unity_mcp]
     command = "/Users/me/relay"
@@ -158,12 +158,12 @@ args = ["run", "main.py"]
     """)
 }
 
-@Test func removingLastBlockWithoutTrailingNewline() {
+@Test func removingLastBlockWithoutTrailingNewline() throws {
     let text = "model = \"gpt-5\"\n\n[mcp_servers.recordcall]\ncommand = \"/old\"\nargs = []"
     #expect(CodexConfigEditor.removing(from: text) == "model = \"gpt-5\"")
 }
 
-@Test func codexRemovingLeavesSimilarNamesAlone() {
+@Test func codexRemovingLeavesSimilarNamesAlone() throws {
     let text = """
     [mcp_servers.recordcall_old]
     command = "/a"
@@ -174,27 +174,27 @@ args = ["run", "main.py"]
     """
     #expect(CodexConfigEditor.command(in: text) == nil)
     #expect(CodexConfigEditor.removing(from: text) == text)
-    #expect(CodexConfigEditor.removing(from: CodexConfigEditor.adding(command: helper, to: text)) == text)
+    #expect(try CodexConfigEditor.removing(from: CodexConfigEditor.adding(command: helper, to: text)) == text)
 }
 
-@Test func codexHeaderToleratesSpacesAndComments() {
+@Test func codexHeaderToleratesSpacesAndComments() throws {
     let text = "  [ mcp_servers.recordcall ]  # ours\ncommand = '/single/quoted'\n"
     #expect(CodexConfigEditor.command(in: text) == "/single/quoted")
     #expect(CodexConfigEditor.removing(from: text) == "")
 }
 
-@Test func codexCommandReadsTheRegisteredPath() {
+@Test func codexCommandReadsTheRegisteredPath() throws {
     #expect(CodexConfigEditor.command(in: nil) == nil)
     #expect(CodexConfigEditor.command(in: codexExisting) == nil)
-    #expect(CodexConfigEditor.command(in: CodexConfigEditor.adding(command: helper, to: codexExisting)) == helper)
+    #expect(try CodexConfigEditor.command(in: CodexConfigEditor.adding(command: helper, to: codexExisting)) == helper)
 }
 
 // MARK: - Both
 
 @Test func pathWithQuotesAndAccentsRoundTrips() throws {
     #expect(ClaudeConfigEditor.command(in: try ClaudeConfigEditor.adding(command: awkward, to: claudeExisting)) == awkward)
-    #expect(CodexConfigEditor.command(in: CodexConfigEditor.adding(command: awkward, to: codexExisting)) == awkward)
-    #expect(CodexConfigEditor.removing(from: CodexConfigEditor.adding(command: awkward, to: codexExisting)) == codexExisting)
+    #expect(try CodexConfigEditor.command(in: CodexConfigEditor.adding(command: awkward, to: codexExisting)) == awkward)
+    #expect(try CodexConfigEditor.removing(from: CodexConfigEditor.adding(command: awkward, to: codexExisting)) == codexExisting)
 }
 
 @Test func snippetIsValidJsonWithOurEntry() throws {
@@ -202,4 +202,58 @@ args = ["run", "main.py"]
     let servers = try #require(try object(snippet)["mcpServers"] as? [String: [String: Any]])
     #expect(servers["recordcall"]?["command"] as? String == awkward)
     #expect(snippet.contains("\n"))
+}
+
+// MARK: - Other ways to spell our entry in TOML
+
+@Test func codexQuotedHeaderIsOurs() throws {
+    let text = "[mcp_servers.\"recordcall\"]\ncommand = \"/old/recordcall-mcp\"\n\n[mcp_servers.whatsapp]\ncommand = \"/uv\"\n"
+    #expect(CodexConfigEditor.command(in: text) == "/old/recordcall-mcp")
+    let fresh = try CodexConfigEditor.adding(command: helper, to: text)
+    #expect(CodexConfigEditor.command(in: fresh) == helper)
+    #expect(fresh.components(separatedBy: "recordcall").count == 3)
+    #expect(fresh.contains("[mcp_servers.whatsapp]\ncommand = \"/uv\"\n"))
+}
+
+@Test func codexRemovingTakesDetachedSubtables() throws {
+    let text = """
+    [mcp_servers.recordcall]
+    command = "/old/recordcall-mcp"
+
+    [mcp_servers.whatsapp]
+    command = "/uv"
+
+    [mcp_servers.recordcall.env]
+    A = "b"
+
+    [profiles.work]
+    model = "gpt-5"
+
+    """
+    let removed = CodexConfigEditor.removing(from: text)
+    #expect(!removed.contains("recordcall"))
+    #expect(removed.contains("[mcp_servers.whatsapp]\ncommand = \"/uv\"\n"))
+    #expect(removed.contains("[profiles.work]\nmodel = \"gpt-5\"\n"))
+    let fresh = try CodexConfigEditor.adding(command: helper, to: text)
+    #expect(fresh.components(separatedBy: "[mcp_servers.recordcall").count == 2)
+}
+
+/// Spellings we do not edit: appending our table next to them would define the server
+/// twice and make the whole file invalid, so we refuse.
+@Test func codexOtherSpellingsAreRefused() {
+    let spellings = [
+        "[mcp_servers]\nrecordcall = { command = \"/old\" }\n",
+        "[mcp_servers]\n\"recordcall\" = { command = \"/old\" }\n",
+        "[mcp_servers]\nrecordcall.command = \"/old\"\n",
+        "mcp_servers.recordcall.command = \"/old\"\n",
+        "mcp_servers = { recordcall = { command = \"/old\" } }\n",
+    ]
+    for text in spellings {
+        #expect(throws: ConfigEditError.invalidFormat, "\(text)") { try CodexConfigEditor.adding(command: helper, to: text) }
+    }
+}
+
+@Test func codexLookAlikeKeysAreNotRefused() throws {
+    let text = "[mcp_servers]\nrecordcall_old = { command = \"/a\" }\n\n[other]\nrecordcall = 1\n# mcp_servers.recordcall.command = \"/x\"\n"
+    #expect(try CodexConfigEditor.adding(command: helper, to: text).hasPrefix(text))
 }

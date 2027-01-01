@@ -164,6 +164,21 @@ private let originals: [Assistant: String] = [
     }
 }
 
+/// A file that is not UTF-8 text is not decoded approximately and written back damaged.
+@Test func nonUtf8ConfigIsRefusedAndUntouched() throws {
+    let desk = Desk()
+    for assistant in Assistant.allCases {
+        let bytes = Data([0x6E, 0x61, 0x6D, 0x65, 0x20, 0x3D, 0x20, 0x22, 0xE9, 0x22, 0x0A])
+        try desk.fileManager.createDirectory(at: desk.config(assistant).deletingLastPathComponent(), withIntermediateDirectories: true)
+        try bytes.write(to: desk.config(assistant))
+        #expect(desk.connector().state(of: assistant) == .notConnected)
+        #expect(throws: ConfigEditError.invalidFormat) { try desk.connector().connect(assistant) }
+        #expect(throws: ConfigEditError.invalidFormat) { try desk.connector().disconnect(assistant) }
+        #expect(try Data(contentsOf: desk.config(assistant)) == bytes)
+        #expect(!desk.fileManager.fileExists(atPath: desk.backup(assistant).path))
+    }
+}
+
 @Test func translocatedPathIsDetected() {
     #expect(AssistantConnector.isTranslocated("/private/var/folders/x/T/AppTranslocation/ABC/d/RecordCall.app/Contents/MacOS/recordcall-mcp"))
     #expect(!AssistantConnector.isTranslocated("/Applications/RecordCall.app/Contents/MacOS/recordcall-mcp"))

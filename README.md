@@ -1,6 +1,6 @@
 # RecordCall
 
-**Your calls, recorded and transcribed on your Mac. Nothing leaves the machine.**
+**Your calls, recorded and transcribed on your Mac. Nothing leaves the machine unless you send it.**
 
 RecordCall sits in the menu bar, notices when a call starts (Teams, Meet, Zoom, Slack…) and offers to record it. When the call ends, you get a transcript that says who said what.
 

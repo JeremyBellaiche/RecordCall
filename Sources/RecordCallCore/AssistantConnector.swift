@@ -55,7 +55,7 @@ public struct AssistantConnector: @unchecked Sendable {
 
     public func state(of assistant: Assistant) -> AssistantState {
         guard isInstalled(assistant) else { return .notInstalled }
-        let text = read(assistant)
+        let text = try? read(assistant)
         let command: String? = switch assistant {
         case .claude: ClaudeConfigEditor.command(in: text)
         case .chatgpt: CodexConfigEditor.command(in: text)
@@ -67,17 +67,17 @@ public struct AssistantConnector: @unchecked Sendable {
     /// Writes our entry, replacing a stale one. Throws `ConfigEditError.invalidFormat` when the
     /// file is not what the assistant writes, and the file error when it cannot be written.
     public func connect(_ assistant: Assistant) throws {
-        let text = read(assistant)
+        let text = try read(assistant)
         let updated: String = switch assistant {
         case .claude: try ClaudeConfigEditor.adding(command: helperPath, to: text)
-        case .chatgpt: CodexConfigEditor.adding(command: helperPath, to: text)
+        case .chatgpt: try CodexConfigEditor.adding(command: helperPath, to: text)
         }
         try write(updated, for: assistant)
     }
 
     /// Removes our entry; a file that does not hold it is left as it is.
     public func disconnect(_ assistant: Assistant) throws {
-        guard let text = read(assistant) else { return }
+        guard let text = try read(assistant) else { return }
         let updated: String
         switch assistant {
         case .claude:
@@ -98,9 +98,12 @@ public struct AssistantConnector: @unchecked Sendable {
 
     // MARK: - Private
 
-    private func read(_ assistant: Assistant) -> String? {
+    /// The file's text; nil when there is no file. A file that is not UTF-8 text is refused
+    /// rather than decoded approximately and written back damaged.
+    private func read(_ assistant: Assistant) throws -> String? {
         guard let data = try? Data(contentsOf: assistant.configURL(home: home)) else { return nil }
-        return String(decoding: data, as: UTF8.self)
+        guard let text = String(data: data, encoding: .utf8) else { throw ConfigEditError.invalidFormat }
+        return text
     }
 
     /// Backs the file up before the first write, then replaces it in one step, through a
