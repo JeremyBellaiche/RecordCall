@@ -79,6 +79,12 @@ public final class AppSettings: @unchecked Sendable {
         set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "ignoredApps") }
     }
 
+    /// Beta: live transcript and suggested replies during a recording. Off by default.
+    public var liveSuggestionsEnabled: Bool {
+        get { defaults.bool(forKey: "liveSuggestionsEnabled") }
+        set { defaults.set(newValue, forKey: "liveSuggestionsEnabled") }
+    }
+
     /// Everything detection must ignore: fixed list + apps ignored by the user.
     public var excludedBundleIDs: Set<String> {
         Self.builtInExcludedBundleIDs.union(ignoredApps.map(\.bundleID))

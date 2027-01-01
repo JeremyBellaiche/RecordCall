@@ -153,3 +153,21 @@
 "nav.meetings" = "Meetings";
 "settings.section.general" = "Allgemein";
 "settings.section.transcription" = "Transkription";
+
+"settings.section.beta" = "Beta";
+"settings.live.toggle" = "Live-Vorschläge";
+"settings.live.hint" = "Während einer Aufnahme transkribiert RecordCall live und schlägt Antworten in einem schwebenden Fenster vor. Alles bleibt auf diesem Mac. Experimentell: Prüfen Sie, dass das Fenster bei einer Bildschirmfreigabe nicht zu sehen ist.";
+"settings.live.openSystemSettings" = "Systemeinstellungen öffnen";
+"settings.live.downloading" = "Das schnelle Transkriptionsmodell wird geladen…";
+"live.unavailable.needsNewerSystem" = "Erfordert macOS 26 oder neuer.";
+"live.unavailable.deviceNotEligible" = "Dieser Mac unterstützt Apple Intelligence nicht.";
+"live.unavailable.intelligenceDisabled" = "Apple Intelligence ist in den Systemeinstellungen deaktiviert.";
+"live.unavailable.modelNotReady" = "Das Apple-Intelligence-Modell wird noch geladen.";
+"live.unavailable.unknown" = "Das Apple-Intelligence-Modell ist nicht verfügbar.";
+"live.panel.title" = "Live";
+"live.panel.waiting" = "Live startet, sobald die laufende Transkription fertig ist.";
+"live.panel.loading" = "Wird vorbereitet…";
+"live.panel.listening" = "Hört zu…";
+"live.panel.unsupportedLanguage" = "Keine Vorschläge: Apple Intelligence unterstützt diese Sprache nicht.";
+"live.panel.failing" = "Vorschläge sind im Moment nicht verfügbar.";
+"menu.live.show" = "Live-Fenster anzeigen";

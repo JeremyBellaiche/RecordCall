@@ -153,3 +153,21 @@
 "nav.meetings" = "ミーティング";
 "settings.section.general" = "一般";
 "settings.section.transcription" = "文字起こし";
+
+"settings.section.beta" = "ベータ";
+"settings.live.toggle" = "ライブ提案";
+"settings.live.hint" = "録音中、RecordCallはリアルタイムで文字起こしを行い、フローティングパネルに返答の候補を表示します。すべてこのMac内で処理されます。実験的な機能です。画面共有時にパネルが映らないことを確認してください。";
+"settings.live.openSystemSettings" = "システム設定を開く";
+"settings.live.downloading" = "高速文字起こしモデルをダウンロード中…";
+"live.unavailable.needsNewerSystem" = "macOS 26以降が必要です。";
+"live.unavailable.deviceNotEligible" = "このMacはApple Intelligenceに対応していません。";
+"live.unavailable.intelligenceDisabled" = "システム設定でApple Intelligenceがオフになっています。";
+"live.unavailable.modelNotReady" = "Apple Intelligenceのモデルをダウンロード中です。";
+"live.unavailable.unknown" = "Apple Intelligenceのモデルを利用できません。";
+"live.panel.title" = "ライブ";
+"live.panel.waiting" = "進行中の文字起こしが終わるとライブが始まります。";
+"live.panel.loading" = "準備中…";
+"live.panel.listening" = "聞き取り中…";
+"live.panel.unsupportedLanguage" = "提案なし：Apple Intelligenceはこの言語に対応していません。";
+"live.panel.failing" = "現在、提案を利用できません。";
+"menu.live.show" = "ライブパネルを表示";

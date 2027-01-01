@@ -153,3 +153,21 @@
 "nav.meetings" = "Vergaderingen";
 "settings.section.general" = "Algemeen";
 "settings.section.transcription" = "Transcriptie";
+
+"settings.section.beta" = "Bèta";
+"settings.live.toggle" = "Live suggesties";
+"settings.live.hint" = "Tijdens een opname transcribeert RecordCall live en stelt het antwoorden voor in een zwevend paneel. Alles blijft op deze Mac. Experimenteel: controleer of het paneel niet zichtbaar is wanneer je je scherm deelt.";
+"settings.live.openSystemSettings" = "Open Systeeminstellingen";
+"settings.live.downloading" = "Het snelle transcriptiemodel wordt gedownload…";
+"live.unavailable.needsNewerSystem" = "Vereist macOS 26 of nieuwer.";
+"live.unavailable.deviceNotEligible" = "Deze Mac ondersteunt Apple Intelligence niet.";
+"live.unavailable.intelligenceDisabled" = "Apple Intelligence staat uit in Systeeminstellingen.";
+"live.unavailable.modelNotReady" = "Het Apple Intelligence-model wordt nog gedownload.";
+"live.unavailable.unknown" = "Het Apple Intelligence-model is niet beschikbaar.";
+"live.panel.title" = "Live";
+"live.panel.waiting" = "Live start zodra de lopende transcriptie klaar is.";
+"live.panel.loading" = "Voorbereiden…";
+"live.panel.listening" = "Luistert…";
+"live.panel.unsupportedLanguage" = "Geen suggesties: Apple Intelligence ondersteunt deze taal niet.";
+"live.panel.failing" = "Suggesties zijn even niet beschikbaar.";
+"menu.live.show" = "Toon livepaneel";
