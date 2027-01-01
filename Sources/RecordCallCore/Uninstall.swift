@@ -41,13 +41,15 @@ public struct UninstallPlan: Equatable, Sendable {
 
     /// Shell script that waits for the app to quit, then forgets its preferences and its
     /// permissions (microphone, computer audio). Done afterwards because a quitting app
-    /// still writes its preferences. Nil if the identifier is not one we would hand to a shell.
+    /// still writes its preferences; the file is removed too, since an emptied domain can
+    /// leave an empty one behind. Nil if the identifier is not one we would hand to a shell.
     public static func cleanupScript(bundleID: String, pid: Int32) -> String? {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-"))
         guard !bundleID.isEmpty, bundleID.unicodeScalars.allSatisfy(allowed.contains) else { return nil }
         return """
         while kill -0 \(pid) 2>/dev/null; do sleep 0.2; done
         /usr/bin/defaults delete \(bundleID) >/dev/null 2>&1
+        /bin/rm -f "$HOME/Library/Preferences/\(bundleID).plist"
         /usr/bin/tccutil reset All \(bundleID) >/dev/null 2>&1
         exit 0
         """

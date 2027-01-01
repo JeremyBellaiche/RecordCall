@@ -94,6 +94,7 @@ private struct FakeMac {
     let lines = script.split(separator: "\n").map(String.init)
     #expect(lines.first == "while kill -0 4242 2>/dev/null; do sleep 0.2; done")
     #expect(lines.contains("/usr/bin/defaults delete \(bundleID) >/dev/null 2>&1"))
+    #expect(lines.contains("/bin/rm -f \"$HOME/Library/Preferences/\(bundleID).plist\""))
     #expect(lines.contains("/usr/bin/tccutil reset All \(bundleID) >/dev/null 2>&1"))
 }
 
