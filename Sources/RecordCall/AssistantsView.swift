@@ -8,6 +8,8 @@ import SwiftUI
 @MainActor
 final class AssistantsModel: ObservableObject {
     @Published private(set) var states: [Assistant: AssistantState] = [:]
+    /// The assistants whose file holds our entry, installed or not.
+    @Published private(set) var entries: Set<Assistant> = []
     @Published private(set) var notice = ""
     @Published private(set) var noticeIsError = false
     @Published private(set) var copied = false
@@ -48,6 +50,16 @@ final class AssistantsModel: ObservableObject {
         var next: [Assistant: AssistantState] = [:]
         for assistant in Assistant.allCases { next[assistant] = connector.state(of: assistant) }
         if next != states { states = next }
+        let held = Set(Assistant.allCases.filter { connector.hasEntry($0) })
+        if held != entries { entries = held }
+    }
+
+    /// The section comes on screen: the messages of an earlier visit are no longer news.
+    func sectionAppeared() {
+        notice = ""
+        noticeIsError = false
+        copied = false
+        refresh()
     }
 
     /// Adds the entry, or repairs one that points to an old place.
@@ -63,6 +75,10 @@ final class AssistantsModel: ObservableObject {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(AssistantConfigSnippet.json(command: helperPath), forType: .string)
         copied = true
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            self?.copied = false
+        }
     }
 
     private func apply(_ assistant: Assistant, _ change: () throws -> Void) {
@@ -86,11 +102,6 @@ struct AssistantsSection: View {
     @ObservedObject var model: AssistantsModel
 
     var body: some View {
-        Text(tr("settings.assistants.intro"))
-            .foregroundStyle(Theme.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, -16)
-            .onAppear { model.refresh() }
         SettingsGroup(footer: tr("settings.assistants.privacy")) {
             ForEach(Array(Assistant.allCases.enumerated()), id: \.element) { index, assistant in
                 if index > 0 { SettingsDivider() }
@@ -102,6 +113,7 @@ struct AssistantsSection: View {
                 SettingsNote(text: model.notice, tint: model.noticeIsError ? .orange : Theme.secondary)
             }
         }
+        .onAppear { model.sectionAppeared() }
         SettingsGroup {
             SettingsRow {
                 Text(tr("settings.assistants.other"))
@@ -131,7 +143,10 @@ struct AssistantsSection: View {
             Spacer(minLength: 12)
             switch state {
             case .notInstalled:
-                EmptyView()
+                // Uninstalled, but its file still launches our server.
+                if model.entries.contains(assistant) {
+                    Button(tr("settings.assistants.remove")) { model.disconnect(assistant) }
+                }
             case .notConnected:
                 Button(tr("settings.assistants.add", assistant.displayName)) { model.connect(assistant) }
                     .disabled(model.isTranslocated)

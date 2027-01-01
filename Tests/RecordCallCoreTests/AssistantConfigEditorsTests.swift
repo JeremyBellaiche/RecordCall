@@ -257,3 +257,120 @@ args = ["run", "main.py"]
     let text = "[mcp_servers]\nrecordcall_old = { command = \"/a\" }\n\n[other]\nrecordcall = 1\n# mcp_servers.recordcall.command = \"/x\"\n"
     #expect(try CodexConfigEditor.adding(command: helper, to: text).hasPrefix(text))
 }
+
+// MARK: - Leaving the rest of the file as it is
+
+private let claudeHandWritten = """
+{
+    "zeta": 1.1,
+    "preferences": { "ratio": 72.35, "sidebarMode": "chat" },
+    "alpha": [1,2,
+              3],
+    "mcpServers": {
+        "whatsapp": { "command": "/usr/local/bin/uv", "args": ["run"] }
+    }
+}
+
+"""
+
+@Test func claudeAddingLeavesEveryOtherCharacterAlone() throws {
+    let added = try ClaudeConfigEditor.adding(command: helper, to: claudeHandWritten)
+    #expect(ClaudeConfigEditor.command(in: added) == helper)
+    for line in claudeHandWritten.components(separatedBy: "\n").dropLast(4) {
+        #expect(added.contains(line + "\n"), "\(line)")
+    }
+    #expect(added.contains("\"whatsapp\": { \"command\": \"/usr/local/bin/uv\", \"args\": [\"run\"] }"))
+    #expect(added.hasPrefix("{\n    \"zeta\": 1.1,\n"))
+    #expect(added.hasSuffix("        }\n    }\n}\n"))
+    // Our entry follows the file's own indentation.
+    #expect(added.contains("\n        \"recordcall\": {\n            \"args\": [],\n            \"command\": \"\(helper)\"\n        }\n    }\n}"))
+}
+
+@Test func claudeAddThenRemoveIsIdentity() throws {
+    let withoutServers = "{\n  \"preferences\": { \"ratio\": 72.35 },\n  \"zeta\": 1.1\n}\n"
+    let compact = #"{"a":1.1,"mcpServers":{"x":{"command":"/x"}}}"#
+    let compactWithoutServers = #"{"a":1.1}"#
+    let tabs = "{\n\t\"a\": 1,\n\t\"mcpServers\": {\n\t\t\"x\": {\"command\": \"/x\"}\n\t}\n}"
+    let windows = "{\r\n  \"a\": 1.1\r\n}\r\n"
+    for original in [claudeHandWritten, withoutServers, compact, compactWithoutServers, tabs, windows, "{}", "{ }\n"] {
+        let added = try ClaudeConfigEditor.adding(command: helper, to: original)
+        #expect(ClaudeConfigEditor.command(in: added) == helper, "\(original)")
+        #expect(try ClaudeConfigEditor.removing(from: added) == original, "\(original)")
+        // Replacing a stale entry changes nothing else either.
+        let stale = try ClaudeConfigEditor.adding(command: "/old/recordcall-mcp", to: original)
+        #expect(try ClaudeConfigEditor.adding(command: helper, to: stale) == added, "\(original)")
+    }
+    #expect(try ClaudeConfigEditor.adding(command: helper, to: windows).contains("\r\n  \"mcpServers\": {\r\n"))
+    #expect(!(try ClaudeConfigEditor.adding(command: helper, to: withoutServers).contains("\r")))
+}
+
+@Test func claudeRemovingWithoutOurEntryReturnsTheSameText() throws {
+    #expect(try ClaudeConfigEditor.removing(from: claudeHandWritten) == claudeHandWritten)
+}
+
+@Test func claudeKeyNamedLikeOursElsewhereIsNotTouched() throws {
+    let tricky = #"{"note": "see \"mcpServers\" and {\"recordcall\": 1}", "other": {"recordcall": {"command": "/not-ours"}}, "mcpServers": {"x": {"recordcall": 2}}}"#
+    #expect(ClaudeConfigEditor.command(in: tricky) == nil)
+    let added = try ClaudeConfigEditor.adding(command: helper, to: tricky)
+    #expect(ClaudeConfigEditor.command(in: added) == helper)
+    #expect(try ClaudeConfigEditor.removing(from: added) == tricky)
+}
+
+// MARK: - TOML details
+
+@Test func arrayContinuationLineIsNotATableHeader() throws {
+    let text = """
+    [mcp_servers.recordcall]
+    command = "/old/recordcall-mcp"
+    args = [
+      "a",
+      ["nested"]
+    ]
+    note = \"\"\"
+    [not.a.table]
+    \"\"\"
+
+    [mcp_servers.whatsapp]
+    command = "/uv"
+    args = [
+    ["mcp_servers.recordcall"]
+    ]
+
+    """
+    #expect(CodexConfigEditor.removing(from: text) == """
+    [mcp_servers.whatsapp]
+    command = "/uv"
+    args = [
+    ["mcp_servers.recordcall"]
+    ]
+
+    """)
+}
+
+@Test func removingTheFirstBlockLeavesNoLeadingBlankLine() throws {
+    let text = "[mcp_servers.recordcall]\ncommand = \"/old\"\n\n[mcp_servers.whatsapp]\ncommand = \"/uv\"\n"
+    #expect(CodexConfigEditor.removing(from: text) == "[mcp_servers.whatsapp]\ncommand = \"/uv\"\n")
+}
+
+@Test func windowsLineEndingsAreKept() throws {
+    let original = "model = \"gpt-5\"\r\n\r\n[mcp_servers.whatsapp]\r\ncommand = \"/uv\"\r\n"
+    let added = try CodexConfigEditor.adding(command: helper, to: original)
+    #expect(added == original + "\r\n[mcp_servers.recordcall]\r\ncommand = \"\(helper)\"\r\nargs = []\r\n")
+    #expect(CodexConfigEditor.command(in: added) == helper)
+    #expect(CodexConfigEditor.removing(from: added) == original)
+}
+
+@Test func tomlEscapesAreDecoded() throws {
+    let text = "[mcp_servers.recordcall]\ncommand = \"/Users/Jos\\u00E9/a\\tb/\\U0001F600\"\n"
+    #expect(CodexConfigEditor.command(in: text) == "/Users/José/a\tb/😀")
+}
+
+@Test func controlCharactersInThePathAreEscaped() throws {
+    let odd = "/Users/me/a\tb\nc\u{7}/RecordCall.app/Contents/MacOS/recordcall-mcp"
+    let added = try CodexConfigEditor.adding(command: odd, to: codexExisting)
+    #expect(CodexConfigEditor.command(in: added) == odd)
+    #expect(added.components(separatedBy: "\n").count == codexExisting.components(separatedBy: "\n").count + 4)
+    #expect(!added.contains("\t"))
+    #expect(CodexConfigEditor.removing(from: added) == codexExisting)
+    #expect(ClaudeConfigEditor.command(in: try ClaudeConfigEditor.adding(command: odd, to: claudeHandWritten)) == odd)
+}

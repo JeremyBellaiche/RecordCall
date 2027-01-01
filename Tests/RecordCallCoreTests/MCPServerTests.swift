@@ -14,6 +14,7 @@ private func date(day: Int, hour: Int = 14, minute: Int = 30) -> Date {
 
 private struct Bench {
     let root: URL
+    let fallbackParent: URL
     let store: MeetingStore
     let server: MCPServer
 
@@ -25,7 +26,8 @@ private struct Bench {
         defaults.removePersistentDomain(forName: name)
         let settings = AppSettings(defaults: defaults)
         settings.meetingsFolder = root
-        store = MeetingStore(settings: settings, fallbackRoot: base.appendingPathComponent("Repli"), timeZone: paris)
+        fallbackParent = base.appendingPathComponent("Documents")
+        store = MeetingStore(settings: settings, fallbackRoot: fallbackParent.appendingPathComponent("Repli"), timeZone: paris)
         server = MCPServer(store: store, version: "1.2.3", timeZone: paris)
     }
 
@@ -252,4 +254,117 @@ private func errorCode(_ answer: [String: Any]) -> Int? {
     #expect(try bench.meetings("list_meetings").isEmpty)
     try bench.add(day: 29)
     #expect(try bench.meetings("list_meetings").count == 1)
+}
+
+@Test func dateTimeWithoutOffsetIsReadInTheLocalZone() throws {
+    let bench = Bench()
+    for day in 27...29 { try bench.add(day: day) }
+    #expect(try bench.meetings("list_meetings", ["from": "2026-12-28T14:30:00"]).count == 2)
+    #expect(try bench.meetings("list_meetings", ["from": "2026-12-28T14:31"]).count == 1)
+    #expect(try bench.meetings("list_meetings", ["to": "2026-12-28T14:30:00"]).count == 2)
+}
+
+@Test func negativeLimitIsClampedToOne() throws {
+    let bench = Bench()
+    for day in 27...29 { try bench.add(day: day) }
+    #expect(try bench.meetings("list_meetings", ["limit": -5]).count == 1)
+    #expect(try bench.meetings("search_meetings", ["query": "bonjour", "limit": -5]).count == 1)
+}
+
+/// The chosen folder is readable but the default one in Documents is hidden by macOS:
+/// the answer says that meetings saved there are missing, instead of staying silent.
+@Test func hiddenDefaultFolderIsMentioned() throws {
+    let bench = Bench()
+    try bench.add(day: 29)
+    func warning(_ tool: String, _ arguments: [String: Any] = [:]) throws -> String? {
+        let (text, isError) = try bench.call(tool, arguments)
+        #expect(!isError)
+        return (try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])?["warning"] as? String
+    }
+    #expect(try warning("list_meetings") == nil)
+    try FileManager.default.createDirectory(at: bench.fallbackParent, withIntermediateDirectories: true)
+    try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: bench.fallbackParent.path)
+    defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: bench.fallbackParent.path) }
+    #expect(try warning("list_meetings")?.contains("Files and Folders") == true)
+    #expect(try warning("search_meetings", ["query": "bonjour"])?.contains("Files and Folders") == true)
+    #expect(try bench.meetings("list_meetings").count == 1)
+    let (text, isError) = try bench.call("get_meeting", ["id": UUID().uuidString])
+    #expect(isError)
+    #expect(text.contains("Files and Folders"))
+}
+
+// MARK: - Protocol revision 2026-07-28 (no handshake: every request carries its version)
+
+private var modernMeta: [String: Any] {
+    [
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": ["name": "test", "version": "0"],
+        "io.modelcontextprotocol/clientCapabilities": [String: Any](),
+    ]
+}
+
+@Test func discoverDescribesTheServer() throws {
+    let answer = try Bench().send("server/discover", id: "discover-1", params: ["_meta": modernMeta])
+    let result = try #require(answer["result"] as? [String: Any])
+    #expect(result["resultType"] as? String == "complete")
+    #expect((result["supportedVersions"] as? [String])?.first == "2026-07-28")
+    #expect((result["supportedVersions"] as? [String])?.contains("2025-06-18") == true)
+    #expect((result["capabilities"] as? [String: Any])?["tools"] != nil)
+    #expect((result["ttlMs"] as? Int ?? -1) >= 0)
+    #expect(["public", "private"].contains(result["cacheScope"] as? String ?? ""))
+    let info = try #require((result["_meta"] as? [String: Any])?["io.modelcontextprotocol/serverInfo"] as? [String: Any])
+    #expect(info["name"] as? String == "recordcall")
+    #expect(info["version"] as? String == "1.2.3")
+}
+
+@Test func modernResultsCarryResultTypeAndCachingHints() throws {
+    let bench = Bench()
+    try bench.add(day: 29)
+    let list = try #require(try bench.send("tools/list", params: ["_meta": modernMeta])["result"] as? [String: Any])
+    #expect(list["resultType"] as? String == "complete")
+    #expect((list["tools"] as? [[String: Any]])?.count == 3)
+    #expect((list["ttlMs"] as? Int ?? -1) >= 0)
+    #expect(list["cacheScope"] != nil)
+    let call = try #require(try bench.send("tools/call", params: ["name": "list_meetings", "arguments": [String: Any](), "_meta": modernMeta])["result"] as? [String: Any])
+    #expect(call["resultType"] as? String == "complete")
+    #expect(call["isError"] as? Bool == false)
+    // What was said in a meeting is the user's own and changes: never cached as public.
+    #expect(call["ttlMs"] as? Int == 0)
+    #expect(call["cacheScope"] as? String == "private")
+    #expect(((call["_meta"] as? [String: Any])?["io.modelcontextprotocol/serverInfo"] as? [String: Any])?["name"] as? String == "recordcall")
+}
+
+@Test func unsupportedModernVersionListsTheSupportedOnes() throws {
+    var meta = modernMeta
+    meta["io.modelcontextprotocol/protocolVersion"] = "1900-01-01"
+    for method in ["server/discover", "tools/list"] {
+        let error = try #require(try Bench().send(method, params: ["_meta": meta])["error"] as? [String: Any])
+        #expect(error["code"] as? Int == -32022)
+        let data = try #require(error["data"] as? [String: Any])
+        #expect(data["requested"] as? String == "1900-01-01")
+        #expect((data["supported"] as? [String])?.contains("2026-07-28") == true)
+    }
+}
+
+@Test func modernRequestWithoutCapabilitiesIsMalformed() throws {
+    var meta = modernMeta
+    meta["io.modelcontextprotocol/clientCapabilities"] = nil
+    #expect(errorCode(try Bench().send("tools/list", params: ["_meta": meta])) == -32602)
+    #expect(errorCode(try Bench().send("server/discover")) == -32602)
+}
+
+@Test func handshakeEraAnswersKeepTheirShape() throws {
+    let bench = Bench()
+    let list = try #require(try bench.send("tools/list")["result"] as? [String: Any])
+    #expect(list["resultType"] == nil)
+    #expect(list["ttlMs"] == nil)
+    // A client that negotiated an older revision may still send _meta without a version.
+    let call = try #require(try bench.send("tools/call", params: ["name": "list_meetings", "_meta": ["progressToken": 1]])["result"] as? [String: Any])
+    #expect(call["resultType"] == nil)
+    #expect(call["isError"] as? Bool == false)
+}
+
+/// ping was removed from the 2026-07-28 revision.
+@Test func pingIsNotPartOfTheModernRevision() throws {
+    #expect(errorCode(try Bench().send("ping", params: ["_meta": modernMeta])) == -32601)
 }

@@ -71,7 +71,32 @@ public struct Meeting: Codable, Equatable, Identifiable, Sendable {
         self.webhookDelivered = false
     }
 
-    public var title: String {
+    public var title: String { Self.title(appShortName: appShortName) }
+
+    static func title(appShortName: String?) -> String {
         appShortName.map { tr("meeting.titleWithApp", $0) } ?? tr("meeting.title")
     }
+}
+
+/// A meeting without its transcript: what a list needs.
+public struct MeetingHeader: Decodable, Equatable, Identifiable, Sendable {
+    public let id: UUID
+    public var appName: String?
+    public var appShortName: String?
+    public var startedAt: Date
+    public var durationSeconds: Int
+    public var language: String?
+    public var status: MeetingStatus
+
+    public init(_ meeting: Meeting) {
+        id = meeting.id
+        appName = meeting.appName
+        appShortName = meeting.appShortName
+        startedAt = meeting.startedAt
+        durationSeconds = meeting.durationSeconds
+        language = meeting.language
+        status = meeting.status
+    }
+
+    public var title: String { Meeting.title(appShortName: appShortName) }
 }

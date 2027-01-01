@@ -55,13 +55,22 @@ public struct AssistantConnector: @unchecked Sendable {
 
     public func state(of assistant: Assistant) -> AssistantState {
         guard isInstalled(assistant) else { return .notInstalled }
+        guard let command = command(of: assistant) else { return .notConnected }
+        return command == helperPath ? .connected : .needsRepair
+    }
+
+    /// True when the assistant's file holds our entry, even if the assistant itself is gone:
+    /// the entry can then still be removed.
+    public func hasEntry(_ assistant: Assistant) -> Bool {
+        command(of: assistant) != nil
+    }
+
+    private func command(of assistant: Assistant) -> String? {
         let text = try? read(assistant)
-        let command: String? = switch assistant {
+        return switch assistant {
         case .claude: ClaudeConfigEditor.command(in: text)
         case .chatgpt: CodexConfigEditor.command(in: text)
         }
-        guard let command else { return .notConnected }
-        return command == helperPath ? .connected : .needsRepair
     }
 
     /// Writes our entry, replacing a stale one. Throws `ConfigEditError.invalidFormat` when the
@@ -98,6 +107,16 @@ public struct AssistantConnector: @unchecked Sendable {
 
     // MARK: - Private
 
+    /// The file behind a chain of symbolic links, even when it does not exist yet.
+    private func resolved(_ url: URL) -> URL {
+        var current = url
+        for _ in 0..<16 {
+            guard let target = try? fileManager.destinationOfSymbolicLink(atPath: current.path) else { break }
+            current = URL(fileURLWithPath: target, relativeTo: current.deletingLastPathComponent()).standardizedFileURL
+        }
+        return current
+    }
+
     /// The file's text; nil when there is no file. A file that is not UTF-8 text is refused
     /// rather than decoded approximately and written back damaged.
     private func read(_ assistant: Assistant) throws -> String? {
@@ -110,7 +129,7 @@ public struct AssistantConnector: @unchecked Sendable {
     /// symbolic link if it is one, keeping its permissions (these files can hold tokens).
     private func write(_ text: String, for assistant: Assistant) throws {
         let url = assistant.configURL(home: home)
-        let destination = url.resolvingSymlinksInPath()
+        let destination = resolved(url)
         let folder = destination.deletingLastPathComponent()
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
 

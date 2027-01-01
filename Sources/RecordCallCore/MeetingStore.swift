@@ -26,12 +26,25 @@ public struct MeetingStore: @unchecked Sendable {
         !isUsable(settings.meetingsFolder)
     }
 
-    /// True when the meetings folder cannot be read for lack of permission (for example
-    /// access to the Documents folder denied by macOS). A denied parent makes the folder look
-    /// missing, so when it is not found we ask its parents: the first one that answers decides.
-    /// A folder that is simply not there yet, in a readable place, is not unreadable.
+    /// True when the meetings folder is there but cannot be listed, whatever the reason, or
+    /// is hidden for lack of permission (for example access to the Documents folder denied by
+    /// macOS). A folder that is simply not there yet, in a readable place, is not unreadable.
     public var meetingsFolderUnreadable: Bool {
-        var folder = settings.meetingsFolder.standardizedFileURL
+        unreadable(settings.meetingsFolder)
+    }
+
+    /// The same for the fallback folder, when it is not the chosen one: meetings saved
+    /// there while the chosen folder was unavailable would be missing from the lists.
+    public var fallbackFolderUnreadable: Bool {
+        guard fallbackRoot.standardizedFileURL.path != settings.meetingsFolder.standardizedFileURL.path else { return false }
+        return unreadable(fallbackRoot)
+    }
+
+    /// A denied parent makes a folder look missing, so when it is not found we ask its
+    /// parents: the first one that answers decides.
+    private func unreadable(_ root: URL) -> Bool {
+        var folder = root.standardizedFileURL
+        var isRoot = true
         while true {
             do {
                 _ = try fileManager.contentsOfDirectory(atPath: folder.path)
@@ -39,9 +52,11 @@ public struct MeetingStore: @unchecked Sendable {
             } catch {
                 let failure = error as NSError
                 if failure.domain == NSCocoaErrorDomain, failure.code == NSFileReadNoPermissionError { return true }
+                if isRoot, fileManager.fileExists(atPath: folder.path) { return true }
                 let parent = folder.deletingLastPathComponent()
                 if parent.path == folder.path { return false }
                 folder = parent
+                isRoot = false
             }
         }
     }
@@ -90,7 +105,43 @@ public struct MeetingStore: @unchecked Sendable {
         all()
     }
 
+    /// Every meeting without its transcript, most recent first: cheaper than `allMeetings`
+    /// when only the list is needed.
+    public func headers() -> [MeetingHeader] {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return meetingFiles()
+            .compactMap { try? decoder.decode(MeetingHeader.self, from: $0) }
+            .sorted { $0.startedAt > $1.startedAt }
+    }
+
+    /// One meeting by its id. Only the file that mentions the id is decoded.
+    public func meeting(id: UUID) -> Meeting? {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let spellings = [id.uuidString, id.uuidString.lowercased()].map { Data($0.utf8) }
+        for data in meetingFiles() where spellings.contains(where: { data.range(of: $0) != nil }) {
+            if let meeting = try? decoder.decode(Meeting.self, from: data), meeting.id == id { return meeting }
+        }
+        return nil
+    }
+
     // MARK: - Private
+
+    /// The raw `meeting.json` of every meeting folder, in both roots.
+    private func meetingFiles() -> [Data] {
+        var seen = Set<String>()
+        var result: [Data] = []
+        for root in [settings.meetingsFolder, fallbackRoot] where seen.insert(root.standardizedFileURL.path).inserted {
+            let folders = (try? fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
+            for folder in folders {
+                if let data = try? Data(contentsOf: folder.appendingPathComponent(Self.meetingFileName)) {
+                    result.append(data)
+                }
+            }
+        }
+        return result
+    }
 
     private func all() -> [(Meeting, folder: URL)] {
         var seen = Set<String>()

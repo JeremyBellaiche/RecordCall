@@ -256,7 +256,14 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                Text(section.title).font(.system(size: 20, weight: .semibold))
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(section.title).font(.system(size: 20, weight: .semibold))
+                    if section == .assistants {
+                        Text(tr("settings.assistants.intro"))
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 switch section {
                 case .general, .permissions:
                     folder

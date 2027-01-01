@@ -179,6 +179,32 @@ private let originals: [Assistant: String] = [
     }
 }
 
+/// A link whose target does not exist yet (dotfiles not checked out): the target is created.
+@Test func danglingSymlinkIsWrittenThrough() throws {
+    let desk = Desk()
+    let target = desk.home.appendingPathComponent("dotfiles/codex/config.toml")
+    try desk.fileManager.createDirectory(at: desk.config(.chatgpt).deletingLastPathComponent(), withIntermediateDirectories: true)
+    try desk.fileManager.createSymbolicLink(atPath: desk.config(.chatgpt).path, withDestinationPath: "../dotfiles/codex/config.toml")
+    try desk.connector().connect(.chatgpt)
+    let kind = try desk.fileManager.attributesOfItem(atPath: desk.config(.chatgpt).path)[.type] as? FileAttributeType
+    #expect(kind == .typeSymbolicLink)
+    #expect(CodexConfigEditor.command(in: try desk.read(target)) == helper)
+    #expect(desk.connector().state(of: .chatgpt) == .connected)
+}
+
+/// The assistant was uninstalled but its file still launches our server: it can be removed.
+@Test func entryIsSeenEvenWhenTheAssistantIsNotInstalled() throws {
+    let desk = Desk()
+    for assistant in Assistant.allCases {
+        #expect(desk.connector(installed: []).hasEntry(assistant) == false)
+        try desk.connector().connect(assistant)
+        #expect(desk.connector(installed: []).state(of: assistant) == .notInstalled)
+        #expect(desk.connector(installed: []).hasEntry(assistant))
+        try desk.connector(installed: []).disconnect(assistant)
+        #expect(desk.connector(installed: []).hasEntry(assistant) == false)
+    }
+}
+
 @Test func translocatedPathIsDetected() {
     #expect(AssistantConnector.isTranslocated("/private/var/folders/x/T/AppTranslocation/ABC/d/RecordCall.app/Contents/MacOS/recordcall-mcp"))
     #expect(!AssistantConnector.isTranslocated("/Applications/RecordCall.app/Contents/MacOS/recordcall-mcp"))
