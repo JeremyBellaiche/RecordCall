@@ -24,9 +24,83 @@ SwiftPM package, no Xcode project.
 - App: `scripts/build-app.sh` writes `build/RecordCall.app`.
 - Local diagnostics: `RECORDCALL_DIAGNOSTICS=1 scripts/build-app.sh` keeps the commands
   `--render-ui`, `--record-test`, `--transcribe-test`, `--webhook-test` and `--dump-mic`
-  (see `Sources/RecordCall/main.swift`). Use `--render-ui` to check a UI change on a picture
-  instead of assuming it looks right.
+  (see `Sources/RecordCall/main.swift`).
+- UI check: `build/RecordCall.app/Contents/MacOS/RecordCall --render-ui <meetings folder> <output folder>`
+  draws the main window and the menu bar panel into PNGs, in dark and in light. Look at them
+  instead of assuming a UI change looks right.
 - Disk image: `scripts/package-dmg.sh`, after the build.
+
+## Swift conventions
+
+- `RecordCallCore` compiles in Swift 6 mode: its public types are `Sendable`, and the compiler
+  enforces it. `RecordCallAudio` and `RecordCall` are in Swift 5 mode.
+- Tests use Swift Testing (`@Test`, `#expect`), not XCTest.
+- Every user-facing text goes through `tr("key", ...)` (`L10n.swift`), never a literal string.
+  Values written to files or sent to the webhook (`Speaker`, `MeetingStatus` raw values) are
+  not translated.
+- Logic that does not need the system is written in `RecordCallCore` and tested there, rather
+  than inside a view or a controller.
+
+## Compatibility
+
+Installed copies update themselves, over the files of the previous version. Three formats are
+read by something other than today's code:
+
+- **Meetings on disk**: one folder per meeting, described by `meeting.json`, with its Markdown
+  transcript and audio. A new field is optional and decodes when absent; no field is renamed or
+  removed; a meeting written by an older version must still open.
+- **Settings** in `UserDefaults` (`AppSettings`): keep the existing keys and their meaning. A
+  setting that changes shape reads the old value.
+- **Webhook payload** (`WebhookPayload`), documented in the wiki and consumed by the users' own
+  tools: fields are only ever added, never renamed, removed or retyped, and an absent value goes
+  out as `null`. A change that breaks this needs a new `schemaVersion` and the user's agreement.
+
+Each of these changes comes with a test that reads the old form.
+
+## Generated files
+
+These are outputs. Change the script, run it, and commit the script and its result together;
+never retouch the result by hand.
+
+- `Sources/RecordCallCore/Resources/room.jpg` and `room-light.jpg`: `python3 scripts/render-room.py`
+  and `... --light`. The script prints the floor line: `ConcreteRoom.floorLine` in `Theme.swift`
+  must match it.
+- `Resources/AppIcon.icns`: `swift scripts/make-icon.swift <out.iconset>`, then `iconutil -c icns`.
+- `Resources/dmg-background.tiff`: `swift scripts/make-dmg-background.swift`.
+- `Resources/dmg-DS_Store`: `scripts/make-dmg-layout.sh`. It drives Finder and opens a window:
+  ask before running it. Its icon positions must match the ones in `make-dmg-background.swift`.
+- `docs/images/*.png`: the README screenshots, rendered with `--render-ui` in English. Render
+  them again when the screen they show changes.
+
+## Design
+
+- The identity is the concrete room: a rendered room behind the window, glass panels, the
+  record orb standing on the floor. New screens belong in that room; they do not bring a
+  style of their own.
+- `Theme.swift` is the only source of colours, sizes and shared components (`Theme.ink`,
+  `Theme.secondary`, `GlassButtonStyle`, `Pill`...). No colour literal in a view: add a named
+  colour to `Theme` if one is missing.
+- Every colour has a dark and a light value (`Theme.adaptive`). Check both appearances:
+  `--render-ui` writes each screen twice.
+- Lists and groups are drawn by the app, without the system selection blue or the stock
+  grouped-form look.
+- Red (`Theme.record`) means recording, and nothing else.
+
+## Versions
+
+- The version is `major.minor` from `Resources/Info.plist` plus the CI run number, computed by
+  the workflow. Never set the third figure or `CFBundleVersion` by hand.
+- Changing `major.minor` in `Info.plist` is the user's decision.
+- No tag and no GitHub release by hand: the workflow creates both.
+
+## Done means
+
+- `scripts/test.sh` passes, and the new logic has tests.
+- For a UI change: rendered with `--render-ui` and looked at, in dark and in light.
+- For a new text: present in the ten languages.
+- The summary says what could not be verified from here, which is usually what needs a real
+  call: detection, microphone and system audio capture, the macOS permission prompts, an
+  update installing over the previous version.
 
 ## Branches
 
