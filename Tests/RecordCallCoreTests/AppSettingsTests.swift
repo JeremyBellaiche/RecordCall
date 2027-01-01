@@ -56,3 +56,14 @@ private func freshDefaults() -> UserDefaults {
     #expect(ModelCatalog.model(id: ModelCatalog.defaultID)?.id == "large-v3-turbo")
     #expect(ModelCatalog.model(id: "inconnu") == nil)
 }
+
+@Test func usableModelFallsBackToOneOnDisk() {
+    // On disk: kept.
+    #expect(ModelCatalog.usableID(selected: "small", downloaded: ["small", "large-v3"]) == "small")
+    // Nothing on disk: kept, it is downloaded on first use.
+    #expect(ModelCatalog.usableID(selected: "large-v3", downloaded: []) == "large-v3")
+    // Not on disk: the recommended one first, then the most accurate.
+    #expect(ModelCatalog.usableID(selected: "large-v3", downloaded: ["small", "large-v3-turbo"]) == "large-v3-turbo")
+    #expect(ModelCatalog.usableID(selected: "large-v3-turbo", downloaded: ["small", "large-v3"]) == "large-v3")
+    #expect(ModelCatalog.usableID(selected: "large-v3-turbo", downloaded: ["small"]) == "small")
+}

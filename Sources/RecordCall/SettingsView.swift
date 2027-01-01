@@ -54,6 +54,9 @@ final class SettingsModel: ObservableObject {
         usedFallbackFolder = store.usedFallbackFolder
         ignoredApps = settings.ignoredApps
         downloaded = Set(ModelCatalog.all.filter { engine.isDownloaded($0) }.map(\.id))
+        // A selection that is not on disk gives way to a model that is.
+        let usable = ModelCatalog.usableID(selected: settings.modelID, downloaded: downloaded)
+        if modelID != usable { modelID = usable }
     }
 
     var webhookIsInvalid: Bool {
