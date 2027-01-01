@@ -12,6 +12,8 @@ public struct WebhookPayload: Equatable, Sendable {
     public var durationSeconds: Int
     public var language: String?
     public var segments: [Segment]
+    /// Real names given to the other voices, keyed by the segments' `voice` number.
+    public var speakerNames: [String: String]
     public var markdown: String
 
     public init(meeting: Meeting, markdown: String, test: Bool = false) {
@@ -23,6 +25,7 @@ public struct WebhookPayload: Equatable, Sendable {
         durationSeconds = meeting.durationSeconds
         language = meeting.language
         segments = meeting.segments
+        speakerNames = meeting.speakerNames ?? [:]
         self.markdown = markdown
     }
 
@@ -52,6 +55,7 @@ public struct WebhookPayload: Equatable, Sendable {
             duration_seconds: durationSeconds,
             language: language,
             segments: segments,
+            speaker_names: speakerNames,
             markdown: markdown
         )
         let encoder = JSONEncoder()
@@ -69,6 +73,7 @@ public struct WebhookPayload: Equatable, Sendable {
         let duration_seconds: Int
         let language: String?
         let segments: [Segment]
+        let speaker_names: [String: String]
         let markdown: String
 
         // Written by hand so that missing fields go out as `null` rather than disappearing.
@@ -83,11 +88,12 @@ public struct WebhookPayload: Equatable, Sendable {
             try container.encode(duration_seconds, forKey: .duration_seconds)
             try container.encode(language, forKey: .language)
             try container.encode(segments, forKey: .segments)
+            try container.encode(speaker_names, forKey: .speaker_names)
             try container.encode(markdown, forKey: .markdown)
         }
 
         enum CodingKeys: String, CodingKey {
-            case schema_version, id, test, title, app, started_at, duration_seconds, language, segments, markdown
+            case schema_version, id, test, title, app, started_at, duration_seconds, language, segments, speaker_names, markdown
         }
     }
 }

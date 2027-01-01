@@ -3,6 +3,9 @@
 "speaker.me" = "Eu";
 "speaker.others" = "Outros";
 "speaker.person" = "Pessoa %d";
+"speaker.rename" = "Renomear";
+"speaker.rename.title" = "Quem está falando?";
+"speaker.rename.placeholder" = "Nome";
 "day.today" = "Hoje";
 "day.yesterday" = "Ontem";
 "day.yesterdayAt" = "Ontem, %@";
