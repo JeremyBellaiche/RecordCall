@@ -1,3 +1,4 @@
+#if DEBUG || RECORDCALL_DIAGNOSTICS
 import AVFoundation
 import RecordCallAudio
 import RecordCallCore
@@ -129,3 +130,4 @@ enum Diagnostics {
         }
     }
 }
+#endif

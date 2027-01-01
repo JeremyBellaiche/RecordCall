@@ -1,3 +1,4 @@
+#if DEBUG || RECORDCALL_DIAGNOSTICS
 import AppKit
 import RecordCallCore
 import SwiftUI
@@ -98,3 +99,4 @@ enum UIPreview {
         window.orderOut(nil)
     }
 }
+#endif
