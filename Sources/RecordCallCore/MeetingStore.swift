@@ -26,12 +26,24 @@ public struct MeetingStore: @unchecked Sendable {
         !isUsable(settings.meetingsFolder)
     }
 
-    /// True when the meetings folder exists but its contents cannot be read
-    /// (for example access to the Documents folder denied by macOS).
+    /// True when the meetings folder cannot be read for lack of permission (for example
+    /// access to the Documents folder denied by macOS). A denied parent makes the folder look
+    /// missing, so when it is not found we ask its parents: the first one that answers decides.
+    /// A folder that is simply not there yet, in a readable place, is not unreadable.
     public var meetingsFolderUnreadable: Bool {
-        let root = settings.meetingsFolder
-        guard fileManager.fileExists(atPath: root.path) else { return false }
-        return (try? fileManager.contentsOfDirectory(atPath: root.path)) == nil
+        var folder = settings.meetingsFolder.standardizedFileURL
+        while true {
+            do {
+                _ = try fileManager.contentsOfDirectory(atPath: folder.path)
+                return false
+            } catch {
+                let failure = error as NSError
+                if failure.domain == NSCocoaErrorDomain, failure.code == NSFileReadNoPermissionError { return true }
+                let parent = folder.deletingLastPathComponent()
+                if parent.path == folder.path { return false }
+                folder = parent
+            }
+        }
     }
 
     public func create(app: AudioProcess?, at date: Date) throws -> (Meeting, folder: URL) {

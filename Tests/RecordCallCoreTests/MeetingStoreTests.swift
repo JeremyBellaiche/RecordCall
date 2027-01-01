@@ -140,6 +140,17 @@ private struct Sandbox {
     #expect(box.store.meetingsFolderUnreadable)
 }
 
+/// What macOS does when it denies the Documents folder to a process: the meetings folder
+/// cannot even be seen, so it looks missing.
+@Test func folderInsideUnreadableParentIsReportedUnreadable() throws {
+    let box = Sandbox()
+    _ = try box.store.create(app: teams, at: meetingDate())
+    let parent = box.root.deletingLastPathComponent()
+    try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: parent.path)
+    defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: parent.path) }
+    #expect(box.store.meetingsFolderUnreadable)
+}
+
 @Test func missingMeetingsFolderIsNotReportedUnreadable() {
     #expect(Sandbox().store.meetingsFolderUnreadable == false)
 }
