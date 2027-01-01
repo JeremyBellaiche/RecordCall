@@ -1,5 +1,7 @@
 # RecordCall
 
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJeremyBellaiche%2FRecordCall%2Fbadges%2Fdownloads.json)](https://github.com/JeremyBellaiche/RecordCall/releases)
+
 A macOS menu bar app that notices when a call starts (Teams, Google Meet, Zoom, Slack, or any app that takes the microphone), offers to record it, and transcribes it on your Mac. Audio never leaves the machine. Optionally, the finished transcript is sent to a webhook.
 
 <img src="docs/images/main-window-home.png" alt="RecordCall home screen: a recording lamp standing in a concrete room, the current state, a record button, a search field, the latest meetings and a floating dock" width="820">
@@ -134,6 +136,8 @@ scripts/make-appcast.sh <download URL prefix>   # writes build/appcast.xml, the 
 ```
 
 GitHub Actions runs the tests on every pull request. On `main`, it then builds the app and publishes the disk image as a release (`.github/workflows/ci.yml`). [docs/RELEASING.md](docs/RELEASING.md) explains the release process and how to set up Apple signing and notarization.
+
+The downloads badge at the top counts `RecordCall.dmg` only, across all releases. A daily workflow (`.github/workflows/downloads.yml`) writes the total to `downloads.json` on the `badges` branch.
 
 The release job reads these repository secrets, all optional:
 
