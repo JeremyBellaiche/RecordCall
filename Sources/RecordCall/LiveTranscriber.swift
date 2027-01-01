@@ -24,6 +24,8 @@ final class LiveTranscriber: @unchecked Sendable {
     private var started = false
     private var stopped = false
     private var working = false
+    private var languageLock = LanguageLock()
+    private let debug = ProcessInfo.processInfo.environment["RECORDCALL_DEBUG_LIVE"] != nil
 
     /// A line was transcribed; the second value is the language Whisper heard.
     var onLine: (@MainActor (LiveLine, String) -> Void)?
@@ -68,6 +70,7 @@ final class LiveTranscriber: @unchecked Sendable {
             finished = system.detector.feed(resampled, at: seconds)
         }
         for utterance in finished {
+            if debug { print(String(format: "  live: %@ utterance %.1f-%.1f", speaker == .me ? "mic" : "system", utterance.start, utterance.end)) }
             switch speaker {
             case .others:
                 othersRanges.append(utterance.start...utterance.end)
@@ -76,7 +79,10 @@ final class LiveTranscriber: @unchecked Sendable {
                 var others = othersRanges
                 // The others may still be talking: their utterance in progress counts too.
                 if let start = system.detector.currentStart, start < utterance.end { others.append(start...utterance.end) }
-                if EchoRule.isEcho(micStart: utterance.start, micEnd: utterance.end, others: others) { continue }
+                if EchoRule.isEcho(micStart: utterance.start, micEnd: utterance.end, others: others) {
+                    if debug { print("  live: dropped as echo") }
+                    continue
+                }
             }
             pending = LiveBacklog.trimmed(pending + [(speaker, utterance)])
         }
@@ -94,13 +100,25 @@ final class LiveTranscriber: @unchecked Sendable {
         guard started, !stopped, !working, !pending.isEmpty else { return }
         let (speaker, utterance) = pending.removeFirst()
         working = true
-        let engine = self.engine, model = self.model, language = self.language
+        let engine = self.engine, model = self.model
+        // Automatic detection only until the call's language is known.
+        let language = self.language == .auto
+            ? languageLock.locked.flatMap(TranscriptionLanguage.init(rawValue:)) ?? .auto
+            : self.language
         Task {
-            let result = try? await engine.transcribeLive(utterance.samples, model: model, language: language)
+            let result: (text: String, language: String)?
+            do {
+                result = try await engine.transcribeLive(utterance.samples, model: model, language: language)
+            } catch {
+                NSLog("RecordCall : transcription en direct en échec : %@", String(describing: error))
+                result = nil
+            }
+            if self.debug { print("  live: transcribed [\(result?.language ?? "-")] \"\(result?.text ?? "(failed)")\"") }
             self.queue.async {
                 self.working = false
                 guard !self.stopped else { return }
                 if let result, !result.text.isEmpty {
+                    self.languageLock.record(result.language)
                     let line = LiveLine(speaker: speaker, start: utterance.start, end: utterance.end, text: result.text)
                     let notify = self.onLine
                     Task { @MainActor in notify?(line, result.language) }

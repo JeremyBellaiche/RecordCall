@@ -50,8 +50,24 @@ enum UIPreview {
         mainWindow("window-settings-webhook.png")
         library.settingsSection = .ignoredApps
         mainWindow("window-settings-ignored-apps.png")
+        library.settingsSection = .beta
+        mainWindow("window-settings-beta.png")
+        library.settingsSection = .general
         library.selection = .permissions
         mainWindow("window-permissions-ready.png")
+
+        let live = LiveModel()
+        live.status = .ok
+        live.lines = [
+            LiveLine(speaker: .others, start: 0, end: 4, text: "Franchement, votre prix est au-dessus de ce qu'on a vu ailleurs."),
+            LiveLine(speaker: .me, start: 8, end: 12, text: "Oui, mais chez nous la maintenance est incluse."),
+            LiveLine(speaker: .others, start: 14, end: 18, text: "Sur trois ans, ça fait quand même beaucoup."),
+        ]
+        live.replies = ["Vous disiez que la maintenance était votre premier poste de coût.", "Sur trois ans, que comparez-vous exactement ?"]
+        snapshot(LivePanelView(model: live, close: {}), size: LivePanel.size, appearance: .darkAqua, to: out.appendingPathComponent("live-panel.png"))
+        live.replies = []
+        live.status = .waitingForTranscription
+        snapshot(LivePanelView(model: live, close: {}), size: LivePanel.size, appearance: .darkAqua, to: out.appendingPathComponent("live-panel-waiting.png"))
 
         panel("panel-idle.png")
         library.update(state: .callDetected(AudioProcess(bundleID: "company.thebrowser.dia", name: "Dia")), transcribing: [])

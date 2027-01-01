@@ -51,6 +51,20 @@ private func line(_ speaker: LiveSpeaker, _ text: String, at start: Double = 0) 
     #expect(SuggestionParser.replies(from: "3 ans, c'est long.") == ["3 ans, c'est long."])
 }
 
+@Test func languageLocksOnceHeardTwice() {
+    var lock = LanguageLock()
+    lock.record("fr")
+    #expect(lock.locked == nil)
+    lock.record("en")
+    lock.record("")
+    #expect(lock.locked == nil)
+    lock.record("fr")
+    #expect(lock.locked == "fr")
+    lock.record("en")
+    lock.record("en")
+    #expect(lock.locked == "fr")
+}
+
 @Test func backlogDropsOldest() {
     #expect(LiveBacklog.trimmed([1, 2, 3, 4, 5]) == [3, 4, 5])
     #expect(LiveBacklog.trimmed([1, 2]) == [1, 2])

@@ -41,12 +41,13 @@ final class LiveModel: ObservableObject {
 /// to the end of a recording; nothing it produces is kept.
 @MainActor
 final class LiveSession {
-    static let whisperModel = ModelCatalog.all[0]
+    nonisolated static let whisperModel = ModelCatalog.all[0]
 
     let model = LiveModel()
     private let settings: AppSettings
     private let queue: TranscriptionQueue
     private let provider: SuggestionProvider
+    private let whisperModel: TranscriptionModel
     /// Its own engine: the final transcription keeps its model loaded in the other one.
     private let engine = WhisperEngine()
     private var transcriber: LiveTranscriber?
@@ -57,7 +58,8 @@ final class LiveSession {
     private var streak = FailureStreak()
     private var ready = false
 
-    init(settings: AppSettings, queue: TranscriptionQueue, provider: SuggestionProvider) {
+    init(settings: AppSettings, queue: TranscriptionQueue, provider: SuggestionProvider, whisperModel: TranscriptionModel = LiveSession.whisperModel) {
+        self.whisperModel = whisperModel
         self.settings = settings
         self.queue = queue
         self.provider = provider
@@ -65,19 +67,27 @@ final class LiveSession {
 
     /// Before `recorder.start()`: the recorder hands over a copy of what it captures.
     func attach(to recorder: Recorder) {
-        let transcriber = LiveTranscriber(engine: engine, model: Self.whisperModel, language: settings.language)
-        transcriber.onLine = { [weak self] line, language in self?.received(line, language: language) }
-        transcriber.onMeSpeaking = { [weak self] speaking in self?.meSpeaks(speaking) }
-        recorder.onSamples = { speaker, samples, seconds in transcriber.ingest(speaker, samples, at: seconds) }
-        self.transcriber = transcriber
+        recorder.onSamples = makeSink()
     }
 
-    func start() {
-        let panel = LivePanel(model: model)
-        panel.show()
-        self.panel = panel
+    /// Where the captured audio goes (48 kHz mono, seconds since the start); callable from any thread.
+    func makeSink() -> (LiveSpeaker, [Float], Double) -> Void {
+        let transcriber = LiveTranscriber(engine: engine, model: whisperModel, language: settings.language)
+        transcriber.onLine = { [weak self] line, language in self?.received(line, language: language) }
+        transcriber.onMeSpeaking = { [weak self] speaking in self?.meSpeaks(speaking) }
+        self.transcriber = transcriber
+        return { speaker, samples, seconds in transcriber.ingest(speaker, samples, at: seconds) }
+    }
+
+    func start(showingPanel: Bool = true) {
+        if showingPanel {
+            let panel = LivePanel(model: model)
+            panel.show()
+            self.panel = panel
+        }
         let queue = self.queue
         let engine = self.engine
+        let whisperModel = self.whisperModel
         startup = Task { [weak self] in
             // Two Whisper models never run at once: the queue starts nothing new, and a
             // transcription already running is left to finish first.
@@ -91,7 +101,7 @@ final class LiveSession {
             }
             self?.model.status = .loading
             do {
-                try await engine.prepare(Self.whisperModel)
+                try await engine.prepare(whisperModel)
             } catch {
                 NSLog("RecordCall : modèle du direct indisponible : %@", String(describing: error))
                 self?.model.status = .failing

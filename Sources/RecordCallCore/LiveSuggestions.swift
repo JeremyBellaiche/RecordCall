@@ -111,6 +111,22 @@ public enum SuggestionParser {
     }
 }
 
+/// With automatic detection, Whisper guesses the language again on each short utterance
+/// and sometimes gets it wrong, which garbles the line. Once the same language has been
+/// heard twice, the rest of the call is transcribed in it.
+public struct LanguageLock: Sendable {
+    private var counts: [String: Int] = [:]
+    public private(set) var locked: String?
+
+    public init() {}
+
+    public mutating func record(_ language: String) {
+        guard locked == nil, !language.isEmpty else { return }
+        counts[language, default: 0] += 1
+        if counts[language] == 2 { locked = language }
+    }
+}
+
 /// The live transcript must stay current rather than complete: when utterances
 /// pile up faster than they are transcribed, the oldest are dropped.
 public enum LiveBacklog {
