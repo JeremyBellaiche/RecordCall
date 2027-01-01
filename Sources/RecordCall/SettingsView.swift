@@ -11,6 +11,7 @@ final class SettingsModel: ObservableObject {
     private let store: MeetingStore
     private let engine: WhisperEngine
     private let onIgnoredAppsChanged: () -> Void
+    private let onUninstall: () -> Void
     /// Absent when the app does not update itself (local builds).
     let updates: UpdateController?
     /// A model download is in progress.
@@ -30,12 +31,13 @@ final class SettingsModel: ObservableObject {
     @Published var launchAtLogin: Bool
     @Published var launchAtLoginError = ""
 
-    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, onIgnoredAppsChanged: @escaping () -> Void) {
+    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, onIgnoredAppsChanged: @escaping () -> Void, onUninstall: @escaping () -> Void = {}) {
         self.settings = settings
         self.updates = updates
         self.store = store
         self.engine = engine
         self.onIgnoredAppsChanged = onIgnoredAppsChanged
+        self.onUninstall = onUninstall
         folderPath = settings.meetingsFolder.path
         usedFallbackFolder = store.usedFallbackFolder
         modelID = settings.modelID
@@ -147,6 +149,11 @@ final class SettingsModel: ObservableObject {
             launchAtLoginError = tr("settings.login.error")
         }
         launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    /// Asks for confirmation, then removes the app and everything it left on the Mac.
+    func uninstall() {
+        onUninstall()
     }
 }
 
@@ -270,6 +277,13 @@ struct SettingsView: View {
                     }
                     if let updates = model.updates {
                         UpdatesSection(updates: updates)
+                    }
+                    SettingsGroup(footer: tr("settings.uninstall.hint")) {
+                        SettingsRow {
+                            Text(tr("settings.uninstall.label"))
+                            Spacer()
+                            Button(tr("settings.uninstall.button")) { model.uninstall() }
+                        }
                     }
                 case .transcription:
                     models

@@ -153,3 +153,10 @@
 "nav.meetings" = "ミーティング";
 "settings.section.general" = "一般";
 "settings.section.transcription" = "文字起こし";
+"settings.uninstall.label" = "このMacからRecordCallを削除";
+"settings.uninstall.button" = "アンインストール…";
+"settings.uninstall.hint" = "アプリ、設定、ダウンロード済みの文字起こしモデル、アクセス権、ログイン時の起動を削除します。ミーティングは、指定しないかぎりそのまま残ります。";
+"uninstall.confirm.title" = "RecordCallをアンインストールしますか？";
+"uninstall.confirm.message" = "アプリ、設定、ダウンロード済みの文字起こしモデル、アクセス権がこのMacから削除され、ログイン時に起動しなくなります。ファイルはゴミ箱に移動されます。";
+"uninstall.confirm.meetings" = "ミーティングもゴミ箱に入れる";
+"uninstall.confirm.action" = "アンインストール";

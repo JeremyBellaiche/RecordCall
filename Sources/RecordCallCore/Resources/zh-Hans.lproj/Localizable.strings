@@ -153,3 +153,10 @@
 "nav.meetings" = "会议";
 "settings.section.general" = "通用";
 "settings.section.transcription" = "转录";
+"settings.uninstall.label" = "从这台 Mac 移除 RecordCall";
+"settings.uninstall.button" = "卸载…";
+"settings.uninstall.hint" = "移除 App、其设置、已下载的转写模型、权限以及登录时启动。除非另行选择，你的会议会保留在原处。";
+"uninstall.confirm.title" = "要卸载 RecordCall 吗？";
+"uninstall.confirm.message" = "App、其设置、已下载的转写模型和权限将从这台 Mac 移除，登录时也不再启动。文件会移到废纸篓。";
+"uninstall.confirm.meetings" = "同时将我的会议移到废纸篓";
+"uninstall.confirm.action" = "卸载";

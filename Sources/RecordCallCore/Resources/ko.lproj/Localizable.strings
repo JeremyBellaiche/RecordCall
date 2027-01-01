@@ -153,3 +153,10 @@
 "nav.meetings" = "회의";
 "settings.section.general" = "일반";
 "settings.section.transcription" = "받아쓰기";
+"settings.uninstall.label" = "이 Mac에서 RecordCall 제거";
+"settings.uninstall.button" = "제거…";
+"settings.uninstall.hint" = "앱, 설정, 다운로드한 전사 모델, 권한, 로그인 시 실행을 제거합니다. 따로 선택하지 않는 한 회의는 그대로 남습니다.";
+"uninstall.confirm.title" = "RecordCall을 제거하시겠습니까?";
+"uninstall.confirm.message" = "앱, 설정, 다운로드한 전사 모델, 권한이 이 Mac에서 제거되며 로그인 시 더 이상 실행되지 않습니다. 파일은 휴지통으로 이동합니다.";
+"uninstall.confirm.meetings" = "내 회의도 휴지통으로 이동";
+"uninstall.confirm.action" = "제거";

@@ -341,7 +341,8 @@ final class AppCoordinator {
                 onIgnoredAppsChanged: { [weak self] in
                     guard let self else { return }
                     self.detector.excludedBundleIDs = self.settings.excludedBundleIDs
-                }
+                },
+                onUninstall: { [weak self] in self?.uninstall() }
             )
             self.settingsModel = settingsModel
             mainWindow = MainWindowController(library: library, settingsModel: settingsModel, permissions: permissions, actions: actions)
@@ -352,6 +353,16 @@ final class AppCoordinator {
 
     func showSettings() {
         showMainWindow(selecting: .settings)
+    }
+
+    /// Complete uninstall, after confirmation: the recording in progress is finalized first,
+    /// so that it is kept (or trashed whole) like the others.
+    func uninstall() {
+        guard let includingMeetings = Uninstaller.confirm() else { return }
+        Task {
+            await prepareToQuit()
+            Uninstaller.run(settings: settings, includingMeetings: includingMeetings)
+        }
     }
 
     /// Moves a meeting to the Trash, unless it is being recorded or transcribed.

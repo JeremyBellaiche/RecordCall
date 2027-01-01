@@ -153,3 +153,10 @@
 "nav.meetings" = "Reuniones";
 "settings.section.general" = "General";
 "settings.section.transcription" = "Transcripción";
+"settings.uninstall.label" = "Quitar RecordCall de este Mac";
+"settings.uninstall.button" = "Desinstalar…";
+"settings.uninstall.hint" = "Elimina la app, sus ajustes, los modelos de transcripción descargados, sus permisos y el inicio al abrir sesión. Tus reuniones se quedan donde están, salvo que indiques lo contrario.";
+"uninstall.confirm.title" = "¿Desinstalar RecordCall?";
+"uninstall.confirm.message" = "La app, sus ajustes, los modelos de transcripción descargados y sus permisos se eliminarán de este Mac, y dejará de abrirse al iniciar sesión. Los archivos se trasladan a la papelera.";
+"uninstall.confirm.meetings" = "Trasladar también mis reuniones a la papelera";
+"uninstall.confirm.action" = "Desinstalar";
