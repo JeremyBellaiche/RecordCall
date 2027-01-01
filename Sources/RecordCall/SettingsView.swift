@@ -29,9 +29,15 @@ final class SettingsModel: ObservableObject {
     @Published var downloadErrors: [String: String] = [:]
     @Published var launchAtLogin: Bool
     @Published var launchAtLoginError = ""
+    @Published var liveSuggestions: Bool
+    @Published var liveAvailability: SuggestionAvailability
+    private let suggestions: SuggestionProvider
 
-    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, onIgnoredAppsChanged: @escaping () -> Void) {
+    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, suggestions: SuggestionProvider = SuggestionProviders.make(), onIgnoredAppsChanged: @escaping () -> Void) {
         self.settings = settings
+        self.suggestions = suggestions
+        liveSuggestions = settings.liveSuggestionsEnabled
+        liveAvailability = suggestions.availability
         self.updates = updates
         self.store = store
         self.engine = engine
@@ -52,6 +58,15 @@ final class SettingsModel: ObservableObject {
         usedFallbackFolder = store.usedFallbackFolder
         ignoredApps = settings.ignoredApps
         downloaded = Set(ModelCatalog.all.filter { engine.isDownloaded($0) }.map(\.id))
+        liveAvailability = suggestions.availability
+    }
+
+    /// The live transcript needs the fast Whisper model: turning the mode on fetches it.
+    func setLiveSuggestions(_ enabled: Bool) {
+        settings.liveSuggestionsEnabled = enabled
+        liveSuggestions = enabled
+        let model = LiveSession.whisperModel
+        if enabled, !downloaded.contains(model.id) { download(model) }
     }
 
     var webhookIsInvalid: Bool {
@@ -278,6 +293,8 @@ struct SettingsView: View {
                     webhook
                 case .ignoredApps:
                     ignoredApps
+                case .beta:
+                    beta
                 }
             }
             .padding(.horizontal, 32)
@@ -388,6 +405,44 @@ struct SettingsView: View {
 
     private var ignoredApps: some View {
         IgnoredAppsList(model: model)
+    }
+
+    private var beta: some View {
+        SettingsGroup(footer: tr("settings.live.hint")) {
+            SettingsRow {
+                Text(tr("settings.live.toggle"))
+                Spacer()
+                Toggle("", isOn: Binding(get: { model.liveSuggestions }, set: { model.setLiveSuggestions($0) }))
+                    .settingsSwitch()
+                    // Can always be turned off, even if the model went away since.
+                    .disabled(model.liveAvailability != .available && !model.liveSuggestions)
+            }
+            if let message = model.liveAvailability.message {
+                SettingsNote(text: message, tint: .orange)
+                if model.liveAvailability == .intelligenceDisabled {
+                    SettingsRow {
+                        Button(tr("settings.live.openSystemSettings")) {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.Siri-Settings.extension") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                        Spacer()
+                    }
+                }
+            }
+            let liveModel = LiveSession.whisperModel
+            if let progress = model.downloadProgress[liveModel.id] {
+                SettingsDivider()
+                SettingsRow {
+                    Text(tr("settings.live.downloading")).foregroundStyle(Theme.secondary)
+                    Spacer()
+                    ProgressView(value: progress).tint(.white).frame(width: 120)
+                }
+            } else if model.liveSuggestions, let error = model.downloadErrors[liveModel.id] {
+                SettingsNote(text: error, tint: .orange)
+            }
+        }
+        .onAppear { model.refresh() }
     }
 }
 
