@@ -1,8 +1,8 @@
 import Foundation
 
-/// Ce qu'il faut faire d'une réunion retrouvée sur disque (au lancement ou avant de la retranscrire).
+/// What to do with a meeting found on disk (at launch or before transcribing it again).
 public enum RecoveryAction: Equatable, Sendable {
-    /// Des pistes brutes sont encore là : produire `audio.m4a`.
+    /// Raw tracks are still there: produce `audio.m4a`.
     case finalizeAudio
     case transcribe
     case markFailed
@@ -11,8 +11,8 @@ public enum RecoveryAction: Equatable, Sendable {
 
 public enum RecoveryPlan {
     public static func action(status: MeetingStatus, hasRawTracks: Bool, hasAudio: Bool) -> RecoveryAction {
-        // Tant que des pistes brutes existent, l'audio n'est pas sauvé : c'est la priorité,
-        // même pour une réunion déjà marquée en échec.
+        // As long as raw tracks exist, the audio is not saved: that is the priority,
+        // even for a meeting already marked as failed.
         if hasRawTracks { return .finalizeAudio }
         switch status {
         case .recording, .recorded:
@@ -23,12 +23,12 @@ public enum RecoveryPlan {
     }
 }
 
-/// Verrou de fichier : garantit qu'une seule instance de l'app gère les réunions.
-/// Une seconde instance prendrait un enregistrement en cours pour un plantage et le « réparerait ».
+/// File lock: guarantees that a single instance of the app manages the meetings.
+/// A second instance would mistake a recording in progress for a crash and "repair" it.
 public final class InstanceLock {
     private let descriptor: Int32
 
-    /// `nil` si une autre instance tient déjà le verrou.
+    /// `nil` if another instance already holds the lock.
     public init?(url: URL) {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let descriptor = open(url.path, O_CREAT | O_RDWR, 0o644)
@@ -46,7 +46,7 @@ public final class InstanceLock {
     }
 }
 
-/// Ce qui a effectivement démarré quand un enregistrement commence.
+/// What actually started when a recording begins.
 public struct CaptureStartReport: Equatable, Sendable {
     public var micAccessGranted: Bool
     public var micStarted: Bool
@@ -60,7 +60,7 @@ public struct CaptureStartReport: Equatable, Sendable {
 }
 
 public enum CaptureWarnings {
-    /// Avertissements à afficher tout de suite, pendant qu'il est encore temps de corriger.
+    /// Warnings to show right away, while there is still time to fix things.
     public static func atStart(_ report: CaptureStartReport) -> [String] {
         var warnings: [String] = []
         if !report.micAccessGranted {

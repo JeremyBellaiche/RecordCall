@@ -1,6 +1,6 @@
 import Foundation
 
-/// Une app qui tient le micro, ramenée à son app propriétaire.
+/// An app that holds the microphone, mapped back to its owning app.
 public struct AudioProcess: Hashable, Sendable, Codable {
     public let bundleID: String
     public let name: String
@@ -16,7 +16,7 @@ public struct AudioProcess: Hashable, Sendable, Codable {
         "com.tinyspeck.slackmacgap": "Slack",
     ]
 
-    /// Nom court utilisé dans le titre et le nom de dossier d'une réunion.
+    /// Short name used in a meeting's title and folder name.
     public var shortName: String {
         Self.shortNames[bundleID] ?? name
     }

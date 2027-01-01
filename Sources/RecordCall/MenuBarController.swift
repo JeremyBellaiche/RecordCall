@@ -9,7 +9,7 @@ enum MenuState: Equatable {
     case transcribing
 }
 
-/// L'icône de la barre de menus et son panneau.
+/// The menu bar icon and its panel.
 @MainActor
 final class MenuBarController: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -26,6 +26,7 @@ final class MenuBarController: NSObject {
         hosting.sizingOptions = .preferredContentSize
         popover.contentViewController = hosting
         popover.behavior = .transient
+        popover.appearance = NSAppearance(named: .darkAqua)
         statusItem.button?.target = self
         statusItem.button?.action = #selector(toggle(_:))
         setState(.idle)
@@ -73,7 +74,7 @@ struct StatusPanelView: View {
             primaryButton
             warnings
             if !library.entries.isEmpty {
-                Divider()
+                rule
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("menu.recent"))
                         .font(.caption)
@@ -88,8 +89,8 @@ struct StatusPanelView: View {
                     }
                 }
             }
-            Divider()
-            HStack(spacing: 4) {
+            rule
+            HStack(spacing: 6) {
                 Button(tr("menu.open")) { close(); actions.openMainWindow() }
                 Spacer()
                 Button { close(); actions.openSettings() } label: { Image(systemName: "gearshape") }
@@ -97,57 +98,31 @@ struct StatusPanelView: View {
                 Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
                     .help(tr("menu.quit"))
             }
+            .buttonStyle(GlassButtonStyle(compact: true))
         }
-        .padding(14)
+        .padding(16)
         .frame(width: 320)
+        .background(
+Color(white: 0.13).ignoresSafeArea()
+        )
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var rule: some View {
+        Rectangle().fill(Theme.edge).frame(height: 1)
     }
 
     private var header: some View {
-        HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 26))
-                .foregroundStyle(isRecording ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-                .frame(width: 32)
+        HStack(spacing: 12) {
+            RecordOrb(mood: library.state.mood, size: 38)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                subtitle
+                Text(library.state.title).font(.headline)
+                StateSubtitle(state: library.state)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
-        }
-    }
-
-    private var isRecording: Bool {
-        if case .recording = library.state { return true }
-        return false
-    }
-
-    private var symbol: String {
-        switch library.state {
-        case .idle: "record.circle"
-        case .callDetected: "phone.circle.fill"
-        case .recording: "record.circle.fill"
-        case .transcribing: "waveform"
-        }
-    }
-
-    private var title: String {
-        switch library.state {
-        case .idle: tr("state.ready")
-        case .callDetected: tr("state.callDetected")
-        case .recording: tr("state.recording")
-        case .transcribing: tr("state.transcribing")
-        }
-    }
-
-    @ViewBuilder private var subtitle: some View {
-        switch library.state {
-        case .idle: Text(tr("state.idle.subtitle"))
-        case let .callDetected(app): Text(tr("state.usingMic", app.name))
-        case let .recording(since): Text(since, style: .timer).monospacedDigit()
-        case .transcribing: Text(tr("state.transcribing.subtitle"))
         }
     }
 
@@ -163,17 +138,8 @@ struct StatusPanelView: View {
     }
 
     private func bigButton(_ title: String, symbol: String, prominent: Bool, action: @escaping () -> Void) -> some View {
-        Group {
-            if prominent {
-                Button(action: action) { Label(title, systemImage: symbol).frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.red)
-            } else {
-                Button(action: action) { Label(title, systemImage: symbol).frame(maxWidth: .infinity) }
-                    .buttonStyle(.bordered)
-            }
-        }
-        .controlSize(.large)
+        Button(action: action) { Label(title, systemImage: symbol).frame(maxWidth: .infinity) }
+            .buttonStyle(GlassButtonStyle(kind: prominent ? .record : .solid))
     }
 
     @ViewBuilder private var warnings: some View {
@@ -212,7 +178,7 @@ private struct RecentRow: View {
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 5)
-            .background(hovering.value ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .background(hovering.value ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

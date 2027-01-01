@@ -5,7 +5,7 @@ import Testing
 private let paris = TimeZone(identifier: "Europe/Paris")!
 private let teams = AudioProcess(bundleID: "com.microsoft.teams2", name: "Microsoft Teams")
 
-/// 29 décembre 2026, 14h30 à Paris.
+/// December 29, 2026, 2:30 PM in Paris.
 private func meetingDate(minute: Int = 30) -> Date {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = paris

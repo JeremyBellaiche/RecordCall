@@ -14,7 +14,7 @@ private func teamsMeeting(duration: Int, segments: [Segment]) -> Meeting {
     return meeting
 }
 
-// MARK: - Fusion
+// MARK: - Merging
 
 @Test func mergeInterleavesTracksByTimestamp() {
     let merged = TranscriptMerger.merge(
@@ -84,10 +84,10 @@ private func teamsMeeting(duration: Int, segments: [Segment]) -> Meeting {
     #expect(TranscriptMerger.merge(mic: [], system: []).isEmpty)
 }
 
-// MARK: - Texte inventé sur du silence
+// MARK: - Text made up over silence
 
 @Test func segmentsOverSilentAudioAreDropped() {
-    // 2 s de signal, puis 2 s de silence numérique : Whisper y invente volontiers « you ».
+    // 2 s of signal, then 2 s of digital silence: Whisper readily makes up "you" there.
     var samples = (0..<32_000).map { Float(sin(Double($0) * 0.3)) * 0.2 }
     samples += [Float](repeating: 0, count: 32_000)
     let kept = TranscriptMerger.removingSegmentsOverSilence(
@@ -98,15 +98,15 @@ private func teamsMeeting(duration: Int, segments: [Segment]) -> Meeting {
 }
 
 @Test func segmentThatOnlyGrazesSpeechIsDropped() {
-    // Cas observé : la phrase finit à 14,3 s et le modèle ajoute « you » sur [14,0 – 16,1].
-    var samples = (0..<4_800).map { Float(sin(Double($0) * 0.3)) * 0.2 }      // 0,3 s de fin de phrase
-    samples += [Float](repeating: 0, count: 28_800)                             // 1,8 s de silence
+    // Observed case: the sentence ends at 14.3 s and the model adds "you" over [14.0 – 16.1].
+    var samples = (0..<4_800).map { Float(sin(Double($0) * 0.3)) * 0.2 }      // 0.3 s of sentence ending
+    samples += [Float](repeating: 0, count: 28_800)                             // 1.8 s of silence
     let kept = TranscriptMerger.removingSegmentsOverSilence([RawSegment(start: 0, end: 2.1, text: "you")], samples: samples)
     #expect(kept.isEmpty)
 }
 
 @Test func speechWithShortPausesIsKept() {
-    // Parole hachée : 0,4 s de voix, 0,3 s de pause, répété.
+    // Choppy speech: 0.4 s of voice, 0.3 s of pause, repeated.
     var samples: [Float] = []
     for _ in 0..<4 {
         samples += (0..<6_400).map { Float(sin(Double($0) * 0.3)) * 0.2 }
@@ -128,7 +128,7 @@ private func teamsMeeting(duration: Int, segments: [Segment]) -> Meeting {
     #expect(kept.isEmpty)
 }
 
-// MARK: - Langue
+// MARK: - Language
 
 @Test func forcedLanguageWinsOverDetection() {
     #expect(TranscriptMerger.language(setting: .fr, micDetected: "en", systemDetected: "en") == "fr")

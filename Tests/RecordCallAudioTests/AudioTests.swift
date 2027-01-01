@@ -23,7 +23,7 @@ private func rms(_ samples: ArraySlice<Float>) -> Float {
     return (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
 }
 
-/// Fréquence estimée par comptage des passages par zéro.
+/// Frequency estimated by counting zero crossings.
 private func frequency(_ samples: ArraySlice<Float>, rate: Double) -> Double {
     let s = Array(samples)
     var crossings = 0
@@ -48,7 +48,7 @@ private func frequency(_ samples: ArraySlice<Float>, rate: Double) -> Double {
     let url = try tempFolder().appendingPathComponent("mic.pcm")
     let writer = try TrackWriter(url: url)
     writer.append(sine(440, seconds: 0.5), at: 0.0)
-    writer.append(sine(440, seconds: 0.5), at: 0.51)   // gigue de 10 ms : pas de trou
+    writer.append(sine(440, seconds: 0.5), at: 0.51)   // 10 ms of jitter: no gap
     writer.close()
     #expect(try readRaw(url).count == 48_000)
     #expect(writer.framesWritten == 48_000)
@@ -58,7 +58,7 @@ private func frequency(_ samples: ArraySlice<Float>, rate: Double) -> Double {
     let url = try tempFolder().appendingPathComponent("mic.pcm")
     let writer = try TrackWriter(url: url)
     writer.append(sine(440, seconds: 1), at: 0.0)
-    writer.append(sine(440, seconds: 1), at: 3.0)       // 2 s sans audio pendant le redémarrage
+    writer.append(sine(440, seconds: 1), at: 3.0)       // 2 s without audio during the restart
     writer.close()
     let samples = try readRaw(url)
     #expect(samples.count == 192_000)
@@ -66,7 +66,7 @@ private func frequency(_ samples: ArraySlice<Float>, rate: Double) -> Double {
 }
 
 @Test func writeFailureIsReportedInsteadOfCrashing() throws {
-    // Un descripteur en lecture seule refuse l'écriture, comme un disque plein ou débranché.
+    // A read-only descriptor refuses writes, like a full or unplugged disk.
     let url = try tempFolder().appendingPathComponent("mic.pcm")
     FileManager.default.createFile(atPath: url.path, contents: nil)
     let writer = TrackWriter(handle: try FileHandle(forReadingFrom: url))
@@ -79,7 +79,7 @@ private func frequency(_ samples: ArraySlice<Float>, rate: Double) -> Double {
     #expect(writer.framesWritten == 0)
 }
 
-// MARK: - Mise en mono et rééchantillonnage
+// MARK: - Downmixing to mono and resampling
 
 @Test func monoSamplesAverageNonInterleavedChannels() throws {
     let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48_000, channels: 2, interleaved: false)!
@@ -121,7 +121,7 @@ private func frequency(_ samples: ArraySlice<Float>, rate: Double) -> Double {
     #expect(try MonoResampler(inputRate: 48_000).process(input) == input)
 }
 
-// MARK: - Finalisation
+// MARK: - Finalization
 
 private func writeTracks(in folder: URL, mic: [Float]?, system: [Float]?) throws {
     if let mic {
@@ -164,10 +164,10 @@ private func writeTracks(in folder: URL, mic: [Float]?, system: [Float]?) throws
 
     #expect(abs(mic.count - 32_000) < 3_200)
     #expect(abs(system.count - 32_000) < 3_200)
-    // Micro : 440 Hz pendant la première seconde, puis silence (piste complétée).
+    // Microphone: 440 Hz for the first second, then silence (padded track).
     #expect(abs(frequency(mic[1_600..<14_400], rate: 16_000) - 440) < 20)
     #expect(rms(mic[20_000..<30_000]) < 0.01)
-    // Système : 1000 Hz du début à la fin.
+    // System: 1000 Hz from start to finish.
     #expect(abs(frequency(system[1_600..<30_000], rate: 16_000) - 1_000) < 30)
 }
 

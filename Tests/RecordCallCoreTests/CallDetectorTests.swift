@@ -6,7 +6,7 @@ private let chrome = AudioProcess(bundleID: "com.google.Chrome", name: "Google C
 private let teams = AudioProcess(bundleID: "com.microsoft.teams2", name: "Microsoft Teams")
 private func t(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970: 1_000_000 + seconds) }
 
-/// Envoie un snapshot par seconde de `from` à `to` inclus et renvoie tous les effets.
+/// Sends one snapshot per second from `from` to `to` inclusive and returns all the effects.
 @discardableResult
 private func hold(_ d: inout CallDetector, _ active: Set<AudioProcess>, from: TimeInterval, to: TimeInterval) -> [DetectorEffect] {
     var effects: [DetectorEffect] = []
@@ -132,7 +132,7 @@ private func recordingDetector() -> CallDetector {
 }
 
 @Test func dismissedAppDoesNotBlockDetectionOfAnotherApp() {
-    // Chrome garde le micro après un « Ignorer » ; un appel Teams doit quand même être proposé.
+    // Chrome keeps the microphone after an "Ignore"; a Teams call must still be offered.
     var d = CallDetector()
     hold(&d, [chrome], from: 0, to: 5)
     _ = d.handle(.ignored)

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import RecordCallCore
 
-// MARK: - Que faire d'une réunion trouvée au lancement
+// MARK: - What to do with a meeting found at launch
 
 @Test func rawTracksAreAlwaysFinalizedWhateverTheStatus() {
     for status in [MeetingStatus.recording, .recorded, .failed] {
@@ -26,7 +26,7 @@ import Testing
     #expect(RecoveryPlan.action(status: .failed, hasRawTracks: false, hasAudio: false) == .none)
 }
 
-// MARK: - Une seule instance
+// MARK: - Single instance
 
 @Test func secondInstanceCannotTakeTheLock() throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("recordcall-lock-\(UUID().uuidString)/instance.lock")
@@ -37,7 +37,7 @@ import Testing
     #expect(InstanceLock(url: url) != nil)
 }
 
-// MARK: - Avertissements au démarrage de la capture
+// MARK: - Warnings when capture starts
 
 @Test func refusedMicrophoneIsReportedImmediately() {
     let warnings = CaptureWarnings.atStart(CaptureStartReport(micAccessGranted: false, micStarted: false, systemStarted: true))

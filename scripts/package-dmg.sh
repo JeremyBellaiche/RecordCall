@@ -1,8 +1,8 @@
 #!/bin/bash
-# Emballe build/RecordCall.app dans build/RecordCall.dmg, avec un raccourci
-# vers Applications pour l'installation par glisser-déposer.
-# À lancer après scripts/build-app.sh. RECORDCALL_SIGN_ID, s'il est défini,
-# signe aussi l'image disque.
+# Packages build/RecordCall.app into build/RecordCall.dmg, with a shortcut
+# to Applications for drag-and-drop installation.
+# Run after scripts/build-app.sh. RECORDCALL_SIGN_ID, if set,
+# also signs the disk image.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

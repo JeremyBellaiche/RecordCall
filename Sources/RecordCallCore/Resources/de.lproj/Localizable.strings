@@ -2,6 +2,7 @@
 "meeting.titleWithApp" = "%@-Meeting";
 "speaker.me" = "Ich";
 "speaker.others" = "Andere";
+"speaker.person" = "Person %d";
 "day.today" = "Heute";
 "day.yesterday" = "Gestern";
 "day.yesterdayAt" = "Gestern, %@";
@@ -61,6 +62,7 @@
 "settings.ignored.title" = "Ignorierte Apps";
 "settings.ignored.empty" = "Keine. Die Taste „Diese App immer ignorieren“ in einer Mitteilung fügt die App hier hinzu.";
 "settings.ignored.remove" = "Entfernen";
+"settings.ignored.drop" = "App hierher ziehen, um sie zu ignorieren";
 "settings.login.toggle" = "RecordCall bei der Anmeldung öffnen";
 "settings.updates.title" = "Updates";
 "settings.updates.automatic" = "Automatisch aktualisieren";
@@ -147,3 +149,7 @@
 "mainmenu.window" = "Fenster";
 "mainmenu.close" = "Schließen";
 "mainmenu.minimize" = "Im Dock ablegen";
+"nav.home" = "Start";
+"nav.meetings" = "Meetings";
+"settings.section.general" = "Allgemein";
+"settings.section.transcription" = "Transkription";

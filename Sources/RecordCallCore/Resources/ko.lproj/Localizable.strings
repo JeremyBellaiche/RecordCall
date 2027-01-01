@@ -2,6 +2,7 @@
 "meeting.titleWithApp" = "%@ 회의";
 "speaker.me" = "나";
 "speaker.others" = "상대방";
+"speaker.person" = "참가자 %d";
 "day.today" = "오늘";
 "day.yesterday" = "어제";
 "day.yesterdayAt" = "어제 %@";
@@ -61,6 +62,7 @@
 "settings.ignored.title" = "무시한 앱";
 "settings.ignored.empty" = "없음. 알림의 ‘이 앱 항상 무시’ 버튼을 누르면 앱이 여기에 추가됩니다.";
 "settings.ignored.remove" = "제거";
+"settings.ignored.drop" = "무시할 앱을 여기로 드래그하세요";
 "settings.login.toggle" = "로그인 시 RecordCall 열기";
 "settings.updates.title" = "업데이트";
 "settings.updates.automatic" = "자동으로 업데이트";
@@ -147,3 +149,7 @@
 "mainmenu.window" = "윈도우";
 "mainmenu.close" = "닫기";
 "mainmenu.minimize" = "최소화";
+"nav.home" = "홈";
+"nav.meetings" = "회의";
+"settings.section.general" = "일반";
+"settings.section.transcription" = "받아쓰기";

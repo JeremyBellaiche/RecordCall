@@ -2,6 +2,7 @@
 "meeting.titleWithApp" = "Reunião %@";
 "speaker.me" = "Eu";
 "speaker.others" = "Outros";
+"speaker.person" = "Pessoa %d";
 "day.today" = "Hoje";
 "day.yesterday" = "Ontem";
 "day.yesterdayAt" = "Ontem, %@";
@@ -61,6 +62,7 @@
 "settings.ignored.title" = "Apps ignorados";
 "settings.ignored.empty" = "Nenhum. O botão “Sempre ignorar este app” de uma notificação adiciona o app aqui.";
 "settings.ignored.remove" = "Remover";
+"settings.ignored.drop" = "Arraste um app para cá para ignorá-lo";
 "settings.login.toggle" = "Abrir o RecordCall ao iniciar a sessão";
 "settings.updates.title" = "Atualizações";
 "settings.updates.automatic" = "Atualizar automaticamente";
@@ -147,3 +149,7 @@
 "mainmenu.window" = "Janela";
 "mainmenu.close" = "Fechar";
 "mainmenu.minimize" = "Minimizar";
+"nav.home" = "Início";
+"nav.meetings" = "Reuniões";
+"settings.section.general" = "Geral";
+"settings.section.transcription" = "Transcrição";

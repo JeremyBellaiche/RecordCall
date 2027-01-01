@@ -2,7 +2,7 @@ import AVFoundation
 import RecordCallAudio
 import RecordCallCore
 
-/// Horloge commune aux deux pistes : secondes écoulées depuis le début de l'enregistrement.
+/// Clock shared by both tracks: seconds elapsed since the start of the recording.
 struct RecordingClock {
     private let start = mach_absolute_time()
     private let nanosPerTick: Double = {
@@ -25,7 +25,7 @@ enum RecorderError: Error {
     case nothingToRecord
 }
 
-/// Capte le micro avec AVAudioEngine et suit les changements de périphérique.
+/// Captures the microphone with AVAudioEngine and follows device changes.
 private final class MicCapture {
     private let engine = AVAudioEngine()
     private let writer: TrackWriter
@@ -34,7 +34,7 @@ private final class MicCapture {
     private var stopped = false
     private static let retryDelays: [TimeInterval] = [0.5, 1, 2]
 
-    /// Appelé si le micro s'arrête en cours de route et ne peut pas reprendre.
+    /// Called if the microphone stops along the way and cannot resume.
     var onFailure: (() -> Void)?
 
     init(writer: TrackWriter, clock: RecordingClock) {
@@ -47,13 +47,13 @@ private final class MicCapture {
         observer = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
         ) { [weak self] _ in
-            // Micro changé (AirPods connectés…) : on repart sur le nouveau, même fichier.
+            // Microphone changed (AirPods connected…): we restart on the new one, same file.
             self?.restart(attempt: 0)
         }
     }
 
-    /// Sur le fil principal. Réessaie quelques fois : juste après un changement,
-    /// le nouveau micro n'a pas toujours un format valide.
+    /// On the main thread. Retries a few times: right after a change,
+    /// the new microphone does not always have a valid format.
     private func restart(attempt: Int) {
         guard !stopped else { return }
         engine.stop()
@@ -98,8 +98,8 @@ private final class MicCapture {
     }
 }
 
-/// Enregistre une réunion : micro et son de l'ordinateur, deux pistes alignées,
-/// écrites au fil de l'eau dans le dossier de la réunion.
+/// Records a meeting: microphone and computer sound, two aligned tracks,
+/// written as they come into the meeting's folder.
 final class Recorder {
     private let folder: URL
     private var micWriter: TrackWriter?
@@ -107,15 +107,15 @@ final class Recorder {
     private var mic: MicCapture?
     private var system: SystemAudioTap?
 
-    /// Problème survenu pendant l'enregistrement (message prêt à afficher). Peut arriver de n'importe quel fil.
+    /// Problem that occurred during recording (message ready to display). Can come from any thread.
     var onProblem: ((String) -> Void)?
 
     init(folder: URL) {
         self.folder = folder
     }
 
-    /// Démarre ce qui peut l'être. Une seule piste disponible suffit : l'autre
-    /// sera signalée comme silencieuse à la fin. Lève une erreur si rien ne démarre.
+    /// Starts whatever can be started. A single available track is enough: the other
+    /// will be reported as silent at the end. Throws an error if nothing starts.
     @discardableResult
     func start() async throws -> CaptureStartReport {
         let micGranted = await AVCaptureDevice.requestAccess(for: .audio)

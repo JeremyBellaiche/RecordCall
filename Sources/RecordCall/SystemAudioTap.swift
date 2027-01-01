@@ -8,19 +8,19 @@ enum SystemAudioTapError: Error {
     case badFormat
 }
 
-/// Capte le son de l'ordinateur (tout ce que jouent les autres apps) avec un
-/// « process tap » Core Audio porté par un périphérique agrégé privé.
+/// Captures the computer's sound (everything other apps play) with a
+/// Core Audio "process tap" carried by a private aggregate device.
 final class SystemAudioTap {
     private let writer: TrackWriter
     private let clock: RecordingClock
-    /// File de contrôle : mise en place, démontage, reprises.
+    /// Control queue: setup, teardown, restarts.
     private let queue = DispatchQueue(label: "dev.recordcall.system-tap")
-    /// File réservée aux blocs audio, pour que l'arrêt n'attende jamais derrière eux.
+    /// Queue reserved for audio blocks, so that stopping never waits behind them.
     private let ioQueue = DispatchQueue(label: "dev.recordcall.system-tap.io", qos: .userInitiated)
-    /// Délais entre deux tentatives de reprise après un changement de périphérique.
+    /// Delays between two restart attempts after a device change.
     private static let retryDelays: [TimeInterval] = [0.5, 1, 2]
 
-    /// Appelé si la capture s'arrête en cours de route et ne peut pas reprendre.
+    /// Called if the capture stops along the way and cannot resume.
     var onFailure: (() -> Void)?
 
     private var tapID = AudioObjectID(kAudioObjectUnknown)
@@ -36,7 +36,7 @@ final class SystemAudioTap {
         mElement: kAudioObjectPropertyElementMain
     )
     private lazy var outputChanged: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-        // Sortie par défaut changée (écouteurs branchés…) : on refait le tap, même fichier.
+        // Default output changed (headphones plugged in…): we rebuild the tap, same file.
         self?.restart(attempt: 0)
     }
 
@@ -46,7 +46,7 @@ final class SystemAudioTap {
         mElement: kAudioObjectPropertyElementMain
     )
     private lazy var tapFormatChanged: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-        // Fréquence changée sans changement de sortie (AirPods qui passent en mode appel).
+        // Sample rate changed without an output change (AirPods switching to call mode).
         self?.restart(attempt: 0)
     }
 
@@ -74,8 +74,8 @@ final class SystemAudioTap {
         }
     }
 
-    /// Sur `queue`. Réessaie quelques fois : juste après un changement, le périphérique
-    /// n'est pas toujours prêt.
+    /// On `queue`. Retries a few times: right after a change, the device
+    /// is not always ready.
     private func restart(attempt: Int) {
         guard !stopped else { return }
         tearDown()
@@ -93,7 +93,7 @@ final class SystemAudioTap {
         }
     }
 
-    // MARK: - Mise en place (sur `queue`)
+    // MARK: - Setup (on `queue`)
 
     private func setUp() throws {
         let description = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
@@ -132,15 +132,15 @@ final class SystemAudioTap {
             let resampler = try MonoResampler(inputRate: format.sampleRate)
             let writer = self.writer
             let clock = self.clock
-            // Nombre de tampons qu'occupe le tap : un seul s'il est entrelacé, un par canal sinon.
+            // Number of buffers the tap takes up: a single one if interleaved, one per channel otherwise.
             let tapBuffers = format.isInterleaved ? 1 : Int(format.channelCount)
             let tapList = AudioBufferList.allocate(maximumBuffers: tapBuffers)
             self.tapList = tapList
 
             var proc: AudioDeviceIOProcID?
             try check(AudioDeviceCreateIOProcIDWithBlock(&proc, aggregateID, ioQueue) { _, inputData, inputTime, _, _ in
-                // Si la sortie est un casque avec micro (USB, AirPods), ses propres entrées
-                // précèdent le tap dans la liste : le son système est toujours dans les derniers tampons.
+                // If the output is a headset with a microphone (USB, AirPods), its own inputs
+                // come before the tap in the list: the system sound is always in the last buffers.
                 let all = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: inputData))
                 guard all.count >= tapBuffers else { return }
                 for index in 0..<tapBuffers {
@@ -175,7 +175,7 @@ final class SystemAudioTap {
         }
         procID = nil
         if let tapList {
-            // Libéré sur la file audio, donc après le dernier bloc encore en attente.
+            // Released on the audio queue, hence after the last block still pending.
             ioQueue.async { free(tapList.unsafeMutablePointer) }
             self.tapList = nil
         }

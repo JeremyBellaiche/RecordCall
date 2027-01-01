@@ -6,7 +6,7 @@ enum PromptAction {
     case record, ignore, alwaysIgnore
 }
 
-/// Notifications système : proposition d'enregistrer, transcription prête, erreurs.
+/// System notifications: offer to record, transcript ready, errors.
 final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     var onPromptAction: ((PromptAction) -> Void)?
     var onOpenMeeting: ((URL) -> Void)?
@@ -22,7 +22,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         static let folderKey = "folder"
     }
 
-    /// UNUserNotificationCenter exige un bundle : indisponible quand le binaire est lancé nu.
+    /// UNUserNotificationCenter requires a bundle: unavailable when the binary is run bare.
     private var center: UNUserNotificationCenter? {
         Bundle.main.bundleIdentifier == nil ? nil : UNUserNotificationCenter.current()
     }
@@ -120,7 +120,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                 case ID.record: self.onPromptAction?(.record)
                 case ID.ignore: self.onPromptAction?(.ignore)
                 case ID.alwaysIgnore: self.onPromptAction?(.alwaysIgnore)
-                default: break // toucher la notification sans choisir = aucune décision
+                default: break // tapping the notification without choosing = no decision
                 }
             } else if category == ID.readyCategory, action != UNNotificationDismissActionIdentifier, let folderPath {
                 self.onOpenMeeting?(URL(fileURLWithPath: folderPath, isDirectory: true))

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Les réunions sur disque : un dossier par réunion, décrit par `meeting.json`.
+/// The meetings on disk: one folder per meeting, described by `meeting.json`.
 public struct MeetingStore: @unchecked Sendable {
     public static let meetingFileName = "meeting.json"
 
@@ -21,13 +21,13 @@ public struct MeetingStore: @unchecked Sendable {
         self.timeZone = timeZone
     }
 
-    /// Vrai quand le dossier choisi est inutilisable et que les réunions vont dans le dossier de repli.
+    /// True when the chosen folder is unusable and meetings go to the fallback folder.
     public var usedFallbackFolder: Bool {
         !isUsable(settings.meetingsFolder)
     }
 
-    /// Vrai quand le dossier des réunions existe mais que son contenu ne peut pas être lu
-    /// (par exemple accès au dossier Documents refusé par macOS).
+    /// True when the meetings folder exists but its contents cannot be read
+    /// (for example access to the Documents folder denied by macOS).
     public var meetingsFolderUnreadable: Bool {
         let root = settings.meetingsFolder
         guard fileManager.fileExists(atPath: root.path) else { return false }
@@ -63,22 +63,22 @@ public struct MeetingStore: @unchecked Sendable {
         return try? decoder.decode(Meeting.self, from: data)
     }
 
-    /// Les réunions les plus récentes d'abord.
+    /// Most recent meetings first.
     public func recent(limit: Int) -> [(Meeting, folder: URL)] {
         Array(all().prefix(limit))
     }
 
-    /// Réunions dont l'enregistrement ou la transcription n'est pas terminé.
+    /// Meetings whose recording or transcription is not finished.
     public func pending() -> [(Meeting, folder: URL)] {
         all().filter { $0.0.status == .recording || $0.0.status == .recorded }
     }
 
-    /// Toutes les réunions lisibles, quel que soit leur état, les plus récentes d'abord.
+    /// All readable meetings, whatever their state, most recent first.
     public func allMeetings() -> [(Meeting, folder: URL)] {
         all()
     }
 
-    // MARK: - Privé
+    // MARK: - Private
 
     private func all() -> [(Meeting, folder: URL)] {
         var seen = Set<String>()

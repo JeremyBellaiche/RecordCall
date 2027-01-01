@@ -10,9 +10,9 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),
     ],
     targets: [
-        // Logique pure : aucune dépendance système au-delà de Foundation.
+        // Pure logic: no system dependency beyond Foundation.
         .target(name: "RecordCallCore", resources: [.process("Resources")]),
-        // Fichiers audio (AVFoundation), sans capture : testable sans micro.
+        // Audio files (AVFoundation), no capture: testable without a microphone.
         .target(name: "RecordCallAudio", dependencies: ["RecordCallCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
         .executableTarget(
             name: "RecordCall",
@@ -20,6 +20,7 @@ let package = Package(
                 "RecordCallCore",
                 "RecordCallAudio",
                 .product(name: "WhisperKit", package: "WhisperKit"),
+                .product(name: "SpeakerKit", package: "WhisperKit"),
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]

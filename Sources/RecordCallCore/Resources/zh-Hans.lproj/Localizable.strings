@@ -2,6 +2,7 @@
 "meeting.titleWithApp" = "%@ 会议";
 "speaker.me" = "我";
 "speaker.others" = "其他人";
+"speaker.person" = "参与者 %d";
 "day.today" = "今天";
 "day.yesterday" = "昨天";
 "day.yesterdayAt" = "昨天 %@";
@@ -61,6 +62,7 @@
 "settings.ignored.title" = "已忽略的 App";
 "settings.ignored.empty" = "无。点按通知中的“始终忽略此 App”按钮，即可将 App 添加到此处。";
 "settings.ignored.remove" = "移除";
+"settings.ignored.drop" = "将要忽略的 App 拖到这里";
 "settings.login.toggle" = "登录时打开 RecordCall";
 "settings.updates.title" = "更新";
 "settings.updates.automatic" = "自动更新";
@@ -147,3 +149,7 @@
 "mainmenu.window" = "窗口";
 "mainmenu.close" = "关闭";
 "mainmenu.minimize" = "最小化";
+"nav.home" = "主页";
+"nav.meetings" = "会议";
+"settings.section.general" = "通用";
+"settings.section.transcription" = "转录";

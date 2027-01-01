@@ -1,6 +1,6 @@
 import Foundation
 
-/// Produit le contenu de `transcription.md`.
+/// Produces the contents of `transcription.md`.
 public enum MarkdownRenderer {
     public static func render(
         _ meeting: Meeting,
@@ -15,7 +15,7 @@ public enum MarkdownRenderer {
         if meeting.segments.isEmpty {
             lines.append(tr("transcript.empty"))
         } else {
-            lines += meeting.segments.map { tr("transcript.line", timestamp($0.start), $0.speaker.displayName, $0.text) }
+            lines += meeting.segments.map { tr("transcript.line", timestamp($0.start), $0.speakerName, $0.text) }
         }
         return lines.joined(separator: "\n") + "\n"
     }

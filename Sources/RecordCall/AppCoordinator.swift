@@ -2,7 +2,7 @@ import AppKit
 import RecordCallAudio
 import RecordCallCore
 
-/// Relie la détection, les notifications, le menu et (plus tard) l'enregistrement.
+/// Ties together detection, notifications, the menu and (later) recording.
 @MainActor
 final class AppCoordinator {
     private let settings: AppSettings
@@ -22,7 +22,7 @@ final class AppCoordinator {
         var meeting: Meeting
         let folder: URL
         let recorder: Recorder
-        /// Déjà signalé au démarrage : inutile de le redire à la fin.
+        /// Already reported at startup: no need to say it again at the end.
         var warnedMic = false
         var warnedSystem = false
     }
@@ -30,11 +30,11 @@ final class AppCoordinator {
     private var session: Session?
     private let engine = WhisperEngine()
     private var transcriptions: TranscriptionQueue!
-    /// Réunions en attente ou en cours de transcription.
+    /// Meetings waiting for or undergoing transcription.
     private var transcribing = Set<URL>()
-    /// Démarrages et arrêts s'exécutent strictement l'un après l'autre.
+    /// Starts and stops run strictly one after the other.
     private var pipeline: Task<Void, Never> = Task {}
-    /// Opérations du pipeline pas encore terminées (démarrage, finalisation, reprise).
+    /// Pipeline operations not finished yet (start, finalization, resume).
     private var pipelineDepth = 0
 
     init(settings: AppSettings, store: MeetingStore, menu: MenuBarController, notifier: Notifier, library: LibraryModel, actions: AppActions, permissions: PermissionsModel, updates: UpdateController? = nil) {
@@ -49,7 +49,7 @@ final class AppCoordinator {
     }
 
     func start() {
-        // Coordinateur disparu : on se déclare occupé, rien ne s'installe.
+        // Coordinator gone: we report busy, nothing gets installed.
         updates?.activity = { [weak self] in self?.updateActivity ?? UpdateActivity(recording: true) }
         detector.excludedBundleIDs = settings.excludedBundleIDs
         transcriptions = TranscriptionQueue(engine: engine, store: store, settings: settings) { [weak self] folder, outcome in
@@ -92,7 +92,7 @@ final class AppCoordinator {
         enqueue { await self.recoverInterruptedRecordings() }
     }
 
-    /// Termine proprement l'enregistrement en cours avant de quitter.
+    /// Cleanly finishes the current recording before quitting.
     func prepareToQuit() async {
         if session != nil || recordingSince != nil {
             send(.manualStop)
@@ -108,7 +108,7 @@ final class AppCoordinator {
         send(.manualStop)
     }
 
-    // MARK: - Détection
+    // MARK: - Detection
 
     private func send(_ event: DetectorEvent) {
         apply(detector.handle(event))
@@ -155,7 +155,7 @@ final class AppCoordinator {
         }
     }
 
-    // MARK: - Enregistrement
+    // MARK: - Recording
 
     private func enqueue(_ operation: @escaping @MainActor () async -> Void) {
         let previous = pipeline
@@ -192,7 +192,7 @@ final class AppCoordinator {
                 warnedMic: !report.micAccessGranted || !report.micStarted,
                 warnedSystem: !report.systemStarted
             )
-            // Dit tout de suite, pendant qu'il est encore temps de corriger.
+            // Said right away, while there is still time to fix it.
             for warning in CaptureWarnings.atStart(report) {
                 notifier.showError(warning)
             }
@@ -214,7 +214,7 @@ final class AppCoordinator {
             current.meeting.durationSeconds = result.durationSeconds
             current.meeting.status = .recorded
             try store.save(current.meeting, in: current.folder)
-            // Un appel silencieux ne prouve rien ; un son capté prouve que l'accès est accordé.
+            // A silent call proves nothing; captured sound proves access is granted.
             if !result.systemSilent { permissions.recordSystemAudio(captured: true) }
             if result.micSilent, !current.warnedMic {
                 notifier.showError(tr("error.micSilent"))
@@ -231,15 +231,15 @@ final class AppCoordinator {
         }
     }
 
-    /// Au lancement : sauve tout audio resté en pistes brutes (plantage, arrêt brutal,
-    /// finalisation échouée) et reprend les transcriptions en attente.
+    /// At launch: rescues any audio left as raw tracks (crash, abrupt shutdown,
+    /// failed finalization) and resumes pending transcriptions.
     private func recoverInterruptedRecordings() async {
         for (_, folder) in store.allMeetings() {
             await recover(folder: folder)
         }
     }
 
-    /// Amène une réunion aussi loin que possible : audio final, puis transcription.
+    /// Takes a meeting as far as possible: final audio, then transcription.
     private func recover(folder: URL) async {
         guard var meeting = store.load(folder: folder) else { return }
         let hasAudio = { FileManager.default.fileExists(atPath: folder.appendingPathComponent(AudioFiles.output).path) }
@@ -257,7 +257,7 @@ final class AppCoordinator {
                 meeting.status = .recorded
                 action = .transcribe
             } else {
-                // Les pistes brutes restent en place : nouvelle tentative au prochain lancement.
+                // The raw tracks stay in place: another attempt at the next launch.
                 meeting.status = .failed
                 action = .none
             }
@@ -278,9 +278,9 @@ final class AppCoordinator {
         }
     }
 
-    /// Une réunion est prête à être transcrite.
+    /// A meeting is ready to be transcribed.
     private func didRecord(folder: URL) {
-        // Un ensemble, pas un compteur : demander deux fois la même réunion ne compte qu'une fois.
+        // A set, not a counter: requesting the same meeting twice counts only once.
         transcribing.insert(folder)
         refreshMenu()
         library.reload()
@@ -303,14 +303,14 @@ final class AppCoordinator {
         }
     }
 
-    // MARK: - Réunions
+    // MARK: - Meetings
 
-    /// Refait la transcription d'une réunion à partir de son audio ; l'identifiant ne change pas.
+    /// Redoes a meeting's transcription from its audio; the identifier does not change.
     func retranscribe(folder: URL) {
         guard var meeting = store.load(folder: folder), meeting.status != .recording else { return }
         meeting.status = .recorded
         try? store.save(meeting, in: folder)
-        // Passe par la reprise : s'il reste des pistes brutes, l'audio est d'abord finalisé.
+        // Goes through the resume path: if raw tracks remain, the audio is finalized first.
         enqueue { await self.recover(folder: folder) }
     }
 
@@ -326,7 +326,7 @@ final class AppCoordinator {
         }
     }
 
-    // MARK: - Réglages
+    // MARK: - Settings
 
     private var mainWindow: MainWindowController?
     private var settingsModel: SettingsModel?
@@ -354,7 +354,7 @@ final class AppCoordinator {
         showMainWindow(selecting: .settings)
     }
 
-    /// Met une réunion à la corbeille, sauf si elle est en cours d'enregistrement ou de transcription.
+    /// Moves a meeting to the Trash, unless it is being recorded or transcribed.
     func delete(folder: URL) {
         guard session?.folder != folder, !transcribing.contains(folder) else { return }
         do {
@@ -366,7 +366,7 @@ final class AppCoordinator {
         library.reload()
     }
 
-    /// Ouvre la transcription d'une réunion, ou son dossier si elle n'existe pas encore.
+    /// Opens a meeting's transcript, or its folder if it does not exist yet.
     static func open(_ folder: URL) {
         let transcript = folder.appendingPathComponent(TranscriptionQueue.transcriptFileName)
         NSWorkspace.shared.open(FileManager.default.fileExists(atPath: transcript.path) ? transcript : folder)
@@ -383,9 +383,9 @@ final class AppCoordinator {
         updates?.activityChanged()
     }
 
-    // MARK: - Mises à jour
+    // MARK: - Updates
 
-    /// Ce qui retient une mise à jour : voir UpdatePolicy.
+    /// What holds an update back: see UpdatePolicy.
     var updateActivity: UpdateActivity {
         var activity = UpdateActivity(
             recording: session != nil || recordingSince != nil || pipelineDepth > 0,

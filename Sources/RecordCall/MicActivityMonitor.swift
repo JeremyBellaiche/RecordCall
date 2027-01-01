@@ -2,7 +2,7 @@ import AppKit
 import CoreAudio
 import RecordCallCore
 
-/// Interroge Core Audio une fois par seconde pour savoir quelles apps utilisent le micro.
+/// Polls Core Audio once a second to find out which apps are using the microphone.
 final class MicActivityMonitor {
     private let onSnapshot: (Set<AudioProcess>, Date) -> Void
     private var timer: Timer?
@@ -25,7 +25,7 @@ final class MicActivityMonitor {
         timer = nil
     }
 
-    /// Les apps (hors RecordCall) qui ont une entrée audio active à cet instant.
+    /// The apps (other than RecordCall) that have an active audio input right now.
     static func currentSnapshot() -> Set<AudioProcess> {
         let ownPID = ProcessInfo.processInfo.processIdentifier
         var result = Set<AudioProcess>()
@@ -38,7 +38,7 @@ final class MicActivityMonitor {
         return result
     }
 
-    // MARK: - Résolution de l'app
+    // MARK: - App resolution
 
     private static func resolve(pid: pid_t, bundleID: String?) -> AudioProcess {
         let path = executablePath(pid: pid)

@@ -1,19 +1,19 @@
 import Foundation
 
 public enum AudioFiles {
-    /// Pistes brutes écrites pendant l'enregistrement : Float32 mono, 48 kHz, sans en-tête.
+    /// Raw tracks written during recording: Float32 mono, 48 kHz, no header.
     public static let mic = "mic.pcm"
     public static let system = "system.pcm"
     public static let output = "audio.m4a"
     public static let sampleRate: Double = 48_000
 }
 
-/// Écrit une piste brute au fil de l'eau. Chaque bloc arrive avec son instant
-/// (en secondes depuis le début de l'enregistrement) : un retard au démarrage
-/// ou un trou pendant un changement de périphérique est comblé par du silence,
-/// pour que les deux pistes restent alignées.
+/// Writes a raw track as it comes in. Each block arrives with its time
+/// (in seconds since the start of the recording): a late start
+/// or a gap during a device change is filled with silence,
+/// so that the two tracks stay aligned.
 public final class TrackWriter {
-    /// En deçà, l'écart est de la gigue d'horloge, pas un trou.
+    /// Below this, the difference is clock jitter, not a gap.
     private static let gapTolerance = 0.1
 
     private let handle: FileHandle
@@ -22,8 +22,8 @@ public final class TrackWriter {
     private var closed = false
     private var writeFailed = false
 
-    /// Appelé une fois, depuis le fil d'écriture, si le disque refuse l'écriture
-    /// (plein, débranché). Ce qui est déjà écrit reste lisible.
+    /// Called once, from the writing thread, if the disk refuses the write
+    /// (full, unplugged). What is already written stays readable.
     public var onFailure: (() -> Void)?
 
     public convenience init(url: URL) throws {
@@ -68,7 +68,7 @@ public final class TrackWriter {
     }
 
     private func write(_ samples: [Float]) throws {
-        // `write(contentsOf:)` lève une erreur Swift ; l'ancien `write(_:)` faisait planter l'app.
+        // `write(contentsOf:)` throws a Swift error; the old `write(_:)` crashed the app.
         try samples.withUnsafeBufferPointer { try handle.write(contentsOf: Data(buffer: $0)) }
         frames += samples.count
     }

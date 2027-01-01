@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import RecordCallCore
 
-/// Les `%@`, `%d`, `%1$@`… d'un texte, triés : ils doivent être les mêmes dans toutes les langues.
+/// The `%@`, `%d`, `%1$@`… of a text, sorted: they must be the same in every language.
 private func placeholders(_ text: String) -> [String] {
     let regex = try! NSRegularExpression(pattern: #"%(\d+\$)?0?\d*(@|d)"#)
     let range = NSRange(text.startIndex..., in: text)

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Ce qui est envoyé au webhook après une transcription. L'audio n'en fait jamais partie.
+/// What is sent to the webhook after a transcription. The audio is never part of it.
 public struct WebhookPayload: Equatable, Sendable {
     public static let schemaVersion = 1
 
@@ -26,7 +26,7 @@ public struct WebhookPayload: Equatable, Sendable {
         self.markdown = markdown
     }
 
-    /// Charge utile d'exemple pour « Envoyer un essai ».
+    /// Sample payload for "Send a test".
     public static func sample() -> WebhookPayload {
         var meeting = Meeting(app: AudioProcess(bundleID: "dev.recordcall.app", name: "RecordCall"), startedAt: Date())
         meeting.durationSeconds = 12
@@ -71,7 +71,7 @@ public struct WebhookPayload: Equatable, Sendable {
         let segments: [Segment]
         let markdown: String
 
-        // Écrit à la main pour que les champs absents partent en `null` plutôt que de disparaître.
+        // Written by hand so that missing fields go out as `null` rather than disappearing.
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(schema_version, forKey: .schema_version)
@@ -93,7 +93,7 @@ public struct WebhookPayload: Equatable, Sendable {
 }
 
 public enum WebhookURL {
-    /// N'accepte que https, plus http vers la machine locale pour les essais.
+    /// Accepts only https, plus http to the local machine for testing.
     public static func validate(_ string: String) -> URL? {
         let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
@@ -111,7 +111,7 @@ public enum WebhookURL {
 }
 
 public protocol HTTPTransport: Sendable {
-    /// Envoie `body` en POST JSON et renvoie le code HTTP de la réponse.
+    /// Sends `body` as a JSON POST and returns the HTTP status code of the response.
     func post(_ body: Data, to url: URL, timeout: TimeInterval) async throws -> Int
 }
 
@@ -124,7 +124,7 @@ public struct WebhookSender: Sendable {
     public static let timeout: TimeInterval = 30
 
     private let transport: HTTPTransport
-    /// Attente avant chaque nouvel essai : deux délais = trois essais au total.
+    /// Wait before each new attempt: two delays = three attempts in total.
     public let retryDelays: [TimeInterval]
 
     public init(transport: HTTPTransport, retryDelays: [TimeInterval] = [5, 30]) {

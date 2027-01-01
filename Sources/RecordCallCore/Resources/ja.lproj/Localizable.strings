@@ -2,6 +2,7 @@
 "meeting.titleWithApp" = "%@ミーティング";
 "speaker.me" = "自分";
 "speaker.others" = "ほかの参加者";
+"speaker.person" = "参加者%d";
 "day.today" = "今日";
 "day.yesterday" = "昨日";
 "day.yesterdayAt" = "昨日 %@";
@@ -61,6 +62,7 @@
 "settings.ignored.title" = "無視するアプリ";
 "settings.ignored.empty" = "なし。通知の“このアプリを常に無視”ボタンを押すと、アプリがここに追加されます。";
 "settings.ignored.remove" = "削除";
+"settings.ignored.drop" = "無視するアプリをここにドラッグ";
 "settings.login.toggle" = "ログイン時にRecordCallを開く";
 "settings.updates.title" = "アップデート";
 "settings.updates.automatic" = "自動的にアップデート";
@@ -147,3 +149,7 @@
 "mainmenu.window" = "ウインドウ";
 "mainmenu.close" = "閉じる";
 "mainmenu.minimize" = "しまう";
+"nav.home" = "ホーム";
+"nav.meetings" = "ミーティング";
+"settings.section.general" = "一般";
+"settings.section.transcription" = "文字起こし";

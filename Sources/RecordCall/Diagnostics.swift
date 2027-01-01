@@ -2,11 +2,11 @@ import AVFoundation
 import RecordCallAudio
 import RecordCallCore
 
-/// Commandes de diagnostic lancées depuis le terminal (voir README).
+/// Diagnostic commands run from the terminal (see README).
 enum Diagnostics {
-    /// `--transcribe-test <micro> <système>` : fabrique une réunion à partir de deux
-    /// fichiers audio et la fait passer par toute la chaîne (finalisation, modèle,
-    /// fusion, Markdown), sans micro ni autorisation.
+    /// `--transcribe-test <mic> <system>`: builds a meeting from two
+    /// audio files and runs it through the whole chain (finalization, model,
+    /// merge, Markdown), with no microphone or permission.
     static func transcribeTest(micFile: String, systemFile: String) async -> Int32 {
         do {
             let root = FileManager.default.temporaryDirectory
@@ -59,8 +59,8 @@ enum Diagnostics {
         }
     }
 
-    /// `--record-test <secondes> <journal>` : enregistre micro + son système pendant
-    /// quelques secondes et écrit ce qui a été capté dans le journal.
+    /// `--record-test <seconds> <log>`: records mic + system sound for
+    /// a few seconds and writes what was captured to the log.
     static func recordTest(seconds: Double, logPath: String) async -> Int32 {
         var lines: [String] = []
         func finish(_ code: Int32) -> Int32 {
@@ -87,7 +87,7 @@ enum Diagnostics {
         }
     }
 
-    /// `--webhook-test <url>` : envoie la charge utile d'essai.
+    /// `--webhook-test <url>`: sends the test payload.
     static func webhookTest(url: String) async -> Int32 {
         guard let target = WebhookURL.validate(url) else {
             print("URL refusée")

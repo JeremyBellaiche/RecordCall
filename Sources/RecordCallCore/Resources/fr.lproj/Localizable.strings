@@ -2,6 +2,7 @@
 "meeting.titleWithApp" = "Réunion %@";
 "speaker.me" = "Moi";
 "speaker.others" = "Autres";
+"speaker.person" = "Personne %d";
 "day.today" = "Aujourd'hui";
 "day.yesterday" = "Hier";
 "day.yesterdayAt" = "Hier, %@";
@@ -61,6 +62,7 @@
 "settings.ignored.title" = "Apps ignorées";
 "settings.ignored.empty" = "Aucune. Le bouton « Toujours ignorer cette app » d'une notification ajoute l'app ici.";
 "settings.ignored.remove" = "Retirer";
+"settings.ignored.drop" = "Glissez une app ici pour l'ignorer";
 "settings.login.toggle" = "Lancer RecordCall à l'ouverture de session";
 "settings.updates.title" = "Mises à jour";
 "settings.updates.automatic" = "Mettre à jour automatiquement";
@@ -147,3 +149,7 @@
 "mainmenu.window" = "Fenêtre";
 "mainmenu.close" = "Fermer";
 "mainmenu.minimize" = "Réduire";
+"nav.home" = "Accueil";
+"nav.meetings" = "Réunions";
+"settings.section.general" = "Général";
+"settings.section.transcription" = "Transcription";

@@ -13,7 +13,7 @@ import Testing
 @Test func requestedUpdateWaitsOnlyForRecordingAndTranscription() {
     #expect(UpdatePolicy.mustPostponeRelaunch(UpdateActivity(recording: true)))
     #expect(UpdatePolicy.mustPostponeRelaunch(UpdateActivity(transcribing: true)))
-    // L'utilisateur a demandé la mise à jour : sa fenêtre ouverte ne la retient pas.
+    // The user asked for the update: their open window does not hold it back.
     #expect(!UpdatePolicy.mustPostponeRelaunch(UpdateActivity(callPending: true, windowVisible: true)))
 }
 
@@ -26,22 +26,22 @@ import Testing
     let now = Date(timeIntervalSince1970: 1_000_000)
     #expect(!UpdatePolicy.isSilentRelaunch(markedAt: nil, now: now))
     #expect(!UpdatePolicy.isSilentRelaunch(markedAt: now.addingTimeInterval(-121), now: now))
-    #expect(!UpdatePolicy.isSilentRelaunch(markedAt: now.addingTimeInterval(10), now: now)) // horloge reculée
+    #expect(!UpdatePolicy.isSilentRelaunch(markedAt: now.addingTimeInterval(10), now: now)) // clock set back
 }
 
 @Test func silentInstallNeedsAutomaticUpdatesOn() {
-    // Case décochée après le téléchargement : plus de redémarrage surprise.
+    // Box unchecked after the download: no more surprise relaunch.
     #expect(!UpdatePolicy.canInstallSilently(UpdateActivity(), automatic: false))
 }
 
 @Test func modelDownloadHoldsSilentInstall() {
     #expect(!UpdatePolicy.canInstallSilently(UpdateActivity(downloadingModel: true), automatic: true))
-    // Demandée par l'utilisateur, la mise à jour n'attend pas un téléchargement.
+    // Requested by the user, the update does not wait for a download.
     #expect(!UpdatePolicy.mustPostponeRelaunch(UpdateActivity(downloadingModel: true)))
 }
 
 @Test func readyUpdateTurnsTheButtonIntoInstall() {
-    // Une mise à jour téléchargée fige la vérification de Sparkle : le bouton doit proposer de l'installer.
+    // A downloaded update freezes Sparkle's check: the button must offer to install it.
     #expect(UpdatePolicy.manualAction(updateReady: true, canCheck: false, busy: false) == .install)
     #expect(UpdatePolicy.manualAction(updateReady: false, canCheck: true, busy: false) == .check)
     #expect(UpdatePolicy.manualAction(updateReady: false, canCheck: false, busy: false) == .unavailable)

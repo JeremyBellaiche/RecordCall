@@ -1,16 +1,16 @@
 import Foundation
 
-/// Ce que fait l'app au moment où une mise à jour est prête.
+/// What the app is doing at the moment an update is ready.
 public struct UpdateActivity: Equatable, Sendable {
-    /// Enregistrement en cours, ou en cours de finalisation.
+    /// Recording in progress, or being finalised.
     public var recording: Bool
-    /// Appel détecté ou pressenti : proposition affichée ou écartée.
+    /// Call detected or suspected: offer displayed or dismissed.
     public var callPending: Bool
-    /// Au moins une réunion attend sa transcription ou est en train d'être transcrite.
+    /// At least one meeting is waiting for its transcription or is being transcribed.
     public var transcribing: Bool
-    /// La fenêtre principale est à l'écran.
+    /// The main window is on screen.
     public var windowVisible: Bool
-    /// Un modèle de transcription est en cours de téléchargement depuis les réglages.
+    /// A transcription model is being downloaded from the settings.
     public var downloadingModel: Bool
 
     public init(recording: Bool = false, callPending: Bool = false, transcribing: Bool = false, windowVisible: Bool = false, downloadingModel: Bool = false) {
@@ -22,43 +22,43 @@ public struct UpdateActivity: Equatable, Sendable {
     }
 }
 
-/// Ce que propose le bouton des réglages.
+/// What the settings button offers.
 public enum ManualUpdateAction: Equatable, Sendable {
-    /// Chercher une nouvelle version.
+    /// Check for a new version.
     case check
-    /// Installer la version déjà téléchargée et relancer.
+    /// Install the already downloaded version and relaunch.
     case install
-    /// Rien pour l'instant : app occupée, ou vérification déjà en cours.
+    /// Nothing for now: app busy, or check already in progress.
     case unavailable
 }
 
-/// Quand une mise à jour peut s'installer sans gêner.
+/// When an update can install without getting in the way.
 public enum UpdatePolicy {
-    /// Durée pendant laquelle un lancement est attribué à la mise à jour silencieuse qui l'a précédé.
+    /// Time during which a launch is attributed to the silent update that preceded it.
     public static let silentRelaunchWindow: TimeInterval = 120
 
-    /// Mise à jour que personne n'a demandée : l'app doit être au repos complet,
-    /// sans quoi elle disparaîtrait sous les yeux de l'utilisateur. Si le mode automatique
-    /// a été coupé entre-temps, elle attend la prochaine fermeture de l'app.
+    /// Update that nobody asked for: the app must be completely idle,
+    /// otherwise it would vanish before the user's eyes. If automatic mode
+    /// was turned off in the meantime, it waits for the next time the app quits.
     public static func canInstallSilently(_ activity: UpdateActivity, automatic: Bool) -> Bool {
         automatic && !activity.recording && !activity.callPending && !activity.transcribing
             && !activity.windowVisible && !activity.downloadingModel
     }
 
-    /// Une version déjà téléchargée fige la vérification : le bouton propose alors de l'installer.
+    /// An already downloaded version freezes the check: the button then offers to install it.
     public static func manualAction(updateReady: Bool, canCheck: Bool, busy: Bool) -> ManualUpdateAction {
         if busy { return .unavailable }
         if updateReady { return .install }
         return canCheck ? .check : .unavailable
     }
 
-    /// Mise à jour demandée par l'utilisateur : seuls un enregistrement ou une transcription la retiennent.
+    /// Update requested by the user: only a recording or a transcription holds it back.
     public static func mustPostponeRelaunch(_ activity: UpdateActivity) -> Bool {
         activity.recording || activity.transcribing
     }
 
-    /// Vrai si ce lancement suit de près une installation silencieuse. Un marqueur ancien
-    /// (installation échouée) ou daté du futur (horloge reculée) ne compte pas.
+    /// True if this launch closely follows a silent install. An old marker
+    /// (failed install) or one dated in the future (clock set back) does not count.
     public static func isSilentRelaunch(markedAt: Date?, now: Date) -> Bool {
         guard let markedAt else { return false }
         let elapsed = now.timeIntervalSince(markedAt)

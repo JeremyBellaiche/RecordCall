@@ -24,7 +24,7 @@ private func json(_ payload: WebhookPayload) throws -> [String: Any] {
     try JSONSerialization.jsonObject(with: payload.encoded(timeZone: paris)) as! [String: Any]
 }
 
-/// Transport factice : rejoue une liste de réponses et compte les appels.
+/// Fake transport: replays a list of responses and counts the calls.
 private final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
     enum Step { case status(Int), failure }
     private let lock = NSLock()
@@ -49,7 +49,7 @@ private final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
     }
 }
 
-// MARK: - Charge utile
+// MARK: - Payload
 
 @Test func payloadHasExactlyTheSpecKeys() throws {
     let meeting = sampleMeeting(segments: [Segment(start: 4, end: 8.2, speaker: .me, text: "Bonjour à tous…")])
@@ -101,7 +101,7 @@ private final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
     #expect((object["segments"] as? [Any])?.isEmpty == false)
 }
 
-// MARK: - Validation de l'URL
+// MARK: - URL validation
 
 @Test func httpsURLsAreAccepted() {
     #expect(WebhookURL.validate("https://exemple.fr/hook")?.absoluteString == "https://exemple.fr/hook")
@@ -124,7 +124,7 @@ private final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
     #expect(WebhookURL.validate("file:///etc/passwd") == nil)
 }
 
-// MARK: - Envoi
+// MARK: - Sending
 
 private let hook = URL(string: "https://exemple.fr/hook")!
 

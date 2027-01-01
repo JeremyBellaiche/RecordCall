@@ -1,9 +1,9 @@
 #!/bin/bash
-# Écrit build/appcast.xml, le flux de mises à jour (Sparkle) de build/RecordCall.dmg.
-# Usage : scripts/make-appcast.sh <adresse de base des téléchargements>
-# Le flux ne décrit que cette version ; le DMG y est signé avec la clé privée Sparkle :
-# celle de SPARKLE_PRIVATE_KEY si la variable est définie (CI), sinon celle du trousseau.
-# À lancer après scripts/package-dmg.sh.
+# Writes build/appcast.xml, the update feed (Sparkle) for build/RecordCall.dmg.
+# Usage: scripts/make-appcast.sh <base address of the downloads>
+# The feed describes only this version; the DMG is signed in it with the Sparkle private key:
+# the one in SPARKLE_PRIVATE_KEY if the variable is set (CI), otherwise the one in the keychain.
+# Run after scripts/package-dmg.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,7 +19,7 @@ cp "$DMG" "$STAGE/"
 
 ARGS=(--download-url-prefix "${PREFIX%/}/" -o "$STAGE/appcast.xml" "$STAGE")
 if [ -n "${SPARKLE_PRIVATE_KEY:-}" ]; then
-  # Par l'entrée standard : la clé n'apparaît ni dans les arguments ni dans un fichier.
+  # Through standard input: the key appears neither in the arguments nor in a file.
   printf '%s' "$SPARKLE_PRIVATE_KEY" | "$TOOL" --ed-key-file - "${ARGS[@]}"
 else
   "$TOOL" "${ARGS[@]}"

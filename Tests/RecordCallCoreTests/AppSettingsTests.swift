@@ -46,7 +46,7 @@ private func freshDefaults() -> UserDefaults {
     let settings = AppSettings(defaults: freshDefaults())
     settings.ignoredApps = [AudioProcess(bundleID: "com.example.dictaphone", name: "Dictaphone")]
     #expect(settings.excludedBundleIDs.contains("dev.recordcall.app"))
-    // Observé sur macOS 27 : corespeechd (« Dis Siri ») tient le micro en permanence.
+    // Observed on macOS 27: corespeechd ("Hey Siri") holds the microphone permanently.
     #expect(settings.excludedBundleIDs.contains("com.apple.CoreSpeech"))
     #expect(settings.excludedBundleIDs.contains("com.example.dictaphone"))
 }

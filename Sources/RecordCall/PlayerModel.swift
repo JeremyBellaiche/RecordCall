@@ -2,14 +2,14 @@ import AVFoundation
 import RecordCallCore
 import SwiftUI
 
-/// Lecture de l'audio d'une réunion.
+/// Playback of a meeting's audio.
 @MainActor
 final class PlayerModel: ObservableObject {
     @Published private(set) var currentTime: Double = 0
     @Published private(set) var duration: Double = 0
     @Published private(set) var isPlaying = false
     @Published private(set) var isAvailable = false
-    /// Vitesse d'écoute, conservée d'une réunion à l'autre et d'un lancement à l'autre.
+    /// Playback speed, kept from one meeting to the next and from one launch to the next.
     @Published private(set) var speed: Float = {
         let saved = UserDefaults.standard.float(forKey: "playbackSpeed")
         return PlaybackSpeed.all.contains(saved) ? saved : 1

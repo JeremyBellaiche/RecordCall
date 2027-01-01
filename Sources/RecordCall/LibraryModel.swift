@@ -3,7 +3,7 @@ import RecordCallAudio
 import RecordCallCore
 import SwiftUI
 
-/// Ce que l'interface peut demander à l'app. Rempli par AppCoordinator au démarrage.
+/// What the interface can ask of the app. Filled in by AppCoordinator at startup.
 @MainActor
 final class AppActions {
     var acceptDetected: () -> Void = {}
@@ -18,13 +18,46 @@ final class AppActions {
     var delete: (URL) -> Void = { _ in }
 }
 
+/// What the main window shows; `nil` is the home screen.
 enum SidebarSelection: Hashable {
+    /// The meeting list, with no meeting open.
+    case meetings
     case meeting(String)
     case permissions
     case settings
 }
 
-/// État partagé par la fenêtre principale et le panneau de la barre de menus.
+/// The dock entries.
+enum MainTab {
+    case home, meetings, settings
+}
+
+/// The settings sections, in the order of their column.
+enum SettingsSection: CaseIterable {
+    case general, transcription, webhook, ignoredApps, permissions
+
+    var title: String {
+        switch self {
+        case .general: tr("settings.section.general")
+        case .transcription: tr("settings.section.transcription")
+        case .webhook: tr("settings.webhook.title")
+        case .ignoredApps: tr("settings.ignored.title")
+        case .permissions: tr("common.permissions")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .transcription: "text.quote"
+        case .webhook: "link"
+        case .ignoredApps: "eye.slash"
+        case .permissions: "checkmark.shield"
+        }
+    }
+}
+
+/// State shared by the main window and the menu bar panel.
 @MainActor
 final class LibraryModel: ObservableObject {
     struct Entry: Identifiable, Equatable {
@@ -48,6 +81,7 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var webhookConfigured = false
     @Published var notificationsDenied = false
     @Published var selection: SidebarSelection?
+    @Published private var lastSettingsSection = SettingsSection.general
     @Published var query = ""
 
     private let store: MeetingStore
@@ -58,7 +92,7 @@ final class LibraryModel: ObservableObject {
         self.settings = settings
     }
 
-    /// Relit les réunions sur disque.
+    /// Rereads the meetings from disk.
     func reload() {
         let loaded = store.allMeetings().map { meeting, folder in
             Entry(
@@ -73,7 +107,7 @@ final class LibraryModel: ObservableObject {
         let webhook = WebhookURL.validate(settings.webhookURL) != nil
         if webhook != webhookConfigured { webhookConfigured = webhook }
         if case let .meeting(id) = selection, !entries.contains(where: { $0.id == id }) {
-            selection = nil
+            selection = .meetings
         }
     }
 
@@ -100,6 +134,43 @@ final class LibraryModel: ObservableObject {
         return result
     }
 
+    var tab: MainTab {
+        switch selection {
+        case nil: .home
+        case .meetings, .meeting: .meetings
+        case .permissions, .settings: .settings
+        }
+    }
+
+    /// The settings section shown; permissions have their own selection,
+    /// so that the home screen or the menu bar can send the user there.
+    var settingsSection: SettingsSection {
+        get { selection == .permissions ? .permissions : lastSettingsSection }
+        set {
+            if newValue == .permissions {
+                selection = .permissions
+            } else {
+                lastSettingsSection = newValue
+                selection = .settings
+            }
+        }
+    }
+
+    /// Opens the meeting list on the most recent one.
+    func showMeetings() {
+        if case .meeting = selection { return }
+        selection = filteredEntries.first.map { .meeting($0.id) } ?? .meetings
+    }
+
+    /// Moves to the neighboring meeting in the displayed list (up and down arrows).
+    func selectAdjacent(_ offset: Int) {
+        let shown = filteredEntries
+        guard !shown.isEmpty else { return }
+        let current = shown.firstIndex { selection == .meeting($0.id) }
+        let next = current.map { min(max($0 + offset, 0), shown.count - 1) } ?? 0
+        selection = .meeting(shown[next].id)
+    }
+
     var selectedEntry: Entry? {
         guard case let .meeting(id) = selection else { return nil }
         return entries.first { $0.id == id }
@@ -111,16 +182,16 @@ final class LibraryModel: ObservableObject {
 }
 
 extension LibraryModel.Entry {
-    /// « 13:53 », au format de la langue.
+    /// "13:53", in the locale's format.
     var timeText: String { MeetingLibrary.time(meeting.startedAt) }
 
-    /// « 31 décembre 2026 à 13:53 »
+    /// "December 31, 2026 at 13:53"
     var dateText: String { MeetingLibrary.dateTime(meeting.startedAt) }
 
     var durationText: String { MeetingLibrary.duration(meeting.durationSeconds) }
 }
 
-/// Petit état local de vue. Remplace `@State`, dont la macro demande Xcode sur ce SDK.
+/// Small local view state. Replaces `@State`, whose macro requires Xcode on this SDK.
 @MainActor
 final class Box<Value>: ObservableObject {
     @Published var value: Value
