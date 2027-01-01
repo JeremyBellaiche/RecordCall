@@ -9,7 +9,8 @@ The workflow in `.github/workflows/ci.yml` does everything. On every push to `ma
 1. runs the tests (`scripts/test.sh`);
 2. builds the app (`scripts/build-app.sh`) and wraps it in a disk image (`scripts/package-dmg.sh`);
 3. signs and notarizes it, if the secrets described below exist;
-4. publishes a GitHub release named `v0.1.N` with `RecordCall.dmg` attached, where `N` is the workflow run number.
+4. publishes a GitHub release named `v0.1.N` with `RecordCall.dmg` attached, where `N` is the workflow run number;
+5. deletes all but the last five releases, and their tags.
 
 The download link in the README, `releases/latest/download/RecordCall.dmg`, always points to the newest release.
 
@@ -113,9 +114,20 @@ Installed copies update themselves with [Sparkle](https://sparkle-project.org). 
 
 A fork needs its own key pair. After a first `scripts/build-app.sh`, Sparkle's tools are in `.build/artifacts/sparkle/Sparkle/bin`: `generate_keys` creates the pair in your keychain and prints the public key to put in `Info.plist`, and `generate_keys -x <file>` exports the private key to store as the secret.
 
+## The disk image window
+
+`RecordCall.dmg` opens on a picture of the app's concrete room, with RecordCall on the left, the Applications folder on the right and an arrow between them. Two files in `Resources` make that window, and `scripts/package-dmg.sh` copies both into every disk image, so CI needs nothing more:
+
+- `dmg-background.tiff` is the picture, at 1x and 2x. `swift scripts/make-dmg-background.swift` draws it again from `room.jpg`.
+- `dmg-DS_Store` holds the window size, the icon size and the two icon positions. `scripts/make-dmg-layout.sh` records it again by driving Finder, which opens a window for a few seconds. Run it on a Mac, never in CI.
+
+The icon positions are written in both scripts and must stay the same in each. After changing them, run the two scripts in that order, open the disk image made by `scripts/package-dmg.sh` to check it, and commit the two files.
+
+Finder writes the icon names in white in the dark appearance and in black in the light one, so the floor under the icons stays a middle gray that both can be read on.
+
 ## Downloads badge
 
-The badge at the top of the README counts `RecordCall.dmg` only, across all releases. A daily workflow (`.github/workflows/downloads.yml`) writes the total to `downloads.json` on the `badges` branch. The stock shields.io counter is not used because it would also count `appcast.xml`, which installed copies fetch every day.
+The badge at the top of the README counts `RecordCall.dmg` only, across all releases. A workflow (`.github/workflows/downloads.yml`), run every day and after each release, writes the total to `downloads.json` on the `badges` branch. Since old releases are deleted, it also keeps the count of each release it has seen in `releases.json` on that branch, so a deleted release still counts. The stock shields.io counter is not used because it would also count `appcast.xml`, which installed copies fetch every day.
 
 ## If something fails
 

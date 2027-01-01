@@ -128,9 +128,9 @@ struct AssistantsSection: View {
                 row(assistant)
             }
             if model.isTranslocated {
-                SettingsNote(text: tr("settings.assistants.translocated"), tint: .orange)
+                SettingsNote(text: tr("settings.assistants.translocated"), tint: Theme.warning)
             } else if !model.notice.isEmpty {
-                SettingsNote(text: model.notice, tint: model.noticeIsError ? .orange : Theme.secondary)
+                SettingsNote(text: model.notice, tint: model.noticeIsError ? Theme.warning : Theme.secondary)
             }
         }
         .onAppear { model.sectionAppeared() }
@@ -176,7 +176,7 @@ struct AssistantsSection: View {
                 Text(verbatim: assistant.displayName)
                 Text(Self.label(state))
                     .font(.system(size: 12))
-                    .foregroundStyle(state == .needsRepair ? Color.orange : Theme.muted)
+                    .foregroundStyle(state == .needsRepair ? Theme.warning : Theme.muted)
             }
             Spacer(minLength: 12)
             switch state {

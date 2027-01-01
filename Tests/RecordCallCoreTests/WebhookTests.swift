@@ -55,7 +55,7 @@ private final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
     let meeting = sampleMeeting(segments: [Segment(start: 4, end: 8.2, speaker: .me, text: "Bonjour à tous…")])
     let object = try json(WebhookPayload(meeting: meeting, markdown: "# Réunion Teams — …"))
 
-    #expect(Set(object.keys) == ["schema_version", "id", "test", "title", "app", "started_at", "duration_seconds", "language", "segments", "markdown"])
+    #expect(Set(object.keys) == ["schema_version", "id", "test", "title", "app", "started_at", "duration_seconds", "language", "segments", "speaker_names", "markdown"])
     #expect(object["schema_version"] as? Int == 1)
     #expect(object["id"] as? String == "6f9619ff-8b86-d011-b42d-00c04fc964ff")
     #expect(object["test"] as? Bool == false)

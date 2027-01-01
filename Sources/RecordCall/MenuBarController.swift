@@ -26,7 +26,6 @@ final class MenuBarController: NSObject {
         hosting.sizingOptions = .preferredContentSize
         popover.contentViewController = hosting
         popover.behavior = .transient
-        popover.appearance = NSAppearance(named: .darkAqua)
         statusItem.button?.target = self
         statusItem.button?.action = #selector(toggle(_:))
         setState(.idle)
@@ -103,9 +102,8 @@ struct StatusPanelView: View {
         .padding(16)
         .frame(width: 320)
         .background(
-Color(white: 0.13).ignoresSafeArea()
+Theme.surface.ignoresSafeArea()
         )
-        .environment(\.colorScheme, .dark)
     }
 
     private var rule: some View {
@@ -134,6 +132,9 @@ Color(white: 0.13).ignoresSafeArea()
             bigButton(tr("action.record"), symbol: "record.circle.fill", prominent: true) { actions.acceptDetected() }
         case .recording:
             bigButton(tr("action.stop"), symbol: "stop.fill", prominent: true) { actions.stop() }
+            if library.liveActive {
+                bigButton(tr("menu.live.show"), symbol: "text.bubble", prominent: false) { close(); actions.showLivePanel() }
+            }
         }
     }
 
@@ -152,7 +153,7 @@ Color(white: 0.13).ignoresSafeArea()
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.orange)
+            .foregroundStyle(Theme.warning)
         }
     }
 }
@@ -171,14 +172,14 @@ private struct RecentRow: View {
                 switch entry.meeting.status {
                 case .recording: Image(systemName: "record.circle.fill").foregroundStyle(.red)
                 case .recorded: ProgressView().controlSize(.small)
-                case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
                 case .transcribed: EmptyView()
                 }
                 Text(when).foregroundStyle(.secondary).monospacedDigit()
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 5)
-            .background(hovering.value ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(hovering.value ? Theme.ink.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

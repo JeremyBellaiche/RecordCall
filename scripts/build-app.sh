@@ -8,11 +8,17 @@
 # and build number in Info.plist (used by CI).
 # RECORDCALL_FEED_URL, if set, becomes the address of the update feed
 # (SUFeedURL); without it, the app does not look for any update.
+# RECORDCALL_DIAGNOSTICS=1 keeps the diagnostic commands (--record-test, --render-ui...)
+# in the app: for local use only, never for a build that gets distributed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/RecordCall"
+FLAGS=()
+if [ "${RECORDCALL_DIAGNOSTICS:-}" = "1" ]; then
+  FLAGS=(-Xswiftc -DRECORDCALL_DIAGNOSTICS)
+fi
+swift build -c release ${FLAGS[@]+"${FLAGS[@]}"}
+BIN="$(swift build -c release ${FLAGS[@]+"${FLAGS[@]}"} --show-bin-path)/RecordCall"
 APP="build/RecordCall.app"
 
 rm -rf "$APP"
@@ -31,6 +37,7 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # and the texts of the permission prompts (InfoPlist.strings).
 cp -R Sources/RecordCallCore/Resources/*.lproj "$APP/Contents/Resources/"
 cp Sources/RecordCallCore/Resources/room.jpg "$APP/Contents/Resources/room.jpg"
+cp Sources/RecordCallCore/Resources/room-light.jpg "$APP/Contents/Resources/room-light.jpg"
 if [ -n "${RECORDCALL_VERSION:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $RECORDCALL_VERSION" "$APP/Contents/Info.plist"
 fi

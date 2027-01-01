@@ -174,7 +174,7 @@ struct PermissionsView: View {
                         row(kind)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.04)))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.ink.opacity(0.04)))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.edge))
             }
             .padding(.horizontal, 32)
@@ -199,7 +199,7 @@ struct PermissionsView: View {
                 }
                 Text(kind.reason).font(.callout).foregroundStyle(.secondary)
                 if let hint = hint(kind, state) {
-                    Text(hint).font(.callout).foregroundStyle(.orange)
+                    Text(hint).font(.callout).foregroundStyle(Theme.warning)
                 }
             }
             Spacer(minLength: 12)
@@ -212,16 +212,16 @@ struct PermissionsView: View {
     @ViewBuilder private func badge(_ kind: PermissionKind, _ state: PermissionState) -> some View {
         switch state {
         case .granted:
-            Label(tr("badge.granted"), systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.callout)
+            Label(tr("badge.granted"), systemImage: "checkmark.circle.fill").foregroundStyle(Theme.positive).font(.callout)
         case .denied:
             Label(tr("badge.denied"), systemImage: "xmark.circle.fill")
-                .foregroundStyle(PermissionChecklist.needsAttention(kind, state) ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .foregroundStyle(PermissionChecklist.needsAttention(kind, state) ? AnyShapeStyle(Theme.warning) : AnyShapeStyle(.secondary))
                 .font(.callout)
         case .notAsked:
-            Label(tr("badge.toAllow"), systemImage: "circle.dashed").foregroundStyle(.orange).font(.callout)
+            Label(tr("badge.toAllow"), systemImage: "circle.dashed").foregroundStyle(Theme.warning).font(.callout)
         case .unknown:
             Label(tr("badge.toCheck"), systemImage: "questionmark.circle")
-                .foregroundStyle(PermissionChecklist.needsAttention(kind, state) ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .foregroundStyle(PermissionChecklist.needsAttention(kind, state) ? AnyShapeStyle(Theme.warning) : AnyShapeStyle(.secondary))
                 .font(.callout)
         }
     }

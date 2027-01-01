@@ -27,6 +27,9 @@ actor TranscriptionQueue {
 
     private var waiting: [URL] = []
     private var draining = false
+    /// While paused, no new meeting is started; the one in progress finishes.
+    private var paused = false
+    private var current: URL?
 
     init(
         engine: WhisperEngine,
@@ -46,17 +49,31 @@ actor TranscriptionQueue {
 
     var isBusy: Bool { draining }
 
+    /// A meeting is being transcribed right now.
+    var isTranscribing: Bool { current != nil }
+
+    /// Live transcription uses Whisper during a call: the queue waits, so that two
+    /// models never run at once.
+    func setPaused(_ paused: Bool) {
+        self.paused = paused
+        guard !paused, !draining, !waiting.isEmpty else { return }
+        draining = true
+        Task { await self.drain() }
+    }
+
     func enqueue(folder: URL) {
         guard !waiting.contains(folder) else { return }
         waiting.append(folder)
-        guard !draining else { return }
+        guard !draining, !paused else { return }
         draining = true
         Task { await self.drain() }
     }
 
     private func drain() async {
-        while !waiting.isEmpty {
+        while !waiting.isEmpty, !paused {
             let folder = waiting.removeFirst()
+            current = folder
+            defer { current = nil }
             do {
                 var meeting = try await transcribe(folder: folder)
                 var webhookFailed = false
@@ -96,7 +113,11 @@ actor TranscriptionQueue {
 
     private func transcribe(folder: URL) async throws -> Meeting {
         guard var meeting = store.load(folder: folder) else { throw TranscriptionQueueError.meetingNotFound }
-        let model = ModelCatalog.model(id: settings.modelID) ?? ModelCatalog.all[1]
+        // Never download the selected model while another one is already on disk: use that one.
+        let onDisk = Set(ModelCatalog.all.filter { engine.isDownloaded($0) }.map(\.id))
+        let usableID = ModelCatalog.usableID(selected: settings.modelID, downloaded: onDisk)
+        if usableID != settings.modelID { settings.modelID = usableID }
+        let model = ModelCatalog.model(id: usableID) ?? ModelCatalog.all[1]
         let language = settings.language
         let (rawMic, system) = try AudioFinalizer.loadChannels(folder.appendingPathComponent(AudioFiles.output))
         // On speakerphone, the microphone picks up the others again: we remove this bleed, otherwise
@@ -130,6 +151,8 @@ actor TranscriptionQueue {
         )
         meeting.status = .transcribed
         meeting.webhookDelivered = false
+        // A new transcription renumbers the voices: the names given before no longer apply.
+        meeting.speakerNames = nil
 
         try MarkdownRenderer.render(meeting)
             .write(to: folder.appendingPathComponent(Self.transcriptFileName), atomically: true, encoding: .utf8)

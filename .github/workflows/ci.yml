@@ -2,7 +2,8 @@ name: CI
 
 # Tests on every pull request and push to main. A push to main that passes
 # also publishes a GitHub release with RecordCall.dmg and, when the release is
-# notarized, the appcast.xml that installed copies update themselves from.
+# notarized, the appcast.xml that installed copies update themselves from, then
+# deletes all but the last five releases and their tags.
 on:
   push:
     branches: [main]
@@ -10,6 +11,10 @@ on:
   pull_request:
     paths-ignore: ["**.md", "docs/**", "LICENSE"]
   workflow_dispatch:
+
+# Read-only by default; the release job asks for what it needs.
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -111,3 +116,29 @@ jobs:
           gh release create "v$RECORDCALL_VERSION" "${assets[@]}" \
             --title "RecordCall $RECORDCALL_VERSION" --notes "$notes" --generate-notes \
             --target "$GITHUB_SHA" --latest
+
+  # Records the download counts before the old releases go: the badge keeps counting them.
+  downloads:
+    needs: release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/downloads.yml
+
+  prune:
+    needs: downloads
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      KEEP: 5
+    steps:
+      - name: Delete all but the last releases, with their tags
+        run: |
+          gh release list --limit 1000 --exclude-drafts --json tagName,publishedAt \
+            --jq "sort_by(.publishedAt) | reverse | .[$KEEP:] | .[].tagName" \
+            | while read -r tag; do
+                echo "Deleting $tag"
+                gh release delete "$tag" --yes --cleanup-tag
+              done

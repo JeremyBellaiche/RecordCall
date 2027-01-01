@@ -58,6 +58,9 @@ public struct Meeting: Codable, Equatable, Identifiable, Sendable {
     public var status: MeetingStatus
     public var segments: [Segment]
     public var webhookDelivered: Bool
+    /// Real names given to the other voices, keyed by voice number ("0" for the single,
+    /// unnumbered voice); `nil` when none has been named.
+    public var speakerNames: [String: String]?
 
     public init(id: UUID = UUID(), app: AudioProcess?, startedAt: Date) {
         self.id = id
@@ -76,6 +79,22 @@ public struct Meeting: Codable, Equatable, Identifiable, Sendable {
     static func title(appShortName: String?) -> String {
         appShortName.map { tr("meeting.titleWithApp", $0) } ?? tr("meeting.title")
     }
+
+    /// Displayed name of a segment's speaker: the real name if one was given, else "Person 2", "Others", "Me".
+    public func speakerName(for segment: Segment) -> String {
+        if segment.speaker == .others, let name = speakerNames?[Self.nameKey(segment.voice)] { return name }
+        return segment.speakerName
+    }
+
+    /// Names one of the other voices (`nil`: the single, unnumbered one). An empty name restores the default.
+    public mutating func renameVoice(_ voice: Int?, to name: String) {
+        var names = speakerNames ?? [:]
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        names[Self.nameKey(voice)] = trimmed.isEmpty ? nil : trimmed
+        speakerNames = names.isEmpty ? nil : names
+    }
+
+    private static func nameKey(_ voice: Int?) -> String { String(voice ?? 0) }
 }
 
 /// A meeting without its transcript: what a list needs.

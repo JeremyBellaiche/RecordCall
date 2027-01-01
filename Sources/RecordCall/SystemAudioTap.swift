@@ -13,6 +13,8 @@ enum SystemAudioTapError: Error {
 final class SystemAudioTap {
     private let writer: TrackWriter
     private let clock: RecordingClock
+    /// Copy of what goes to the file, for the live transcript.
+    private let tee: (([Float], Double) -> Void)?
     /// Control queue: setup, teardown, restarts.
     private let queue = DispatchQueue(label: "dev.recordcall.system-tap")
     /// Queue reserved for audio blocks, so that stopping never waits behind them.
@@ -50,9 +52,10 @@ final class SystemAudioTap {
         self?.restart(attempt: 0)
     }
 
-    init(writer: TrackWriter, clock: RecordingClock) {
+    init(writer: TrackWriter, clock: RecordingClock, tee: (([Float], Double) -> Void)? = nil) {
         self.writer = writer
         self.clock = clock
+        self.tee = tee
     }
 
     func start() throws {
@@ -132,6 +135,7 @@ final class SystemAudioTap {
             let resampler = try MonoResampler(inputRate: format.sampleRate)
             let writer = self.writer
             let clock = self.clock
+            let tee = self.tee
             // Number of buffers the tap takes up: a single one if interleaved, one per channel otherwise.
             let tapBuffers = format.isInterleaved ? 1 : Int(format.channelCount)
             let tapList = AudioBufferList.allocate(maximumBuffers: tapBuffers)
@@ -151,6 +155,7 @@ final class SystemAudioTap {
                 let valid = inputTime.pointee.mFlags.contains(.hostTimeValid) && inputTime.pointee.mHostTime != 0
                 let seconds = valid ? clock.seconds(hostTime: inputTime.pointee.mHostTime) : clock.now()
                 writer.append(samples, at: seconds)
+                tee?(samples, seconds)
             }, "création de l'IOProc")
             procID = proc
             try check(AudioDeviceStart(aggregateID, procID), "démarrage de la capture")

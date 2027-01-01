@@ -8,6 +8,8 @@ RecordCall sits in the menu bar, notices when a call starts (Teams, Meet, Zoom, 
 
 [![Download RecordCall for macOS](https://img.shields.io/badge/Download_for_macOS-RecordCall.dmg-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/JeremyBellaiche/RecordCall/releases/latest/download/RecordCall.dmg)
 
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJeremyBellaiche%2FRecordCall%2Fbadges%2Fdownloads.json&cacheSeconds=3600)](https://github.com/JeremyBellaiche/RecordCall/releases)
+
 Free and open source · macOS 15+ on Apple Silicon · notarized by Apple
 
 <img src="docs/images/main-window-meeting.png" alt="A meeting in RecordCall: the list of meetings on the left, the audio player and timestamped transcript on the right" width="820">
@@ -27,6 +29,7 @@ Then join a call: RecordCall offers to record it. Need help? See the [installati
 - **Plain files**: a Markdown transcript and an audio file per meeting, in a folder of your choice.
 - **Optional webhook**: send each transcript to the tool of your choice.
 - **Optional AI assistants**: let Claude, ChatGPT, Claude Code, Antigravity, Cursor, Gemini CLI, Windsurf, LM Studio, VS Code or any other local MCP client list, search and read your transcripts, from Settings > AI assistants. Read-only. An assistant you connect sends what it reads to its maker; the audio never leaves your Mac.
+- **Live suggestions (beta)**: during a recording, a floating panel shows the transcript as it comes and suggests replies, with Apple Intelligence's on-device model. Off by default; requires macOS 26 or later with Apple Intelligence turned on.
 
 Recording a call can require the other participants' consent, depending on where you and they are. Telling them is your responsibility.
 
