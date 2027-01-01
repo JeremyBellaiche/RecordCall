@@ -1,13 +1,16 @@
 name: Downloads badge
 
-# Once a day, adds up the downloads of RecordCall.dmg across all releases and writes
-# the total to downloads.json on the "badges" branch, which the README badge reads.
+# Once a day, and after each release, adds up the downloads of RecordCall.dmg across all
+# releases and writes the total to downloads.json on the "badges" branch, which the README
+# badge reads. CI deletes old releases, so the count of each release is remembered in
+# releases.json on the same branch, and a deleted release still counts.
 # The stock shields.io counter cannot be used: it also counts appcast.xml, the feed
 # installed copies fetch every day.
 on:
   schedule:
     - cron: "17 5 * * *"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: write
@@ -23,9 +26,17 @@ jobs:
     steps:
       - name: Count the downloads of RecordCall.dmg
         run: |
-          total="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[].assets[] | select(.name == "RecordCall.dmg") | .download_count' \
-            | awk '{ sum += $1 } END { print sum + 0 }')"
+          # What was recorded so far. Only a missing file starts from nothing: any other
+          # failure stops here, rather than forget the deleted releases.
+          if ! gh api "repos/$GITHUB_REPOSITORY/contents/releases.json?ref=badges" \
+            -H "Accept: application/vnd.github.raw" > recorded.json 2> error.txt; then
+            grep -q "HTTP 404" error.txt || { cat error.txt >&2; exit 1; }
+            echo '{}' > recorded.json
+          fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | {(.tag_name): ([.assets[] | select(.name == "RecordCall.dmg") | .download_count] | add // 0)}' \
+            | jq -S -s --slurpfile recorded recorded.json '$recorded[0] + (add // {})' > releases.json
+          total="$(jq '[.[]] | add // 0' releases.json)"
           printf '{"schemaVersion":1,"label":"downloads","message":"%s","color":"blue"}\n' "$total" > downloads.json
           cat downloads.json
 
@@ -33,13 +44,13 @@ jobs:
         run: |
           current="$(gh api "repos/$GITHUB_REPOSITORY/contents/downloads.json?ref=badges" \
             -H "Accept: application/vnd.github.raw" 2> /dev/null || true)"
-          if [ "$current" = "$(cat downloads.json)" ]; then
+          if [ "$current" = "$(cat downloads.json)" ] && [ "$(jq -S . recorded.json)" = "$(cat releases.json)" ]; then
             echo "Unchanged."
             exit 0
           fi
-          # One commit, replaced each time: the branch holds the current figure, not its history.
+          # One commit, replaced each time: the branch holds the current figures, not their history.
           git init -q -b badges
-          git add downloads.json
+          git add downloads.json releases.json
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Downloads: $(sed 's/.*"message":"\([^"]*\)".*/\1/' downloads.json)"
           git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" badges

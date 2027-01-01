@@ -9,7 +9,8 @@ The workflow in `.github/workflows/ci.yml` does everything. On every push to `ma
 1. runs the tests (`scripts/test.sh`);
 2. builds the app (`scripts/build-app.sh`) and wraps it in a disk image (`scripts/package-dmg.sh`);
 3. signs and notarizes it, if the secrets described below exist;
-4. publishes a GitHub release named `v0.1.N` with `RecordCall.dmg` attached, where `N` is the workflow run number.
+4. publishes a GitHub release named `v0.1.N` with `RecordCall.dmg` attached, where `N` is the workflow run number;
+5. deletes all but the last five releases. Their tags stay.
 
 The download link in the README, `releases/latest/download/RecordCall.dmg`, always points to the newest release.
 
@@ -126,7 +127,7 @@ Finder writes the icon names in white in the dark appearance and in black in the
 
 ## Downloads badge
 
-The badge at the top of the README counts `RecordCall.dmg` only, across all releases. A daily workflow (`.github/workflows/downloads.yml`) writes the total to `downloads.json` on the `badges` branch. The stock shields.io counter is not used because it would also count `appcast.xml`, which installed copies fetch every day.
+The badge at the top of the README counts `RecordCall.dmg` only, across all releases. A workflow (`.github/workflows/downloads.yml`), run every day and after each release, writes the total to `downloads.json` on the `badges` branch. Since old releases are deleted, it also keeps the count of each release it has seen in `releases.json` on that branch, so a deleted release still counts. The stock shields.io counter is not used because it would also count `appcast.xml`, which installed copies fetch every day.
 
 ## If something fails
 
