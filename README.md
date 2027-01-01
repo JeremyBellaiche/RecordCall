@@ -6,6 +6,8 @@ RecordCall sits in the menu bar, notices when a call starts (Teams, Meet, Zoom, 
 
 [![Download RecordCall for macOS](https://img.shields.io/badge/Download_for_macOS-RecordCall.dmg-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/JeremyBellaiche/RecordCall/releases/latest/download/RecordCall.dmg)
 
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJeremyBellaiche%2FRecordCall%2Fbadges%2Fdownloads.json&cacheSeconds=3600)](https://github.com/JeremyBellaiche/RecordCall/releases)
+
 Free and open source · macOS 15+ on Apple Silicon · notarized by Apple
 
 <img src="docs/images/main-window-meeting.png" alt="A meeting in RecordCall: the list of meetings on the left, the audio player and timestamped transcript on the right" width="820">

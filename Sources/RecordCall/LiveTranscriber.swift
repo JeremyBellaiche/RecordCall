@@ -25,7 +25,12 @@ final class LiveTranscriber: @unchecked Sendable {
     private var stopped = false
     private var working = false
     private var languageLock = LanguageLock()
+    // Prints what is heard: never in a distributed build.
+    #if DEBUG || RECORDCALL_DIAGNOSTICS
     private let debug = ProcessInfo.processInfo.environment["RECORDCALL_DEBUG_LIVE"] != nil
+    #else
+    private let debug = false
+    #endif
 
     /// A line was transcribed; the second value is the language Whisper heard.
     var onLine: (@MainActor (LiveLine, String) -> Void)?

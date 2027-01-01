@@ -11,6 +11,7 @@ final class SettingsModel: ObservableObject {
     private let store: MeetingStore
     private let engine: WhisperEngine
     private let onIgnoredAppsChanged: () -> Void
+    private let onUninstall: () -> Void
     /// Absent when the app does not update itself (local builds).
     let updates: UpdateController?
     /// A model download is in progress.
@@ -41,7 +42,7 @@ final class SettingsModel: ObservableObject {
     @Published var ollamaModels: [String]?
     private let suggestions: SuggestionProvider
 
-    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, suggestions: SuggestionProvider = SuggestionProviders.make(), onIgnoredAppsChanged: @escaping () -> Void) {
+    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, suggestions: SuggestionProvider = SuggestionProviders.make(), onIgnoredAppsChanged: @escaping () -> Void, onUninstall: @escaping () -> Void = {}) {
         self.settings = settings
         self.suggestions = suggestions
         liveSuggestions = settings.liveSuggestionsEnabled
@@ -51,6 +52,7 @@ final class SettingsModel: ObservableObject {
         self.store = store
         self.engine = engine
         self.onIgnoredAppsChanged = onIgnoredAppsChanged
+        self.onUninstall = onUninstall
         folderPath = settings.meetingsFolder.path
         usedFallbackFolder = store.usedFallbackFolder
         modelID = settings.modelID
@@ -67,6 +69,9 @@ final class SettingsModel: ObservableObject {
         usedFallbackFolder = store.usedFallbackFolder
         ignoredApps = settings.ignoredApps
         downloaded = Set(ModelCatalog.all.filter { engine.isDownloaded($0) }.map(\.id))
+        // A selection that is not on disk gives way to a model that is.
+        let usable = ModelCatalog.usableID(selected: settings.modelID, downloaded: downloaded)
+        if modelID != usable { modelID = usable }
         refreshLiveAvailability()
         Task {
             ollamaModels = await Ollama.models()
@@ -96,7 +101,8 @@ final class SettingsModel: ObservableObject {
         settings.liveSuggestionsEnabled = enabled
         liveSuggestions = enabled
         let model = LiveSession.whisperModel
-        if enabled, !downloaded.contains(model.id) { download(model) }
+        // Fetched for the live transcript only: it must not take over the final transcripts.
+        if enabled, !downloaded.contains(model.id) { download(model, selecting: false) }
     }
 
     var webhookIsInvalid: Bool {
@@ -116,7 +122,8 @@ final class SettingsModel: ObservableObject {
         refresh()
     }
 
-    func download(_ model: TranscriptionModel) {
+    /// `selecting`: whether this model may become the one used for the final transcripts.
+    func download(_ model: TranscriptionModel, selecting: Bool = true) {
         guard downloadProgress[model.id] == nil else { return }
         downloadProgress[model.id] = 0
         downloadErrors[model.id] = nil
@@ -126,6 +133,10 @@ final class SettingsModel: ObservableObject {
                     Task { @MainActor in
                         if self.downloadProgress[model.id] != nil { self.downloadProgress[model.id] = fraction }
                     }
+                }
+                // The first model on disk becomes the one in use: nothing else can be picked yet.
+                if selecting, let current = ModelCatalog.model(id: modelID), !engine.isDownloaded(current) {
+                    modelID = model.id
                 }
                 downloaded.insert(model.id)
             } catch {
@@ -192,6 +203,11 @@ final class SettingsModel: ObservableObject {
             launchAtLoginError = tr("settings.login.error")
         }
         launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    /// Asks for confirmation, then removes the app and everything it left on the Mac.
+    func uninstall() {
+        onUninstall()
     }
 }
 
@@ -262,11 +278,11 @@ private struct SettingsSectionRow: View {
             HStack(spacing: 8) {
                 Image(systemName: section.symbol)
                     .font(.system(size: 13))
-                    .foregroundStyle(selected ? Color.white : Theme.secondary)
+                    .foregroundStyle(selected ? Theme.ink : Theme.secondary)
                     .frame(width: 20)
                 Text(section.title)
                     .font(.system(size: 13, weight: selected ? .medium : .regular))
-                    .foregroundStyle(selected ? Color.white : Theme.secondary)
+                    .foregroundStyle(selected ? Theme.ink : Theme.secondary)
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 if badge > 0 {
@@ -281,7 +297,7 @@ private struct SettingsSectionRow: View {
             .frame(height: 36)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.white.opacity(selected ? 0.1 : hovering.value ? 0.05 : 0))
+                    .fill(Theme.ink.opacity(selected ? 0.1 : hovering.value ? 0.05 : 0))
             )
             .contentShape(Rectangle())
         }
@@ -310,11 +326,18 @@ struct SettingsView: View {
                                 .settingsSwitch()
                         }
                         if !model.launchAtLoginError.isEmpty {
-                            SettingsNote(text: model.launchAtLoginError, tint: .orange)
+                            SettingsNote(text: model.launchAtLoginError, tint: Theme.warning)
                         }
                     }
                     if let updates = model.updates {
                         UpdatesSection(updates: updates)
+                    }
+                    SettingsGroup(footer: tr("settings.uninstall.hint")) {
+                        SettingsRow {
+                            Text(tr("settings.uninstall.label"))
+                            Spacer()
+                            Button(tr("settings.uninstall.button")) { model.uninstall() }
+                        }
                     }
                 case .transcription:
                     models
@@ -346,22 +369,26 @@ struct SettingsView: View {
                 Button(tr("settings.chooseEllipsis")) { model.chooseFolder() }
             }
             if model.usedFallbackFolder {
-                SettingsNote(text: tr("settings.folder.fallback", AppSettings.defaultMeetingsFolder.lastPathComponent), tint: .orange)
+                SettingsNote(text: tr("settings.folder.fallback", AppSettings.defaultMeetingsFolder.lastPathComponent), tint: Theme.warning)
             }
         }
     }
 
     /// One model per row: you pick it on the left, you see whether it is on disk on the right.
+    /// Only a model on disk can be picked.
     private var models: some View {
         SettingsGroup(title: tr("settings.model.title"), footer: tr("settings.model.hint")) {
             ForEach(Array(ModelCatalog.all.enumerated()), id: \.element.id) { index, item in
+                let isDownloaded = model.downloaded.contains(item.id)
+                let isSelected = isDownloaded && model.modelID == item.id
                 if index > 0 { SettingsDivider() }
                 SettingsRow(minHeight: 56) {
                     Button { model.modelID = item.id } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: model.modelID == item.id ? "largecircle.fill.circle" : "circle")
+                            Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                                 .font(.system(size: 16))
-                                .foregroundStyle(model.modelID == item.id ? Color.white : Theme.muted)
+                                .foregroundStyle(isSelected ? Theme.ink : Theme.muted)
+                                .opacity(isDownloaded ? 1 : 0.4)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.label)
                                 Text(verbatim: "\(item.id) · \(item.approxSize)")
@@ -373,18 +400,20 @@ struct SettingsView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .allowsHitTesting(isDownloaded)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                     if let progress = model.downloadProgress[item.id] {
-                        ProgressView(value: progress).tint(.white).frame(width: 120)
+                        ProgressView(value: progress).tint(Theme.ink).frame(width: 120)
                         Text(verbatim: progress.formatted(.percent.precision(.fractionLength(0)).locale(L10n.locale)))
                             .monospacedDigit()
                             .foregroundStyle(Theme.secondary)
-                    } else if model.downloaded.contains(item.id) {
+                    } else if isDownloaded {
                         Label(tr("settings.model.downloaded"), systemImage: "checkmark")
                             .font(.system(size: 12))
                             .foregroundStyle(Theme.muted)
                     } else {
                         if let error = model.downloadErrors[item.id] {
-                            Text(error).font(.system(size: 12)).foregroundStyle(.orange)
+                            Text(error).font(.system(size: 12)).foregroundStyle(Theme.warning)
                         }
                         Button(tr("settings.model.download")) { model.download(item) }
                     }
@@ -420,7 +449,7 @@ struct SettingsView: View {
                     .labelsHidden()
             }
             if model.webhookIsInvalid {
-                SettingsNote(text: tr("settings.webhook.invalid"), tint: .orange)
+                SettingsNote(text: tr("settings.webhook.invalid"), tint: Theme.warning)
             }
             SettingsDivider()
             SettingsRow {
@@ -457,7 +486,7 @@ struct SettingsView: View {
                     .fixedSize()
                 }
                 if let message = model.liveAvailability.message {
-                    SettingsNote(text: message, tint: .orange)
+                    SettingsNote(text: message, tint: Theme.warning)
                     if model.liveAvailability == .intelligenceDisabled {
                         SettingsRow {
                             Button(tr("settings.live.openSystemSettings")) {
@@ -490,10 +519,10 @@ struct SettingsView: View {
                 SettingsRow {
                     Text(tr("settings.live.downloading")).foregroundStyle(Theme.secondary)
                     Spacer()
-                    ProgressView(value: progress).tint(.white).frame(width: 120)
+                    ProgressView(value: progress).tint(Theme.ink).frame(width: 120)
                 }
             } else if model.liveSuggestions, let error = model.downloadErrors[liveModel.id] {
-                SettingsNote(text: error, tint: .orange)
+                SettingsNote(text: error, tint: Theme.warning)
             }
         }
     }
@@ -523,7 +552,7 @@ private struct IgnoredAppsList: View {
                     .foregroundStyle(targeted.value ? Color(nsColor: .systemBlue) : Theme.muted)
                     .frame(width: 24)
                 Text(tr("settings.ignored.drop"))
-                    .foregroundStyle(targeted.value ? Color.white : Theme.secondary)
+                    .foregroundStyle(targeted.value ? Theme.ink : Theme.secondary)
                 Spacer()
                 Button(tr("settings.chooseEllipsis")) { model.chooseIgnoredApps() }
             }
@@ -607,7 +636,7 @@ struct SettingsGroup<Content: View>: View {
             }
             VStack(alignment: .leading, spacing: 0) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.04)))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.ink.opacity(0.04)))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.edge))
             if let footer {
                 Text(footer)

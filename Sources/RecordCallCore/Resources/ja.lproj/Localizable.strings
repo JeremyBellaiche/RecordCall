@@ -3,6 +3,9 @@
 "speaker.me" = "自分";
 "speaker.others" = "ほかの参加者";
 "speaker.person" = "参加者%d";
+"speaker.rename" = "名前を変更";
+"speaker.rename.title" = "話しているのは？";
+"speaker.rename.placeholder" = "名前";
 "day.today" = "今日";
 "day.yesterday" = "昨日";
 "day.yesterdayAt" = "昨日 %@";
@@ -47,7 +50,7 @@
 "settings.model.downloaded" = "ダウンロード済み";
 "settings.model.download" = "ダウンロード";
 "settings.model.downloadFailed" = "ダウンロードできませんでした。";
-"settings.model.hint" = "ダウンロードされていないモデルは、最初に文字起こしで使用するときに自動的にダウンロードされます。";
+"settings.model.hint" = "選択できるのはダウンロード済みのモデルのみです。ひとつもない場合は、最初の文字起こし時におすすめのモデルが自動的にダウンロードされます。";
 "settings.language.title" = "言語";
 "settings.language.picker" = "ミーティングの言語";
 "settings.language.hint" = "「自動」では、約100の言語の中から音声をもとに言語が認識されます。ミーティングがいつも同じ言語の場合は、言語を選択してください。短いミーティングではその方が確実です。";
@@ -176,3 +179,10 @@
 "settings.live.modelHint" = "返答を書くモデルです。常にこのMac上で動作します。Ollamaが起動していると、Ollamaにインストール済みのモデルが一覧に表示されます。";
 "live.unavailable.ollamaNotRunning" = "Ollamaが応答しません。Ollamaを開いてください。";
 "live.unavailable.ollamaModelMissing" = "このモデルはOllamaにインストールされていません。";
+"settings.uninstall.label" = "このMacからRecordCallを削除";
+"settings.uninstall.button" = "アンインストール…";
+"settings.uninstall.hint" = "アプリ、設定、ダウンロード済みの文字起こしモデル、アクセス権、ログイン時の起動を削除します。ミーティングは、指定しないかぎりそのまま残ります。";
+"uninstall.confirm.title" = "RecordCallをアンインストールしますか？";
+"uninstall.confirm.message" = "アプリ、設定、ダウンロード済みの文字起こしモデル、アクセス権がこのMacから削除され、ログイン時に起動しなくなります。ファイルはゴミ箱に移動されます。";
+"uninstall.confirm.meetings" = "ミーティングもゴミ箱に入れる";
+"uninstall.confirm.action" = "アンインストール";

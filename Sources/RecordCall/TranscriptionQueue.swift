@@ -113,7 +113,11 @@ actor TranscriptionQueue {
 
     private func transcribe(folder: URL) async throws -> Meeting {
         guard var meeting = store.load(folder: folder) else { throw TranscriptionQueueError.meetingNotFound }
-        let model = ModelCatalog.model(id: settings.modelID) ?? ModelCatalog.all[1]
+        // Never download the selected model while another one is already on disk: use that one.
+        let onDisk = Set(ModelCatalog.all.filter { engine.isDownloaded($0) }.map(\.id))
+        let usableID = ModelCatalog.usableID(selected: settings.modelID, downloaded: onDisk)
+        if usableID != settings.modelID { settings.modelID = usableID }
+        let model = ModelCatalog.model(id: usableID) ?? ModelCatalog.all[1]
         let language = settings.language
         let (rawMic, system) = try AudioFinalizer.loadChannels(folder.appendingPathComponent(AudioFiles.output))
         // On speakerphone, the microphone picks up the others again: we remove this bleed, otherwise
@@ -147,6 +151,8 @@ actor TranscriptionQueue {
         )
         meeting.status = .transcribed
         meeting.webhookDelivered = false
+        // A new transcription renumbers the voices: the names given before no longer apply.
+        meeting.speakerNames = nil
 
         try MarkdownRenderer.render(meeting)
             .write(to: folder.appendingPathComponent(Self.transcriptFileName), atomically: true, encoding: .utf8)

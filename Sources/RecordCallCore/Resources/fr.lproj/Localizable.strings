@@ -3,6 +3,9 @@
 "speaker.me" = "Moi";
 "speaker.others" = "Autres";
 "speaker.person" = "Personne %d";
+"speaker.rename" = "Renommer";
+"speaker.rename.title" = "Qui parle ?";
+"speaker.rename.placeholder" = "Nom";
 "day.today" = "Aujourd'hui";
 "day.yesterday" = "Hier";
 "day.yesterdayAt" = "Hier, %@";
@@ -47,7 +50,7 @@
 "settings.model.downloaded" = "Téléchargé";
 "settings.model.download" = "Télécharger";
 "settings.model.downloadFailed" = "Téléchargement impossible.";
-"settings.model.hint" = "Un modèle non téléchargé l'est automatiquement à la première transcription qui l'utilise.";
+"settings.model.hint" = "Seul un modèle téléchargé peut être choisi. Sans aucun modèle, le modèle recommandé est téléchargé automatiquement à la première transcription.";
 "settings.language.title" = "Langue";
 "settings.language.picker" = "Langue des réunions";
 "settings.language.hint" = "En automatique, la langue est reconnue à l'écoute, parmi une centaine. Choisissez-en une si vos réunions sont toujours dans la même langue : c'est plus fiable sur les réunions courtes.";
@@ -176,3 +179,10 @@
 "settings.live.modelHint" = "Le modèle qui écrit les répliques. Il tourne toujours sur ce Mac. Les modèles installés dans Ollama apparaissent dans la liste quand Ollama est lancé.";
 "live.unavailable.ollamaNotRunning" = "Ollama ne répond pas : ouvrez Ollama.";
 "live.unavailable.ollamaModelMissing" = "Ce modèle n'est plus installé dans Ollama.";
+"settings.uninstall.label" = "Retirer RecordCall de ce Mac";
+"settings.uninstall.button" = "Désinstaller…";
+"settings.uninstall.hint" = "Supprime l'app, ses réglages, les modèles de transcription téléchargés, ses autorisations et le lancement à l'ouverture de session. Vos réunions restent où elles sont, sauf si vous demandez le contraire.";
+"uninstall.confirm.title" = "Désinstaller RecordCall ?";
+"uninstall.confirm.message" = "L'app, ses réglages, les modèles de transcription téléchargés et ses autorisations seront retirés de ce Mac, et elle ne se lancera plus à l'ouverture de session. Les fichiers vont à la corbeille.";
+"uninstall.confirm.meetings" = "Mettre aussi mes réunions à la corbeille";
+"uninstall.confirm.action" = "Désinstaller";

@@ -15,7 +15,7 @@ public enum MarkdownRenderer {
         if meeting.segments.isEmpty {
             lines.append(tr("transcript.empty"))
         } else {
-            lines += meeting.segments.map { tr("transcript.line", timestamp($0.start), $0.speakerName, $0.text) }
+            lines += meeting.segments.map { tr("transcript.line", timestamp($0.start), meeting.speakerName(for: $0), $0.text) }
         }
         return lines.joined(separator: "\n") + "\n"
     }

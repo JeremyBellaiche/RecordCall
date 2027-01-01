@@ -98,9 +98,8 @@ struct LivePanelView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: LivePanel.size.width, height: LivePanel.size.height)
-        .background(Color(white: 0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.edge))
-        .environment(\.colorScheme, .dark)
     }
 
     private var transcript: some View {
@@ -117,7 +116,7 @@ struct LivePanelView: View {
                             .frame(width: 46, alignment: .leading)
                         Text(line.text)
                             .font(.system(size: 12))
-                            .foregroundStyle(line.speaker == .me ? Theme.muted : Color.white.opacity(0.85))
+                            .foregroundStyle(line.speaker == .me ? Theme.muted : Theme.ink.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -146,6 +145,7 @@ struct LivePanelView: View {
                         Image(systemName: "arrow.turn.down.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.muted)
                         Text(reply)
                             .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Theme.ink)
                             .fixedSize(horizontal: false, vertical: true)
                             .textSelection(.enabled)
                     }

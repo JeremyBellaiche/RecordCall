@@ -27,4 +27,13 @@ public enum ModelCatalog {
     public static func model(id: String) -> TranscriptionModel? {
         all.first { $0.id == id }
     }
+
+    /// The model to use given what is on disk: the selected one when it is there, or when
+    /// nothing is (it is then downloaded on first use); otherwise a model already on disk,
+    /// the recommended one first, then the most accurate.
+    public static func usableID(selected: String, downloaded: Set<String>) -> String {
+        if downloaded.contains(selected) { return selected }
+        if downloaded.contains(defaultID) { return defaultID }
+        return all.last { downloaded.contains($0.id) }?.id ?? selected
+    }
 }

@@ -3,6 +3,9 @@
 "speaker.me" = "Io";
 "speaker.others" = "Altri";
 "speaker.person" = "Persona %d";
+"speaker.rename" = "Rinomina";
+"speaker.rename.title" = "Chi sta parlando?";
+"speaker.rename.placeholder" = "Nome";
 "day.today" = "Oggi";
 "day.yesterday" = "Ieri";
 "day.yesterdayAt" = "Ieri, %@";
@@ -47,7 +50,7 @@
 "settings.model.downloaded" = "Scaricato";
 "settings.model.download" = "Scarica";
 "settings.model.downloadFailed" = "Download non riuscito.";
-"settings.model.hint" = "Un modello non ancora scaricato viene scaricato automaticamente alla prima trascrizione che lo utilizza.";
+"settings.model.hint" = "Si può scegliere solo un modello scaricato. Se non ce n'è nessuno, il modello consigliato viene scaricato automaticamente alla prima trascrizione.";
 "settings.language.title" = "Lingua";
 "settings.language.picker" = "Lingua delle riunioni";
 "settings.language.hint" = "Con Automatico, la lingua viene riconosciuta dall'audio, tra un centinaio. Scegline una se le tue riunioni sono sempre nella stessa lingua: è più affidabile nelle riunioni brevi.";
@@ -176,3 +179,10 @@
 "settings.live.modelHint" = "Il modello che scrive le risposte. Gira sempre su questo Mac. I modelli installati in Ollama compaiono nell'elenco quando Ollama è aperto.";
 "live.unavailable.ollamaNotRunning" = "Ollama non risponde: apri Ollama.";
 "live.unavailable.ollamaModelMissing" = "Questo modello non è più installato in Ollama.";
+"settings.uninstall.label" = "Rimuovi RecordCall da questo Mac";
+"settings.uninstall.button" = "Disinstalla…";
+"settings.uninstall.hint" = "Rimuove l'app, le sue impostazioni, i modelli di trascrizione scaricati, i suoi permessi e l'avvio al login. Le tue riunioni restano dove sono, a meno che tu non scelga diversamente.";
+"uninstall.confirm.title" = "Disinstallare RecordCall?";
+"uninstall.confirm.message" = "L'app, le sue impostazioni, i modelli di trascrizione scaricati e i suoi permessi verranno rimossi da questo Mac, e non si avvierà più al login. I file vengono spostati nel Cestino.";
+"uninstall.confirm.meetings" = "Sposta nel Cestino anche le mie riunioni";
+"uninstall.confirm.action" = "Disinstalla";

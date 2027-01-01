@@ -3,6 +3,9 @@
 "speaker.me" = "Ich";
 "speaker.others" = "Andere";
 "speaker.person" = "Person %d";
+"speaker.rename" = "Umbenennen";
+"speaker.rename.title" = "Wer spricht?";
+"speaker.rename.placeholder" = "Name";
 "day.today" = "Heute";
 "day.yesterday" = "Gestern";
 "day.yesterdayAt" = "Gestern, %@";
@@ -47,7 +50,7 @@
 "settings.model.downloaded" = "Geladen";
 "settings.model.download" = "Laden";
 "settings.model.downloadFailed" = "Download fehlgeschlagen.";
-"settings.model.hint" = "Ein noch nicht geladenes Modell wird automatisch geladen, sobald eine Transkription es zum ersten Mal verwendet.";
+"settings.model.hint" = "Nur ein geladenes Modell kann ausgewählt werden. Ist keines vorhanden, wird das empfohlene Modell bei der ersten Transkription automatisch geladen.";
 "settings.language.title" = "Sprache";
 "settings.language.picker" = "Sprache der Meetings";
 "settings.language.hint" = "Mit „Automatisch“ wird die Sprache anhand der Aufnahme erkannt, aus rund hundert Sprachen. Wähle eine aus, wenn deine Meetings immer in derselben Sprache stattfinden: Das ist bei kurzen Meetings zuverlässiger.";
@@ -176,3 +179,10 @@
 "settings.live.modelHint" = "Das Modell, das die Antworten schreibt. Es läuft immer auf diesem Mac. In Ollama installierte Modelle erscheinen in der Liste, wenn Ollama läuft.";
 "live.unavailable.ollamaNotRunning" = "Ollama antwortet nicht: Öffnen Sie Ollama.";
 "live.unavailable.ollamaModelMissing" = "Dieses Modell ist in Ollama nicht mehr installiert.";
+"settings.uninstall.label" = "RecordCall von diesem Mac entfernen";
+"settings.uninstall.button" = "Deinstallieren …";
+"settings.uninstall.hint" = "Entfernt die App, ihre Einstellungen, die geladenen Transkriptionsmodelle, ihre Berechtigungen und den Start bei der Anmeldung. Deine Meetings bleiben, wo sie sind, sofern du nichts anderes wählst.";
+"uninstall.confirm.title" = "RecordCall deinstallieren?";
+"uninstall.confirm.message" = "Die App, ihre Einstellungen, die geladenen Transkriptionsmodelle und ihre Berechtigungen werden von diesem Mac entfernt, und sie startet nicht mehr bei der Anmeldung. Die Dateien werden in den Papierkorb gelegt.";
+"uninstall.confirm.meetings" = "Auch meine Meetings in den Papierkorb legen";
+"uninstall.confirm.action" = "Deinstallieren";

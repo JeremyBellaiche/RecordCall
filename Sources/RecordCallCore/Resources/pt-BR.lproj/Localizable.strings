@@ -3,6 +3,9 @@
 "speaker.me" = "Eu";
 "speaker.others" = "Outros";
 "speaker.person" = "Pessoa %d";
+"speaker.rename" = "Renomear";
+"speaker.rename.title" = "Quem está falando?";
+"speaker.rename.placeholder" = "Nome";
 "day.today" = "Hoje";
 "day.yesterday" = "Ontem";
 "day.yesterdayAt" = "Ontem, %@";
@@ -47,7 +50,7 @@
 "settings.model.downloaded" = "Baixado";
 "settings.model.download" = "Baixar";
 "settings.model.downloadFailed" = "Falha ao baixar.";
-"settings.model.hint" = "Um modelo ainda não baixado é baixado automaticamente na primeira transcrição que o utilizar.";
+"settings.model.hint" = "Só é possível escolher um modelo já baixado. Sem nenhum, o modelo recomendado é baixado automaticamente na primeira transcrição.";
 "settings.language.title" = "Idioma";
 "settings.language.picker" = "Idioma das reuniões";
 "settings.language.hint" = "No modo Automático, o idioma é reconhecido a partir do áudio, entre cerca de cem. Escolha um se suas reuniões são sempre no mesmo idioma: é mais confiável em reuniões curtas.";
@@ -176,3 +179,10 @@
 "settings.live.modelHint" = "O modelo que escreve as respostas. Ele sempre roda neste Mac. Os modelos instalados no Ollama aparecem na lista quando o Ollama está aberto.";
 "live.unavailable.ollamaNotRunning" = "O Ollama não está respondendo: abra o Ollama.";
 "live.unavailable.ollamaModelMissing" = "Este modelo não está mais instalado no Ollama.";
+"settings.uninstall.label" = "Remover o RecordCall deste Mac";
+"settings.uninstall.button" = "Desinstalar…";
+"settings.uninstall.hint" = "Remove o app, seus ajustes, os modelos de transcrição baixados, suas permissões e a abertura ao iniciar a sessão. Suas reuniões ficam onde estão, a menos que você escolha o contrário.";
+"uninstall.confirm.title" = "Desinstalar o RecordCall?";
+"uninstall.confirm.message" = "O app, seus ajustes, os modelos de transcrição baixados e suas permissões serão removidos deste Mac, e ele não abrirá mais ao iniciar a sessão. Os arquivos são movidos para o Lixo.";
+"uninstall.confirm.meetings" = "Mover também minhas reuniões para o Lixo";
+"uninstall.confirm.action" = "Desinstalar";

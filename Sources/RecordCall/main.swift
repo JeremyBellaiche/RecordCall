@@ -1,6 +1,11 @@
 import AppKit
 import RecordCallCore
 
+// The diagnostic commands below exist only in debug builds, or in a build made with
+// RECORDCALL_DIAGNOSTICS=1 scripts/build-app.sh. A released app must not offer them: any
+// program could launch it with these flags and use the permissions it was granted
+// (microphone, computer audio, meetings folder) without the user seeing anything.
+#if DEBUG || RECORDCALL_DIAGNOSTICS
 // Diagnostic: `RecordCall --dump-mic` prints the apps using the microphone, then quits.
 if CommandLine.arguments.contains("--dump-mic") {
     let snapshot = MicActivityMonitor.currentSnapshot()
@@ -73,6 +78,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-ui"), CommandLine.
     }
     exit(code)
 }
+#endif
 
 let app = NSApplication.shared
 let delegate = AppDelegate()
