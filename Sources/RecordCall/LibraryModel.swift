@@ -34,13 +34,14 @@ enum MainTab {
 
 /// The settings sections, in the order of their column.
 enum SettingsSection: CaseIterable {
-    case general, transcription, webhook, ignoredApps, permissions
+    case general, transcription, webhook, assistants, ignoredApps, permissions
 
     var title: String {
         switch self {
         case .general: tr("settings.section.general")
         case .transcription: tr("settings.section.transcription")
         case .webhook: tr("settings.webhook.title")
+        case .assistants: tr("settings.assistants.title")
         case .ignoredApps: tr("settings.ignored.title")
         case .permissions: tr("common.permissions")
         }
@@ -51,6 +52,7 @@ enum SettingsSection: CaseIterable {
         case .general: "gearshape"
         case .transcription: "text.quote"
         case .webhook: "link"
+        case .assistants: "bubble.left.and.text.bubble.right"
         case .ignoredApps: "eye.slash"
         case .permissions: "checkmark.shield"
         }

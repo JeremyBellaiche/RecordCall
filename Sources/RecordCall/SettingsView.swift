@@ -13,6 +13,8 @@ final class SettingsModel: ObservableObject {
     private let onIgnoredAppsChanged: () -> Void
     /// Absent when the app does not update itself (local builds).
     let updates: UpdateController?
+    /// The AI assistants connected to the meetings.
+    let assistants: AssistantsModel
     /// A model download is in progress.
     var isDownloadingModel: Bool { !downloadProgress.isEmpty }
 
@@ -30,8 +32,9 @@ final class SettingsModel: ObservableObject {
     @Published var launchAtLogin: Bool
     @Published var launchAtLoginError = ""
 
-    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, onIgnoredAppsChanged: @escaping () -> Void) {
+    init(settings: AppSettings, store: MeetingStore, engine: WhisperEngine, updates: UpdateController? = nil, assistants: AssistantsModel? = nil, onIgnoredAppsChanged: @escaping () -> Void) {
         self.settings = settings
+        self.assistants = assistants ?? AssistantsModel()
         self.updates = updates
         self.store = store
         self.engine = engine
@@ -276,6 +279,8 @@ struct SettingsView: View {
                     language
                 case .webhook:
                     webhook
+                case .assistants:
+                    AssistantsSection(model: model.assistants)
                 case .ignoredApps:
                     ignoredApps
                 }
@@ -535,7 +540,7 @@ struct SettingsDivider: View {
 }
 
 /// A remark below a row: fallback folder, invalid URL.
-private struct SettingsNote: View {
+struct SettingsNote: View {
     let text: String
     let tint: Color
 

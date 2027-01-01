@@ -1,0 +1,165 @@
+import AppKit
+import RecordCallCore
+import SwiftUI
+
+/// The AI assistants and whether each one is connected to RecordCall's MCP server.
+/// The state is read from the assistants' own files, again each time the app comes back to
+/// the front: an assistant may rewrite its configuration when it quits.
+@MainActor
+final class AssistantsModel: ObservableObject {
+    @Published private(set) var states: [Assistant: AssistantState] = [:]
+    @Published private(set) var notice = ""
+    @Published private(set) var noticeIsError = false
+    @Published private(set) var copied = false
+    /// Running from a temporary place: a path written now would be dead at the next launch.
+    let isTranslocated: Bool
+
+    private let connector: AssistantConnector
+    private let helperPath: String
+    private var observer: NSObjectProtocol?
+
+    init(connector: AssistantConnector? = nil, helperPath: String? = nil) {
+        let helperPath = helperPath ?? Self.bundledHelperPath
+        self.helperPath = helperPath
+        self.connector = connector ?? AssistantConnector(
+            home: FileManager.default.homeDirectoryForCurrentUser,
+            helperPath: helperPath,
+            isInstalled: { assistant in
+                assistant.bundleIDs.contains { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+            }
+        )
+        isTranslocated = AssistantConnector.isTranslocated(helperPath)
+        observer = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
+        refresh()
+    }
+
+    /// The MCP server shipped next to the app's own executable.
+    static var bundledHelperPath: String {
+        Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/recordcall-mcp").path
+    }
+
+    func state(_ assistant: Assistant) -> AssistantState { states[assistant] ?? .notConnected }
+
+    func refresh() {
+        var next: [Assistant: AssistantState] = [:]
+        for assistant in Assistant.allCases { next[assistant] = connector.state(of: assistant) }
+        if next != states { states = next }
+    }
+
+    /// Adds the entry, or repairs one that points to an old place.
+    func connect(_ assistant: Assistant) {
+        apply(assistant) { try connector.connect(assistant) }
+    }
+
+    func disconnect(_ assistant: Assistant) {
+        apply(assistant) { try connector.disconnect(assistant) }
+    }
+
+    func copyConfiguration() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(AssistantConfigSnippet.json(command: helperPath), forType: .string)
+        copied = true
+    }
+
+    private func apply(_ assistant: Assistant, _ change: () throws -> Void) {
+        do {
+            try change()
+            notice = tr("settings.assistants.restart", assistant.displayName)
+            noticeIsError = false
+        } catch ConfigEditError.invalidFormat {
+            notice = tr("settings.assistants.invalidConfig", assistant.displayName)
+            noticeIsError = true
+        } catch {
+            notice = tr("settings.assistants.writeFailed", assistant.displayName)
+            noticeIsError = true
+        }
+        refresh()
+    }
+}
+
+/// The "AI assistants" settings section.
+struct AssistantsSection: View {
+    @ObservedObject var model: AssistantsModel
+
+    var body: some View {
+        Text(tr("settings.assistants.intro"))
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, -16)
+            .onAppear { model.refresh() }
+        SettingsGroup(footer: tr("settings.assistants.privacy")) {
+            ForEach(Array(Assistant.allCases.enumerated()), id: \.element) { index, assistant in
+                if index > 0 { SettingsDivider() }
+                row(assistant)
+            }
+            if model.isTranslocated {
+                SettingsNote(text: tr("settings.assistants.translocated"), tint: .orange)
+            } else if !model.notice.isEmpty {
+                SettingsNote(text: model.notice, tint: model.noticeIsError ? .orange : Theme.secondary)
+            }
+        }
+        SettingsGroup {
+            SettingsRow {
+                Text(tr("settings.assistants.other"))
+                Spacer()
+                if model.copied {
+                    Text(tr("settings.assistants.copied")).foregroundStyle(Theme.secondary)
+                }
+                Button(tr("settings.assistants.copy")) { model.copyConfiguration() }
+                    .disabled(model.isTranslocated)
+            }
+        }
+    }
+
+    private func row(_ assistant: Assistant) -> some View {
+        let state = model.state(assistant)
+        return SettingsRow(minHeight: 56) {
+            Image(nsImage: Self.icon(for: assistant))
+                .resizable()
+                .frame(width: 28, height: 28)
+                .opacity(state == .notInstalled ? 0.4 : 1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: assistant.displayName)
+                Text(Self.label(state))
+                    .font(.system(size: 12))
+                    .foregroundStyle(state == .needsRepair ? Color.orange : Theme.muted)
+            }
+            Spacer(minLength: 12)
+            switch state {
+            case .notInstalled:
+                EmptyView()
+            case .notConnected:
+                Button(tr("settings.assistants.add", assistant.displayName)) { model.connect(assistant) }
+                    .disabled(model.isTranslocated)
+            case .needsRepair:
+                Button(tr("settings.assistants.remove")) { model.disconnect(assistant) }
+                Button(tr("settings.assistants.repair")) { model.connect(assistant) }
+                    .disabled(model.isTranslocated)
+            case .connected:
+                Button(tr("settings.assistants.remove")) { model.disconnect(assistant) }
+            }
+        }
+    }
+
+    private static func label(_ state: AssistantState) -> String {
+        switch state {
+        case .notInstalled: tr("settings.assistants.notInstalled")
+        case .notConnected: tr("settings.assistants.notConnected")
+        case .connected: tr("settings.assistants.connected")
+        case .needsRepair: tr("settings.assistants.needsRepair")
+        }
+    }
+
+    private static func icon(for assistant: Assistant) -> NSImage {
+        for bundleID in assistant.bundleIDs {
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+                return NSWorkspace.shared.icon(forFile: url.path)
+            }
+        }
+        return NSWorkspace.shared.icon(for: .application)
+    }
+}
