@@ -3,6 +3,9 @@
 "speaker.me" = "自分";
 "speaker.others" = "ほかの参加者";
 "speaker.person" = "参加者%d";
+"speaker.rename" = "名前を変更";
+"speaker.rename.title" = "話しているのは？";
+"speaker.rename.placeholder" = "名前";
 "day.today" = "今日";
 "day.yesterday" = "昨日";
 "day.yesterdayAt" = "昨日 %@";

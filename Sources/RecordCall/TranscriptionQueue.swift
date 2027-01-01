@@ -130,6 +130,8 @@ actor TranscriptionQueue {
         )
         meeting.status = .transcribed
         meeting.webhookDelivered = false
+        // A new transcription renumbers the voices: the names given before no longer apply.
+        meeting.speakerNames = nil
 
         try MarkdownRenderer.render(meeting)
             .write(to: folder.appendingPathComponent(Self.transcriptFileName), atomically: true, encoding: .utf8)

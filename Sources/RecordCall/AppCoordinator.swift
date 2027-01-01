@@ -66,6 +66,7 @@ final class AppCoordinator {
         actions.retranscribe = { [weak self] folder in self?.retranscribe(folder: folder) }
         actions.resendWebhook = { [weak self] folder in self?.resendWebhook(folder: folder) }
         actions.delete = { [weak self] folder in self?.delete(folder: folder) }
+        actions.renameSpeaker = { [weak self] folder, voice, name in self?.renameSpeaker(folder: folder, voice: voice, name: name) }
 
         notifier.onPromptAction = { [weak self] action in
             MainActor.assumeIsolated { self?.handlePrompt(action) }
@@ -352,6 +353,20 @@ final class AppCoordinator {
 
     func showSettings() {
         showMainWindow(selecting: .settings)
+    }
+
+    /// Gives one of the other voices its real name, in the meeting file and in the transcript.
+    func renameSpeaker(folder: URL, voice: Int?, name: String) {
+        guard var meeting = store.load(folder: folder), meeting.status == .transcribed, !transcribing.contains(folder) else { return }
+        meeting.renameVoice(voice, to: name)
+        do {
+            try store.save(meeting, in: folder)
+            try MarkdownRenderer.render(meeting)
+                .write(to: folder.appendingPathComponent(TranscriptionQueue.transcriptFileName), atomically: true, encoding: .utf8)
+        } catch {
+            NSLog("RecordCall : renommage impossible : %@", String(describing: error))
+        }
+        library.reload()
     }
 
     /// Moves a meeting to the Trash, unless it is being recorded or transcribed.

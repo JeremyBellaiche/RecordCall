@@ -629,6 +629,8 @@ private struct MeetingDetailView: View {
                     ForEach(Array(meeting.segments.enumerated()), id: \.offset) { _, segment in
                         SegmentRow(
                             segment: segment,
+                            name: meeting.speakerName(for: segment),
+                            onRename: { actions.renameSpeaker(entry.folder, segment.voice, $0) },
                             isCurrent: player.isAvailable && player.currentTime >= segment.start && player.currentTime < segment.end
                         ) {
                             player.seek(to: segment.start)
@@ -647,8 +649,12 @@ private struct MeetingDetailView: View {
 
 private struct SegmentRow: View {
     let segment: Segment
+    let name: String
+    let onRename: (String) -> Void
     let isCurrent: Bool
     let onSeek: () -> Void
+    @StateObject private var renaming = Box(false)
+    @StateObject private var draft = Box("")
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
@@ -661,11 +667,8 @@ private struct SegmentRow: View {
             .buttonStyle(.plain)
             .help(tr("player.listenFromHere"))
             .frame(width: 44, alignment: .leading)
-            Text(segment.speakerName)
-                .font(.system(size: 12, weight: .medium))
-                .lineLimit(1)
-                .foregroundStyle(segment.speaker == .me ? Color.white : Theme.secondary)
-                .frame(width: 56, alignment: .leading)
+            speaker
+                .frame(width: 84, alignment: .leading)
             Text(segment.text.trimmingCharacters(in: .whitespaces))
                 .font(.system(size: 14))
                 .lineSpacing(3)
@@ -676,6 +679,50 @@ private struct SegmentRow: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 8)
         .background(isCurrent ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+extension SegmentRow {
+    private var nameLabel: some View {
+        Text(name)
+            .font(.system(size: 12, weight: .medium))
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .foregroundStyle(segment.speaker == .me ? Color.white : Theme.secondary)
+    }
+
+    /// My own name is fixed; any other voice can be given its real name with a click.
+    @ViewBuilder private var speaker: some View {
+        if segment.speaker == .me {
+            nameLabel
+        } else {
+            Button {
+                draft.value = name == segment.speakerName ? "" : name
+                renaming.value = true
+            } label: { nameLabel }
+                .buttonStyle(.plain)
+                .help(tr("speaker.rename"))
+                .popover(isPresented: Binding(get: { renaming.value }, set: { renaming.value = $0 }), arrowEdge: .bottom) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(tr("speaker.rename.title")).font(.headline)
+                        TextField(tr("speaker.rename.placeholder"), text: Binding(get: { draft.value }, set: { draft.value = $0 }))
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 220)
+                            .onSubmit(commit)
+                        HStack {
+                            Spacer()
+                            Button(tr("common.cancel")) { renaming.value = false }
+                            Button(tr("speaker.rename"), action: commit).keyboardShortcut(.defaultAction)
+                        }
+                    }
+                    .padding(14)
+                }
+        }
+    }
+
+    private func commit() {
+        renaming.value = false
+        onRename(draft.value)
     }
 }
 

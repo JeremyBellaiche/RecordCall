@@ -3,6 +3,9 @@
 "speaker.me" = "나";
 "speaker.others" = "상대방";
 "speaker.person" = "참가자 %d";
+"speaker.rename" = "이름 변경";
+"speaker.rename.title" = "누가 말하고 있나요?";
+"speaker.rename.placeholder" = "이름";
 "day.today" = "오늘";
 "day.yesterday" = "어제";
 "day.yesterdayAt" = "어제 %@";

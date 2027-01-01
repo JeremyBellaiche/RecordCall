@@ -3,6 +3,9 @@
 "speaker.me" = "我";
 "speaker.others" = "其他人";
 "speaker.person" = "参与者 %d";
+"speaker.rename" = "重命名";
+"speaker.rename.title" = "谁在说话？";
+"speaker.rename.placeholder" = "姓名";
 "day.today" = "今天";
 "day.yesterday" = "昨天";
 "day.yesterdayAt" = "昨天 %@";

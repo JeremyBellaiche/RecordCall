@@ -16,6 +16,8 @@ final class AppActions {
     var retranscribe: (URL) -> Void = { _ in }
     var resendWebhook: (URL) -> Void = { _ in }
     var delete: (URL) -> Void = { _ in }
+    /// Meeting folder, voice (`nil`: the single unnumbered one), real name.
+    var renameSpeaker: (URL, Int?, String) -> Void = { _, _, _ in }
 }
 
 /// What the main window shows; `nil` is the home screen.

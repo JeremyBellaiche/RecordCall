@@ -3,6 +3,9 @@
 "speaker.me" = "Ik";
 "speaker.others" = "Anderen";
 "speaker.person" = "Persoon %d";
+"speaker.rename" = "Hernoemen";
+"speaker.rename.title" = "Wie spreekt er?";
+"speaker.rename.placeholder" = "Naam";
 "day.today" = "Vandaag";
 "day.yesterday" = "Gisteren";
 "day.yesterdayAt" = "Gisteren, %@";
