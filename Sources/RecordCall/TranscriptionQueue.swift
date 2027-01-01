@@ -27,6 +27,9 @@ actor TranscriptionQueue {
 
     private var waiting: [URL] = []
     private var draining = false
+    /// While paused, no new meeting is started; the one in progress finishes.
+    private var paused = false
+    private var current: URL?
 
     init(
         engine: WhisperEngine,
@@ -46,17 +49,31 @@ actor TranscriptionQueue {
 
     var isBusy: Bool { draining }
 
+    /// A meeting is being transcribed right now.
+    var isTranscribing: Bool { current != nil }
+
+    /// Live transcription uses Whisper during a call: the queue waits, so that two
+    /// models never run at once.
+    func setPaused(_ paused: Bool) {
+        self.paused = paused
+        guard !paused, !draining, !waiting.isEmpty else { return }
+        draining = true
+        Task { await self.drain() }
+    }
+
     func enqueue(folder: URL) {
         guard !waiting.contains(folder) else { return }
         waiting.append(folder)
-        guard !draining else { return }
+        guard !draining, !paused else { return }
         draining = true
         Task { await self.drain() }
     }
 
     private func drain() async {
-        while !waiting.isEmpty {
+        while !waiting.isEmpty, !paused {
             let folder = waiting.removeFirst()
+            current = folder
+            defer { current = nil }
             do {
                 var meeting = try await transcribe(folder: folder)
                 var webhookFailed = false

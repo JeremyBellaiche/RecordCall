@@ -30,6 +30,8 @@ private final class MicCapture {
     private let engine = AVAudioEngine()
     private let writer: TrackWriter
     private let clock: RecordingClock
+    /// Copy of what goes to the file, for the live transcript.
+    private let tee: (([Float], Double) -> Void)?
     private var observer: NSObjectProtocol?
     private var stopped = false
     private static let retryDelays: [TimeInterval] = [0.5, 1, 2]
@@ -37,9 +39,10 @@ private final class MicCapture {
     /// Called if the microphone stops along the way and cannot resume.
     var onFailure: (() -> Void)?
 
-    init(writer: TrackWriter, clock: RecordingClock) {
+    init(writer: TrackWriter, clock: RecordingClock, tee: (([Float], Double) -> Void)? = nil) {
         self.writer = writer
         self.clock = clock
+        self.tee = tee
     }
 
     func start() throws {
@@ -86,12 +89,14 @@ private final class MicCapture {
         let resampler = try MonoResampler(inputRate: format.sampleRate)
         let writer = self.writer
         let clock = self.clock
+        let tee = self.tee
 
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, time in
             let samples = resampler.process(PCMBufferTools.monoSamples(from: buffer))
             let seconds = time.isHostTimeValid ? clock.seconds(hostTime: time.hostTime) : clock.now()
             writer.append(samples, at: seconds)
+            tee?(samples, seconds)
         }
         engine.prepare()
         try engine.start()
@@ -109,6 +114,10 @@ final class Recorder {
 
     /// Problem that occurred during recording (message ready to display). Can come from any thread.
     var onProblem: ((String) -> Void)?
+
+    /// Live transcript: receives a copy of each block (48 kHz mono, seconds since the start),
+    /// on the audio threads, after it went to the file. Set before `start()`.
+    var onSamples: ((LiveSpeaker, [Float], Double) -> Void)?
 
     init(folder: URL) {
         self.folder = folder
@@ -132,7 +141,8 @@ final class Recorder {
         systemWriter.onFailure = diskProblem
 
         var report = CaptureStartReport(micAccessGranted: micGranted, micStarted: false, systemStarted: false)
-        let mic = MicCapture(writer: micWriter, clock: clock)
+        let onSamples = self.onSamples
+        let mic = MicCapture(writer: micWriter, clock: clock, tee: onSamples.map { send in { send(.me, $0, $1) } })
         mic.onFailure = { [weak self] in
             self?.onProblem?(tr("problem.micStopped"))
         }
@@ -144,7 +154,7 @@ final class Recorder {
             NSLog("RecordCall : micro indisponible : %@", String(describing: error))
         }
 
-        let system = SystemAudioTap(writer: systemWriter, clock: clock)
+        let system = SystemAudioTap(writer: systemWriter, clock: clock, tee: onSamples.map { send in { send(.others, $0, $1) } })
         system.onFailure = { [weak self] in
             self?.onProblem?(tr("problem.systemStopped"))
         }

@@ -73,6 +73,39 @@ actor WhisperEngine {
         return (segments.sorted { $0.start < $1.start }, first.language)
     }
 
+    /// Loads a model ahead of its first use.
+    func prepare(_ model: TranscriptionModel) async throws {
+        _ = try await kit(for: model)
+    }
+
+    /// Frees the loaded model.
+    func unload() {
+        loaded = nil
+    }
+
+    /// One short utterance, for the live transcript: text only, as fast as possible.
+    func transcribeLive(
+        _ samples: [Float],
+        model: TranscriptionModel,
+        language: TranscriptionLanguage
+    ) async throws -> (text: String, language: String) {
+        let kit = try await kit(for: model)
+        let options = DecodingOptions(
+            language: language == .auto ? nil : language.rawValue,
+            detectLanguage: language == .auto,
+            skipSpecialTokens: true,
+            withoutTimestamps: true
+        )
+        let results: [TranscriptionResult] = try await kit.transcribe(audioArray: samples, decodeOptions: options)
+        // Whisper makes up text over noise: a segment it doubts is speech is left out.
+        let text = results.flatMap(\.segments)
+            .filter { $0.noSpeechProb < 0.6 }
+            .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        return (text, results.first?.language ?? "")
+    }
+
     private func kit(for model: TranscriptionModel) async throws -> WhisperKit {
         if let loaded, loaded.id == model.id { return loaded.kit }
         if !isDownloaded(model) {
