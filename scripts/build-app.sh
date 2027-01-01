@@ -18,6 +18,8 @@ APP="build/RecordCall.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN" "$APP/Contents/MacOS/RecordCall"
+# The MCP server assistants launch to read the meetings.
+cp "$(dirname "$BIN")/recordcall-mcp" "$APP/Contents/MacOS/recordcall-mcp"
 # Sparkle (updates): ditto keeps the framework's symbolic links.
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
 ditto "$(dirname "$BIN")/Sparkle.framework" "$SPARKLE"
@@ -52,6 +54,8 @@ sign --preserve-metadata=entitlements "$SPARKLE/Versions/B/XPCServices/Downloade
 sign "$SPARKLE/Versions/B/Autoupdate"
 sign "$SPARKLE/Versions/B/Updater.app"
 sign "$SPARKLE"
+# No entitlements: it only reads files.
+sign "$APP/Contents/MacOS/recordcall-mcp"
 case "$SIGN_ID" in
   "Developer ID"*) sign --entitlements Resources/RecordCall.entitlements "$APP" ;;
   *) sign "$APP" ;;

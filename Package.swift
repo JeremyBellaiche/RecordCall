@@ -25,6 +25,8 @@ let package = Package(
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        // The MCP server assistants launch: Core only, so it starts at once.
+        .executableTarget(name: "recordcall-mcp", dependencies: ["RecordCallCore"], path: "Sources/RecordCallMCP"),
         .testTarget(name: "RecordCallCoreTests", dependencies: ["RecordCallCore"]),
         .testTarget(name: "RecordCallAudioTests", dependencies: ["RecordCallAudio"], swiftSettings: [.swiftLanguageMode(.v5)]),
     ]

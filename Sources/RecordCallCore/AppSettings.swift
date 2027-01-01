@@ -8,9 +8,12 @@ public final class AppSettings: @unchecked Sendable {
         self.defaults = defaults
     }
 
+    /// The app's bundle identifier, also the name of its settings domain.
+    public static let appBundleID = "dev.recordcall.app"
+
     /// Apps that hold the microphone without being calls: never offered.
     public static let builtInExcludedBundleIDs: Set<String> = [
-        "dev.recordcall.app",
+        appBundleID,
         "com.apple.SpeechRecognitionCore.speechrecognitiond",
         "com.apple.assistantd",
         "com.apple.Siri",
