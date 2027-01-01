@@ -1,22 +1,28 @@
 # RecordCall
 
+**Your calls, recorded and transcribed on your Mac. Nothing leaves the machine.**
+
+RecordCall sits in the menu bar, notices when a call starts (Teams, Google Meet, Zoom, Slack, or any app that takes the microphone) and offers to record it. When the call ends you get a timestamped transcript that says who said what: no bot joining the meeting, no account, no cloud.
+
+[![Download RecordCall for macOS](https://img.shields.io/badge/Download_for_macOS-RecordCall.dmg-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/JeremyBellaiche/RecordCall/releases/latest/download/RecordCall.dmg)
+
 [![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJeremyBellaiche%2FRecordCall%2Fbadges%2Fdownloads.json&cacheSeconds=3600)](https://github.com/JeremyBellaiche/RecordCall/releases)
 
-A macOS menu bar app that notices when a call starts (Teams, Google Meet, Zoom, Slack, or any app that takes the microphone), offers to record it, and transcribes it on your Mac. Audio never leaves the machine. Optionally, the finished transcript is sent to a webhook.
+Free and open source · macOS 15 or later on Apple Silicon · signed and notarized by Apple · updates itself
 
 <img src="docs/images/main-window-home.png" alt="RecordCall home screen: a recording lamp standing in a concrete room, the current state, a record button, a search field, the latest meetings and a floating dock" width="820">
 
 <img src="docs/images/main-window-meeting.png" alt="A meeting in RecordCall: the list of meetings on the left, the audio player and timestamped transcript on the right" width="820">
 
-## Install
+## Install in a minute
 
-Requires macOS 15 or later on an Apple Silicon Mac.
-
-1. Download [**RecordCall.dmg**](https://github.com/JeremyBellaiche/RecordCall/releases/latest/download/RecordCall.dmg).
+1. [**Download RecordCall.dmg**](https://github.com/JeremyBellaiche/RecordCall/releases/latest/download/RecordCall.dmg).
 2. Open it and drag RecordCall to Applications.
-3. Launch RecordCall. It opens on a checklist of the macOS permissions it needs, each with a button to grant it.
+3. Launch RecordCall. It opens on a short checklist of the macOS permissions it needs, each with a button to grant it.
 
-The app is signed and notarized by Apple, and keeps itself up to date. The [installation guide](https://github.com/JeremyBellaiche/RecordCall/wiki/Installation) in the wiki covers each permission, the model download, updates, uninstalling and troubleshooting.
+That's it: join your next call and RecordCall offers to record it. The first transcription downloads the speech model once (1.5 GB by default); after that everything runs offline.
+
+Stuck on a permission, or want the details on updates and uninstalling? See the [installation guide](https://github.com/JeremyBellaiche/RecordCall/wiki/Installation).
 
 ## How it works
 
@@ -119,6 +125,10 @@ When a URL is set (`https`, or `http` to `localhost`), every successful transcri
 - **False positives**: a voice message or a recording in another app also triggers the prompt. "Always ignore this app" silences it for good.
 - **Mixed languages**: the language is detected once per track.
 - **Voices are numbered, not named**: "Person 2" in one meeting is not the same person in the next.
+
+## Try it on your next call
+
+[**Download RecordCall.dmg**](https://github.com/JeremyBellaiche/RecordCall/releases/latest/download/RecordCall.dmg), drag it to Applications, and join a call. If it is not for you, uninstalling is moving the app to the Trash: your meetings stay as plain files. The [installation guide](https://github.com/JeremyBellaiche/RecordCall/wiki/Installation) has the details.
 
 ## Build from source
 
