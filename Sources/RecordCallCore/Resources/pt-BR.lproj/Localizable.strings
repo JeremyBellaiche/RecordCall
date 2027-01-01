@@ -62,6 +62,7 @@
 "settings.ignored.title" = "Apps ignorados";
 "settings.ignored.empty" = "Nenhum. O botão “Sempre ignorar este app” de uma notificação adiciona o app aqui.";
 "settings.ignored.remove" = "Remover";
+"settings.ignored.drop" = "Arraste um app para cá para ignorá-lo";
 "settings.login.toggle" = "Abrir o RecordCall ao iniciar a sessão";
 "settings.updates.title" = "Atualizações";
 "settings.updates.automatic" = "Atualizar automaticamente";

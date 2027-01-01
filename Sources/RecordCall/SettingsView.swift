@@ -2,6 +2,7 @@ import AppKit
 import RecordCallCore
 import ServiceManagement
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// State shown by the settings window; every change is written to AppSettings right away.
 @MainActor
@@ -107,6 +108,25 @@ final class SettingsModel: ObservableObject {
             }
             sendingTest = false
         }
+    }
+
+    /// Adds the app at this URL (a .app bundle dropped or picked) to the ignored apps.
+    func addIgnoredApp(at url: URL) {
+        guard url.pathExtension == "app", let bundleID = Bundle(url: url)?.bundleIdentifier,
+              !ignoredApps.contains(where: { $0.bundleID == bundleID }) else { return }
+        let name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+        ignoredApps.append(AudioProcess(bundleID: bundleID, name: name))
+        settings.ignoredApps = ignoredApps
+        onIgnoredAppsChanged()
+    }
+
+    func chooseIgnoredApps() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.allowsMultipleSelection = true
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        guard panel.runModal() == .OK else { return }
+        panel.urls.forEach(addIgnoredApp(at:))
     }
 
     func removeIgnoredApp(_ app: AudioProcess) {
@@ -367,16 +387,65 @@ struct SettingsView: View {
     }
 
     private var ignoredApps: some View {
+        IgnoredAppsList(model: model)
+    }
+}
+
+/// The ignored apps: drop an app from the Finder anywhere on the list, or pick one.
+private struct IgnoredAppsList: View {
+    @ObservedObject var model: SettingsModel
+    @StateObject private var targeted = Box(false)
+
+    var body: some View {
         SettingsGroup(footer: model.ignoredApps.isEmpty ? tr("settings.ignored.empty") : nil) {
-            ForEach(Array(model.ignoredApps.enumerated()), id: \.element.bundleID) { index, app in
-                if index > 0 { SettingsDivider() }
+            ForEach(model.ignoredApps, id: \.bundleID) { app in
                 SettingsRow {
+                    Image(nsImage: Self.icon(for: app))
+                        .resizable()
+                        .frame(width: 24, height: 24)
                     Text(app.name)
                     Spacer()
                     Button(tr("settings.ignored.remove")) { model.removeIgnoredApp(app) }
                 }
+                SettingsDivider()
             }
+            SettingsRow(minHeight: 56) {
+                Image(systemName: "plus.app")
+                    .font(.system(size: 16))
+                    .foregroundStyle(targeted.value ? Color(nsColor: .systemBlue) : Theme.muted)
+                    .frame(width: 24)
+                Text(tr("settings.ignored.drop"))
+                    .foregroundStyle(targeted.value ? Color.white : Theme.secondary)
+                Spacer()
+                Button(tr("settings.chooseEllipsis")) { model.chooseIgnoredApps() }
+            }
+            .background(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: model.ignoredApps.isEmpty ? 12 : 0,
+                    bottomLeadingRadius: 12,
+                    bottomTrailingRadius: 12,
+                    topTrailingRadius: model.ignoredApps.isEmpty ? 12 : 0,
+                    style: .continuous
+                )
+                .fill(Color(nsColor: .systemBlue).opacity(targeted.value ? 0.2 : 0))
+            )
         }
+        .onDrop(of: [.fileURL], isTargeted: $targeted.value) { providers in
+            for provider in providers {
+                _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                    guard let url else { return }
+                    DispatchQueue.main.async { model.addIgnoredApp(at: url) }
+                }
+            }
+            return true
+        }
+    }
+
+    private static func icon(for app: AudioProcess) -> NSImage {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleID) {
+            return NSWorkspace.shared.icon(forFile: url.path)
+        }
+        return NSWorkspace.shared.icon(for: .application)
     }
 }
 

@@ -62,6 +62,7 @@
 "settings.ignored.title" = "Genegeerde apps";
 "settings.ignored.empty" = "Geen. Met de knop ‘Negeer deze app altijd’ in een melding voeg je de app hier toe.";
 "settings.ignored.remove" = "Verwijder";
+"settings.ignored.drop" = "Sleep een app hierheen om die te negeren";
 "settings.login.toggle" = "Open RecordCall bij inloggen";
 "settings.updates.title" = "Updates";
 "settings.updates.automatic" = "Automatisch bijwerken";

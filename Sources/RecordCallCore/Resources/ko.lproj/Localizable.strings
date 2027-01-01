@@ -62,6 +62,7 @@
 "settings.ignored.title" = "무시한 앱";
 "settings.ignored.empty" = "없음. 알림의 ‘이 앱 항상 무시’ 버튼을 누르면 앱이 여기에 추가됩니다.";
 "settings.ignored.remove" = "제거";
+"settings.ignored.drop" = "무시할 앱을 여기로 드래그하세요";
 "settings.login.toggle" = "로그인 시 RecordCall 열기";
 "settings.updates.title" = "업데이트";
 "settings.updates.automatic" = "자동으로 업데이트";

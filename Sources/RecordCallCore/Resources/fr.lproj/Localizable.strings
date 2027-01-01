@@ -62,6 +62,7 @@
 "settings.ignored.title" = "Apps ignorées";
 "settings.ignored.empty" = "Aucune. Le bouton « Toujours ignorer cette app » d'une notification ajoute l'app ici.";
 "settings.ignored.remove" = "Retirer";
+"settings.ignored.drop" = "Glissez une app ici pour l'ignorer";
 "settings.login.toggle" = "Lancer RecordCall à l'ouverture de session";
 "settings.updates.title" = "Mises à jour";
 "settings.updates.automatic" = "Mettre à jour automatiquement";

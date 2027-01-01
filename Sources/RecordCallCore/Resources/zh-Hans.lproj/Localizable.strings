@@ -62,6 +62,7 @@
 "settings.ignored.title" = "已忽略的 App";
 "settings.ignored.empty" = "无。点按通知中的“始终忽略此 App”按钮，即可将 App 添加到此处。";
 "settings.ignored.remove" = "移除";
+"settings.ignored.drop" = "将要忽略的 App 拖到这里";
 "settings.login.toggle" = "登录时打开 RecordCall";
 "settings.updates.title" = "更新";
 "settings.updates.automatic" = "自动更新";
