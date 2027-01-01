@@ -156,7 +156,7 @@
 
 "settings.section.beta" = "测试版";
 "settings.live.toggle" = "实时建议";
-"settings.live.hint" = "录音期间，RecordCall 会实时转写，并在浮动面板中给出回复建议。所有内容都留在这台 Mac 上。实验性功能：请确认共享屏幕时面板不会出现。";
+"settings.live.hint" = "录音期间，RecordCall 会实时转写，并在浮动面板中给出回复建议。所有内容都留在这台 Mac 上。共享整个屏幕时面板会被看到：用 ⌃⌥L 隐藏或显示，或只共享单个窗口。";
 "settings.live.openSystemSettings" = "打开系统设置";
 "settings.live.downloading" = "正在下载快速转写模型…";
 "live.unavailable.needsNewerSystem" = "需要 macOS 26 或更高版本。";
@@ -171,3 +171,4 @@
 "live.panel.unsupportedLanguage" = "没有建议：Apple Intelligence 不支持这种语言。";
 "live.panel.failing" = "建议暂时不可用。";
 "menu.live.show" = "显示实时面板";
+"live.panel.shortcutHelp" = "隐藏或显示此面板";

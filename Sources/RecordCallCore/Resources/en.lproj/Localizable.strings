@@ -156,7 +156,7 @@
 
 "settings.section.beta" = "Beta";
 "settings.live.toggle" = "Live suggestions";
-"settings.live.hint" = "During a recording, RecordCall transcribes live and suggests replies in a floating panel. Everything stays on this Mac. Experimental: check that the panel does not show when you share your screen.";
+"settings.live.hint" = "During a recording, RecordCall transcribes live and suggests replies in a floating panel. Everything stays on this Mac. The panel is visible when you share your whole screen: hide or show it with ⌃⌥L, or share a single window.";
 "settings.live.openSystemSettings" = "Open System Settings";
 "settings.live.downloading" = "Downloading the fast transcription model…";
 "live.unavailable.needsNewerSystem" = "Requires macOS 26 or later.";
@@ -171,3 +171,4 @@
 "live.panel.unsupportedLanguage" = "No suggestions: Apple Intelligence does not support this language.";
 "live.panel.failing" = "Suggestions are unavailable for the moment.";
 "menu.live.show" = "Show live panel";
+"live.panel.shortcutHelp" = "Hide or show this panel";

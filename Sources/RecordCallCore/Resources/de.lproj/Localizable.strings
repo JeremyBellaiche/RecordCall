@@ -156,7 +156,7 @@
 
 "settings.section.beta" = "Beta";
 "settings.live.toggle" = "Live-Vorschläge";
-"settings.live.hint" = "Während einer Aufnahme transkribiert RecordCall live und schlägt Antworten in einem schwebenden Fenster vor. Alles bleibt auf diesem Mac. Experimentell: Prüfen Sie, dass das Fenster bei einer Bildschirmfreigabe nicht zu sehen ist.";
+"settings.live.hint" = "Während einer Aufnahme transkribiert RecordCall live und schlägt Antworten in einem schwebenden Fenster vor. Alles bleibt auf diesem Mac. Das Fenster ist sichtbar, wenn Sie den ganzen Bildschirm freigeben: Blenden Sie es mit ⌃⌥L aus oder ein, oder geben Sie nur ein Fenster frei.";
 "settings.live.openSystemSettings" = "Systemeinstellungen öffnen";
 "settings.live.downloading" = "Das schnelle Transkriptionsmodell wird geladen…";
 "live.unavailable.needsNewerSystem" = "Erfordert macOS 26 oder neuer.";
@@ -171,3 +171,4 @@
 "live.panel.unsupportedLanguage" = "Keine Vorschläge: Apple Intelligence unterstützt diese Sprache nicht.";
 "live.panel.failing" = "Vorschläge sind im Moment nicht verfügbar.";
 "menu.live.show" = "Live-Fenster anzeigen";
+"live.panel.shortcutHelp" = "Dieses Fenster aus- oder einblenden";

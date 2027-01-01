@@ -156,7 +156,7 @@
 
 "settings.section.beta" = "Bèta";
 "settings.live.toggle" = "Live suggesties";
-"settings.live.hint" = "Tijdens een opname transcribeert RecordCall live en stelt het antwoorden voor in een zwevend paneel. Alles blijft op deze Mac. Experimenteel: controleer of het paneel niet zichtbaar is wanneer je je scherm deelt.";
+"settings.live.hint" = "Tijdens een opname transcribeert RecordCall live en stelt het antwoorden voor in een zwevend paneel. Alles blijft op deze Mac. Het paneel is zichtbaar wanneer je je hele scherm deelt: verberg of toon het met ⌃⌥L, of deel één venster.";
 "settings.live.openSystemSettings" = "Open Systeeminstellingen";
 "settings.live.downloading" = "Het snelle transcriptiemodel wordt gedownload…";
 "live.unavailable.needsNewerSystem" = "Vereist macOS 26 of nieuwer.";
@@ -171,3 +171,4 @@
 "live.panel.unsupportedLanguage" = "Geen suggesties: Apple Intelligence ondersteunt deze taal niet.";
 "live.panel.failing" = "Suggesties zijn even niet beschikbaar.";
 "menu.live.show" = "Toon livepaneel";
+"live.panel.shortcutHelp" = "Verberg of toon dit paneel";

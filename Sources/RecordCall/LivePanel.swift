@@ -38,7 +38,8 @@ final class LivePanel {
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
-        // What is suggested to "me" is not for the others to see.
+        // What is suggested to "me" is not for the others to see. Recent capture APIs
+        // ignore this when the whole screen is shared: hence the shortcut that hides the panel.
         panel.sharingType = .none
         panel.contentView = hosting
 
@@ -51,6 +52,11 @@ final class LivePanel {
         panel.setFrameAutosaveName("LivePanel")
         panel.orderFrontRegardless()
         self.panel = panel
+    }
+
+    /// The shortcut: out of sight before sharing the screen, back afterwards.
+    func toggle() {
+        if let panel, panel.isVisible { panel.orderOut(nil) } else { show() }
     }
 
     /// End of the recording.
@@ -70,6 +76,10 @@ struct LivePanelView: View {
                 Circle().fill(Theme.record).frame(width: 8, height: 8)
                 Text(tr("live.panel.title")).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.secondary)
                 Spacer()
+                Text(verbatim: GlobalHotKey.livePanelLabel)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.muted)
+                    .help(tr("live.panel.shortcutHelp"))
                 Button(action: close) {
                     Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.muted)
                         .frame(width: 20, height: 20)

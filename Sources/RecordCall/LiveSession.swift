@@ -52,6 +52,7 @@ final class LiveSession {
     private let engine = WhisperEngine()
     private var transcriber: LiveTranscriber?
     private var panel: LivePanel?
+    private var shortcut: GlobalHotKey?
     private var startup: Task<Void, Never>?
     private var generation: Task<Void, Never>?
     private var meSpeaking = false
@@ -84,6 +85,7 @@ final class LiveSession {
             let panel = LivePanel(model: model)
             panel.show()
             self.panel = panel
+            shortcut = GlobalHotKey { [weak panel] in panel?.toggle() }
         }
         let queue = self.queue
         let engine = self.engine
@@ -119,6 +121,8 @@ final class LiveSession {
         generation?.cancel()
         transcriber?.stop()
         transcriber = nil
+        shortcut?.invalidate()
+        shortcut = nil
         panel?.hide()
         panel = nil
         await engine.unload()

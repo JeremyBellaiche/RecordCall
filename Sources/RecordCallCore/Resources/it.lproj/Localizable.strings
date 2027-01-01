@@ -156,7 +156,7 @@
 
 "settings.section.beta" = "Beta";
 "settings.live.toggle" = "Suggerimenti in diretta";
-"settings.live.hint" = "Durante una registrazione, RecordCall trascrive in diretta e propone risposte in un pannello flottante. Tutto resta su questo Mac. Sperimentale: verifica che il pannello non compaia quando condividi lo schermo.";
+"settings.live.hint" = "Durante una registrazione, RecordCall trascrive in diretta e propone risposte in un pannello flottante. Tutto resta su questo Mac. Il pannello è visibile quando condividi l'intero schermo: nascondilo o mostralo con ⌃⌥L, oppure condividi una sola finestra.";
 "settings.live.openSystemSettings" = "Apri Impostazioni di Sistema";
 "settings.live.downloading" = "Download del modello di trascrizione veloce…";
 "live.unavailable.needsNewerSystem" = "Richiede macOS 26 o successivo.";
@@ -171,3 +171,4 @@
 "live.panel.unsupportedLanguage" = "Nessun suggerimento: Apple Intelligence non supporta questa lingua.";
 "live.panel.failing" = "Suggerimenti momentaneamente non disponibili.";
 "menu.live.show" = "Mostra la diretta";
+"live.panel.shortcutHelp" = "Nascondi o mostra questo pannello";
