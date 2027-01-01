@@ -2,6 +2,7 @@
 """Renders the concrete room behind the main window.
 
     python3 scripts/render-room.py            # writes Sources/RecordCallCore/Resources/room.jpg
+    python3 scripts/render-room.py --light    # writes .../room-light.jpg, the same room in daylight
 
 A small ray caster: a box room seen from a low camera, lit by one soft ceiling light,
 with procedural formwork concrete on the walls and a polished floor that reflects them.
@@ -12,7 +13,11 @@ import sys
 import numpy as np
 from PIL import Image
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "Sources/RecordCallCore/Resources/room.jpg"
+LIGHT = "--light" in sys.argv
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+OUT = ARGS[0] if ARGS else f"Sources/RecordCallCore/Resources/room{'-light' if LIGHT else ''}.jpg"
+# Dark: a dim studio. Light: the same room flooded with daylight, for the light appearance.
+EXPOSURE, FLOOR_ALBEDO, VIGNETTE = (1.25, 0.34, 0.12) if LIGHT else (0.15, 0.17, 0.34)
 # Resources/ is flat once built: the name must not collide with a .lproj file.
 WIDTH, HEIGHT, SS = 2400, 1560, 2          # final size, supersampling
 ROOM_W, ROOM_H, ROOM_D = 9.0, 4.5, 6.5     # metres; the camera stands at z = 0
@@ -115,7 +120,7 @@ def trace(ox, oy, oz, dx, dy, dz):
     albedo = np.select(
         [hit == 0, hit == 1, hit == 2, hit == 3],
         [0.56 * sample(BACK, px + ROOM_W / 2, py),
-         0.17 * sample(FLOOR, px + ROOM_W / 2, pz + 1.5),
+         FLOOR_ALBEDO * sample(FLOOR, px + ROOM_W / 2, pz + 1.5),
          0.56 * sample(SIDE_L, pz + 1.5, py),
          0.56 * sample(SIDE_R, pz + 1.5, py)],
         default=0.4,
@@ -164,12 +169,12 @@ color = np.where(floor, color * (1 - 0.5 * fresnel) + 0.9 * fresnel * reflection
 
 # Exposure, a soft shoulder, gamma.
 back = hit == 0
-color *= 0.15 / np.median(color[back])
+color *= EXPOSURE / np.median(color[back])
 color = color / (1 + 0.6 * color)
 image = np.clip(color, 0, 1) ** (1 / 2.2)
 # Lens: darker corners.
 r2 = ((U - 0.5) * 2) ** 2 + ((V - 0.45) * 2 * HEIGHT / WIDTH) ** 2
-image *= 1 - 0.34 * np.clip(r2, 0, 1.6) ** 1.2
+image *= 1 - VIGNETTE * np.clip(r2, 0, 1.6) ** 1.2
 
 final = Image.fromarray((np.clip(image, 0, 1) * 255).astype(np.uint8), mode="L").resize((WIDTH, HEIGHT), Image.LANCZOS)
 grain = np.random.default_rng(9).normal(0, 2.2, (HEIGHT, WIDTH))

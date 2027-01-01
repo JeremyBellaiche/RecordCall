@@ -24,7 +24,6 @@ struct MainWindowView: View {
         .background(shortcuts)
         .ignoresSafeArea()
         .frame(minWidth: 860, minHeight: 620)
-        .preferredColorScheme(.dark)
     }
 
     /// Shortcuts with no on-screen button: ⌘, for settings, ⌘F to search, Esc to go back.
@@ -137,7 +136,7 @@ private struct DockBar: View {
             }
         }
         .padding(4)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(white: 0.12, opacity: 0.86)))
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.dock))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.edge))
     }
 }
@@ -176,12 +175,12 @@ private struct DockItem: View {
                     .font(.system(size: 10, weight: .medium))
                     .lineLimit(1)
             }
-            .foregroundStyle(.white.opacity(selected ? 0.95 : 0.6))
+            .foregroundStyle(Theme.ink.opacity(selected ? 0.95 : 0.6))
             .padding(.horizontal, 8)
             .frame(minWidth: 76, minHeight: 48)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color.white.opacity(selected ? 0.12 : hovering.value ? 0.06 : 0))
+                    .fill(Theme.ink.opacity(selected ? 0.12 : hovering.value ? 0.06 : 0))
             )
             .contentShape(Rectangle())
         }
@@ -284,7 +283,7 @@ private struct HomeView: View {
             if pending > 0 {
                 Button { library.selection = .permissions } label: {
                     Label(tr("permissions.pendingCount", pending), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Theme.warning)
                 }
             }
             ForEach(library.entries.prefix(pending > 0 ? 2 : 3)) { entry in
@@ -306,7 +305,7 @@ private struct RecentLink: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(entry.meeting.title)
-                    .foregroundStyle(hovering.value ? Color.white : Theme.secondary)
+                    .foregroundStyle(hovering.value ? Theme.ink : Theme.secondary)
                 Text(MeetingLibrary.shortWhen(for: entry.meeting.startedAt, now: Date()))
                     .foregroundStyle(Theme.muted)
                     .monospacedDigit()
@@ -414,7 +413,7 @@ private struct MeetingListRow: View {
                 .frame(height: 48)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.white.opacity(selected ? 0.1 : hovering.value ? 0.05 : 0))
+                        .fill(Theme.ink.opacity(selected ? 0.1 : hovering.value ? 0.05 : 0))
                 )
                 .contentShape(Rectangle())
         }
@@ -446,7 +445,7 @@ private struct MeetingRow: View {
             case .recorded:
                 ProgressView().controlSize(.small).help(tr("state.transcribingShort"))
             case .failed:
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).help(tr("status.failed"))
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning).help(tr("status.failed"))
             case .transcribed:
                 EmptyView()
             }
@@ -530,9 +529,9 @@ private struct MeetingDetailView: View {
                     Button { player.toggle() } label: {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 13))
-                            .foregroundStyle(.black.opacity(0.85))
+                            .foregroundStyle(Theme.paper)
                             .frame(width: 34, height: 34)
-                            .background(Circle().fill(Color.white.opacity(0.92)))
+                            .background(Circle().fill(Theme.ink.opacity(0.92)))
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
@@ -549,7 +548,7 @@ private struct MeetingDetailView: View {
                         value: Binding(get: { player.currentTime }, set: { player.seek(to: $0) }),
                         in: 0...max(player.duration, 0.1)
                     )
-                    .tint(.white)
+                    .tint(Theme.ink)
                     Text("\(MeetingLibrary.clock(player.currentTime)) / \(MeetingLibrary.clock(player.duration))")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
@@ -619,7 +618,7 @@ private struct MeetingDetailView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if meeting.status == .failed {
-            StatusMessage(symbol: "exclamationmark.triangle.fill", tint: .orange, title: tr("detail.failed.title"),
+            StatusMessage(symbol: "exclamationmark.triangle.fill", tint: Theme.warning, title: tr("detail.failed.title"),
                           detail: entry.hasAudio ? tr("detail.failed.withAudio") : tr("detail.failed.noAudio"))
         } else if meeting.segments.isEmpty {
             StatusMessage(symbol: "text.badge.xmark", tint: .secondary, title: tr("detail.noSpeech"), detail: "")
@@ -672,13 +671,13 @@ private struct SegmentRow: View {
             Text(segment.text.trimmingCharacters(in: .whitespaces))
                 .font(.system(size: 14))
                 .lineSpacing(3)
-                .foregroundStyle(.white.opacity(segment.speaker == .me ? 0.95 : 0.78))
+                .foregroundStyle(Theme.ink.opacity(segment.speaker == .me ? 0.95 : 0.78))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 8)
-        .background(isCurrent ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(isCurrent ? Theme.ink.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
@@ -688,7 +687,7 @@ extension SegmentRow {
             .font(.system(size: 12, weight: .medium))
             .lineLimit(1)
             .truncationMode(.tail)
-            .foregroundStyle(segment.speaker == .me ? Color.white : Theme.secondary)
+            .foregroundStyle(segment.speaker == .me ? Theme.ink : Theme.secondary)
     }
 
     /// My own name is fixed; any other voice can be given its real name with a click.
@@ -787,8 +786,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
             // The backdrop goes all the way to the top: the title bar keeps only its buttons.
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
-            window.appearance = NSAppearance(named: .darkAqua)
-            window.backgroundColor = NSColor(white: 0.12, alpha: 1)
+            // No pinned appearance: the window follows the Mac's, also when it changes while the app runs.
+            window.backgroundColor = Theme.backdropColor
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.setContentSize(NSSize(width: 1040, height: 680))

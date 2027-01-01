@@ -231,11 +231,11 @@ private struct SettingsSectionRow: View {
             HStack(spacing: 8) {
                 Image(systemName: section.symbol)
                     .font(.system(size: 13))
-                    .foregroundStyle(selected ? Color.white : Theme.secondary)
+                    .foregroundStyle(selected ? Theme.ink : Theme.secondary)
                     .frame(width: 20)
                 Text(section.title)
                     .font(.system(size: 13, weight: selected ? .medium : .regular))
-                    .foregroundStyle(selected ? Color.white : Theme.secondary)
+                    .foregroundStyle(selected ? Theme.ink : Theme.secondary)
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 if badge > 0 {
@@ -250,7 +250,7 @@ private struct SettingsSectionRow: View {
             .frame(height: 36)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.white.opacity(selected ? 0.1 : hovering.value ? 0.05 : 0))
+                    .fill(Theme.ink.opacity(selected ? 0.1 : hovering.value ? 0.05 : 0))
             )
             .contentShape(Rectangle())
         }
@@ -279,7 +279,7 @@ struct SettingsView: View {
                                 .settingsSwitch()
                         }
                         if !model.launchAtLoginError.isEmpty {
-                            SettingsNote(text: model.launchAtLoginError, tint: .orange)
+                            SettingsNote(text: model.launchAtLoginError, tint: Theme.warning)
                         }
                     }
                     if let updates = model.updates {
@@ -320,7 +320,7 @@ struct SettingsView: View {
                 Button(tr("settings.chooseEllipsis")) { model.chooseFolder() }
             }
             if model.usedFallbackFolder {
-                SettingsNote(text: tr("settings.folder.fallback", AppSettings.defaultMeetingsFolder.lastPathComponent), tint: .orange)
+                SettingsNote(text: tr("settings.folder.fallback", AppSettings.defaultMeetingsFolder.lastPathComponent), tint: Theme.warning)
             }
         }
     }
@@ -338,7 +338,7 @@ struct SettingsView: View {
                         HStack(spacing: 12) {
                             Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                                 .font(.system(size: 16))
-                                .foregroundStyle(isSelected ? Color.white : Theme.muted)
+                                .foregroundStyle(isSelected ? Theme.ink : Theme.muted)
                                 .opacity(isDownloaded ? 1 : 0.4)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.label)
@@ -354,7 +354,7 @@ struct SettingsView: View {
                     .allowsHitTesting(isDownloaded)
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                     if let progress = model.downloadProgress[item.id] {
-                        ProgressView(value: progress).tint(.white).frame(width: 120)
+                        ProgressView(value: progress).tint(Theme.ink).frame(width: 120)
                         Text(verbatim: progress.formatted(.percent.precision(.fractionLength(0)).locale(L10n.locale)))
                             .monospacedDigit()
                             .foregroundStyle(Theme.secondary)
@@ -364,7 +364,7 @@ struct SettingsView: View {
                             .foregroundStyle(Theme.muted)
                     } else {
                         if let error = model.downloadErrors[item.id] {
-                            Text(error).font(.system(size: 12)).foregroundStyle(.orange)
+                            Text(error).font(.system(size: 12)).foregroundStyle(Theme.warning)
                         }
                         Button(tr("settings.model.download")) { model.download(item) }
                     }
@@ -400,7 +400,7 @@ struct SettingsView: View {
                     .labelsHidden()
             }
             if model.webhookIsInvalid {
-                SettingsNote(text: tr("settings.webhook.invalid"), tint: .orange)
+                SettingsNote(text: tr("settings.webhook.invalid"), tint: Theme.warning)
             }
             SettingsDivider()
             SettingsRow {
@@ -442,7 +442,7 @@ private struct IgnoredAppsList: View {
                     .foregroundStyle(targeted.value ? Color(nsColor: .systemBlue) : Theme.muted)
                     .frame(width: 24)
                 Text(tr("settings.ignored.drop"))
-                    .foregroundStyle(targeted.value ? Color.white : Theme.secondary)
+                    .foregroundStyle(targeted.value ? Theme.ink : Theme.secondary)
                 Spacer()
                 Button(tr("settings.chooseEllipsis")) { model.chooseIgnoredApps() }
             }
@@ -526,7 +526,7 @@ struct SettingsGroup<Content: View>: View {
             }
             VStack(alignment: .leading, spacing: 0) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.04)))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.ink.opacity(0.04)))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.edge))
             if let footer {
                 Text(footer)

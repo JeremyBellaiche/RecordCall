@@ -4,7 +4,7 @@ import RecordCallCore
 import SwiftUI
 
 /// Diagnostic: `RecordCall --render-ui <meetings folder> <output folder>`
-/// draws the main window and the menu bar panel into PNGs.
+/// draws the main window and the menu bar panel into PNGs, in dark and in light appearance.
 @MainActor
 enum UIPreview {
     static func run(meetingsFolder: String, output: String) -> Int32 {
@@ -24,62 +24,75 @@ enum UIPreview {
         let out = URL(fileURLWithPath: output, isDirectory: true)
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
-        func mainWindow(_ name: String) {
-            snapshot(
-                MainWindowView(library: library, settingsModel: settingsModel, permissions: permissions, actions: actions),
-                size: NSSize(width: 1040, height: 680), appearance: .darkAqua, to: out.appendingPathComponent(name)
-            )
+        // Each screen in both appearances: the app follows the Mac's.
+        let firstSection = library.settingsSection
+        for (appearance, suffix) in [(NSAppearance.Name.darkAqua, ""), (.aqua, "-light")] {
+            permissions.recordSystemAudio(captured: true)
+            library.update(state: .idle, transcribing: [])
+            library.settingsSection = firstSection
+            func mainWindow(_ name: String) {
+                snapshot(
+                    MainWindowView(library: library, settingsModel: settingsModel, permissions: permissions, actions: actions),
+                    size: NSSize(width: 1040, height: 680), appearance: appearance, to: out.appendingPathComponent(name + suffix + ".png")
+                )
+            }
+            func panel(_ name: String) {
+                snapshot(StatusPanelView(library: library, permissions: permissions, actions: actions, close: {}), size: nil, appearance: appearance, to: out.appendingPathComponent(name + suffix + ".png"))
+            }
+
+            library.selection = nil
+            mainWindow("window-home")
+            let withText = library.entries.first { !$0.meeting.segments.isEmpty } ?? library.entries.first
+            library.selection = withText.map { .meeting($0.id) }
+            mainWindow("window-meeting")
+            library.selection = library.entries.last.map { .meeting($0.id) }
+            mainWindow("window-other-meeting")
+            library.selection = .meetings
+            mainWindow("window-meetings-empty")
+            library.selection = .settings
+            mainWindow("window-settings")
+            library.settingsSection = .transcription
+            mainWindow("window-settings-transcription")
+            library.settingsSection = .webhook
+            mainWindow("window-settings-webhook")
+            library.settingsSection = .ignoredApps
+            mainWindow("window-settings-ignored-apps")
+            library.selection = .permissions
+            mainWindow("window-permissions-ready")
+
+            panel("panel-idle")
+            library.update(state: .callDetected(AudioProcess(bundleID: "company.thebrowser.dia", name: "Dia")), transcribing: [])
+            panel("panel-call")
+            library.selection = nil
+            mainWindow("window-home-call")
+            library.update(state: .recording(since: Date().addingTimeInterval(-754)), transcribing: [])
+            panel("panel-recording")
+            mainWindow("window-home-recording")
+            library.selection = withText.map { .meeting($0.id) }
+            mainWindow("window-meeting-recording")
+            library.update(state: .transcribing, transcribing: [])
+            panel("panel-transcribing")
+            library.selection = nil
+            mainWindow("window-home-transcribing")
+
+            permissions.recordSystemAudio(captured: false)
+            library.update(state: .idle, transcribing: [])
+            mainWindow("window-home-permissions")
+            panel("panel-permissions")
+            library.selection = .permissions
+            mainWindow("window-permissions")
         }
-        func panel(_ name: String, appearance: NSAppearance.Name = .darkAqua) {
-            snapshot(StatusPanelView(library: library, permissions: permissions, actions: actions, close: {}), size: nil, appearance: appearance, to: out.appendingPathComponent(name))
-        }
-
+        // The appearance changes under an open window: it must end up like window-home-light.png.
         library.selection = nil
-        mainWindow("window-home.png")
-        let withText = library.entries.first { !$0.meeting.segments.isEmpty } ?? library.entries.first
-        library.selection = withText.map { .meeting($0.id) }
-        mainWindow("window-meeting.png")
-        library.selection = library.entries.last.map { .meeting($0.id) }
-        mainWindow("window-other-meeting.png")
-        library.selection = .meetings
-        mainWindow("window-meetings-empty.png")
-        library.selection = .settings
-        mainWindow("window-settings.png")
-        library.settingsSection = .transcription
-        mainWindow("window-settings-transcription.png")
-        library.settingsSection = .webhook
-        mainWindow("window-settings-webhook.png")
-        library.settingsSection = .ignoredApps
-        mainWindow("window-settings-ignored-apps.png")
-        library.selection = .permissions
-        mainWindow("window-permissions-ready.png")
-
-        panel("panel-idle.png")
-        library.update(state: .callDetected(AudioProcess(bundleID: "company.thebrowser.dia", name: "Dia")), transcribing: [])
-        panel("panel-call.png")
-        library.selection = nil
-        mainWindow("window-home-call.png")
-        library.update(state: .recording(since: Date().addingTimeInterval(-754)), transcribing: [])
-        panel("panel-recording.png")
-        mainWindow("window-home-recording.png")
-        library.selection = withText.map { .meeting($0.id) }
-        mainWindow("window-meeting-recording.png")
-        library.update(state: .transcribing, transcribing: [])
-        panel("panel-transcribing.png")
-        library.selection = nil
-        mainWindow("window-home-transcribing.png")
-
-        permissions.recordSystemAudio(captured: false)
-        library.update(state: .idle, transcribing: [])
-        mainWindow("window-home-permissions.png")
-        panel("panel-permissions.png")
-        library.selection = .permissions
-        mainWindow("window-permissions.png")
+        snapshot(
+            MainWindowView(library: library, settingsModel: settingsModel, permissions: permissions, actions: actions),
+            size: NSSize(width: 1040, height: 680), appearance: .darkAqua, switchingTo: .aqua, to: out.appendingPathComponent("window-home-permissions-switched.png")
+        )
         print("Images écrites dans \(out.path)")
         return 0
     }
 
-    private static func snapshot<V: View>(_ view: V, size: NSSize?, appearance: NSAppearance.Name, to url: URL) {
+    private static func snapshot<V: View>(_ view: V, size: NSSize?, appearance: NSAppearance.Name, switchingTo next: NSAppearance.Name? = nil, to url: URL) {
         let hosting = NSHostingController(rootView: view)
         let window = NSWindow(contentViewController: hosting)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
@@ -92,6 +105,10 @@ enum UIPreview {
         window.orderFrontRegardless()
         // Lets SwiftUI settle the layout before the capture.
         RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+        if let next {
+            window.appearance = NSAppearance(named: next)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+        }
         guard let frameView = window.contentView?.superview ?? window.contentView,
               let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds) else { return }
         frameView.cacheDisplay(in: frameView.bounds, to: rep)

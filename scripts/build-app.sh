@@ -35,6 +35,7 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # and the texts of the permission prompts (InfoPlist.strings).
 cp -R Sources/RecordCallCore/Resources/*.lproj "$APP/Contents/Resources/"
 cp Sources/RecordCallCore/Resources/room.jpg "$APP/Contents/Resources/room.jpg"
+cp Sources/RecordCallCore/Resources/room-light.jpg "$APP/Contents/Resources/room-light.jpg"
 if [ -n "${RECORDCALL_VERSION:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $RECORDCALL_VERSION" "$APP/Contents/Info.plist"
 fi
