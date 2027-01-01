@@ -1,0 +1,205 @@
+import Foundation
+import Testing
+@testable import RecordCallCore
+
+private let helper = "/Applications/RecordCall.app/Contents/MacOS/recordcall-mcp"
+private let awkward = "/Users/José \"J\" Ünal/Apps\\x/RecordCall.app/Contents/MacOS/recordcall-mcp"
+
+private func object(_ text: String) throws -> [String: Any] {
+    try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+}
+
+private let claudeExisting = """
+{
+  "coworkUserFilesPath": "/Users/me/Claude",
+  "preferences": { "sidebarMode": "chat", "nested": { "keep": [1, 2, 3] } },
+  "mcpServers": {
+    "whatsapp": { "command": "/usr/local/bin/uv", "args": ["run", "main.py"], "env": { "A": "b" } }
+  }
+}
+"""
+
+private let codexExisting = """
+model = "gpt-5"
+
+[mcp_servers.unity_mcp]
+command = "/Users/me/relay"
+args = ["--mcp"]
+
+[mcp_servers.whatsapp]
+command = "/usr/local/bin/uv"
+args = ["run", "main.py"]
+
+"""
+
+// MARK: - Claude
+
+@Test func claudeAddingToAbsentFileCreatesOnlyOurEntry() throws {
+    let result = try object(try ClaudeConfigEditor.adding(command: helper, to: nil))
+    #expect(Array(result.keys) == ["mcpServers"])
+    let servers = try #require(result["mcpServers"] as? [String: [String: Any]])
+    #expect(Array(servers.keys) == ["recordcall"])
+    #expect(servers["recordcall"]?["command"] as? String == helper)
+    #expect((servers["recordcall"]?["args"] as? [Any])?.isEmpty == true)
+}
+
+@Test func emptyFileIsTreatedAsAbsent() throws {
+    for blank in ["", "  \n"] {
+        #expect(ClaudeConfigEditor.command(in: try ClaudeConfigEditor.adding(command: helper, to: blank)) == helper)
+        #expect(CodexConfigEditor.command(in: CodexConfigEditor.adding(command: helper, to: blank)) == helper)
+        #expect(ClaudeConfigEditor.command(in: blank) == nil)
+        #expect(CodexConfigEditor.command(in: blank) == nil)
+    }
+    #expect(CodexConfigEditor.adding(command: helper, to: "").hasPrefix("[mcp_servers.recordcall]"))
+}
+
+@Test func claudeAddingKeepsOtherKeysAndServers() throws {
+    let before = try object(claudeExisting)
+    let after = try object(try ClaudeConfigEditor.adding(command: helper, to: claudeExisting))
+    #expect(after["coworkUserFilesPath"] as? String == "/Users/me/Claude")
+    #expect(NSDictionary(dictionary: try #require(after["preferences"] as? [String: Any])) == NSDictionary(dictionary: try #require(before["preferences"] as? [String: Any])))
+    let servers = try #require(after["mcpServers"] as? [String: Any])
+    #expect(Set(servers.keys) == ["whatsapp", "recordcall"])
+    #expect(NSDictionary(dictionary: try #require(servers["whatsapp"] as? [String: Any])) == NSDictionary(dictionary: try #require((before["mcpServers"] as? [String: Any])?["whatsapp"] as? [String: Any])))
+}
+
+@Test func claudeAddingReplacesAStaleEntry() throws {
+    let stale = try ClaudeConfigEditor.adding(command: "/old/recordcall-mcp", to: claudeExisting)
+    let fresh = try ClaudeConfigEditor.adding(command: helper, to: stale)
+    #expect(ClaudeConfigEditor.command(in: fresh) == helper)
+    #expect((try object(fresh)["mcpServers"] as? [String: Any])?.count == 2)
+}
+
+@Test func claudeRemovingKeepsOthersAndDropsEmptyMcpServers() throws {
+    let added = try ClaudeConfigEditor.adding(command: helper, to: claudeExisting)
+    let removed = try object(try ClaudeConfigEditor.removing(from: added))
+    #expect(NSDictionary(dictionary: removed) == NSDictionary(dictionary: try object(claudeExisting)))
+
+    let alone = try ClaudeConfigEditor.adding(command: helper, to: #"{"preferences": {"a": true}}"#)
+    let emptied = try object(try ClaudeConfigEditor.removing(from: alone))
+    #expect(Array(emptied.keys) == ["preferences"])
+    // Nothing of ours in the file: nothing changes.
+    #expect(NSDictionary(dictionary: try object(try ClaudeConfigEditor.removing(from: claudeExisting))) == NSDictionary(dictionary: try object(claudeExisting)))
+}
+
+@Test func claudeInvalidJsonThrows() {
+    for broken in ["{ pas du json", "[]", #"{"mcpServers": 3}"#, "12"] {
+        #expect(throws: ConfigEditError.invalidFormat) { try ClaudeConfigEditor.adding(command: helper, to: broken) }
+        #expect(throws: ConfigEditError.invalidFormat) { try ClaudeConfigEditor.removing(from: broken) }
+    }
+}
+
+@Test func claudeCommandReadsTheRegisteredPath() throws {
+    #expect(ClaudeConfigEditor.command(in: nil) == nil)
+    #expect(ClaudeConfigEditor.command(in: claudeExisting) == nil)
+    #expect(ClaudeConfigEditor.command(in: "{ pas du json") == nil)
+    #expect(ClaudeConfigEditor.command(in: try ClaudeConfigEditor.adding(command: helper, to: claudeExisting)) == helper)
+}
+
+@Test func claudeOutputKeepsSlashesReadable() throws {
+    #expect(try ClaudeConfigEditor.adding(command: helper, to: nil).contains(helper))
+}
+
+// MARK: - ChatGPT
+
+@Test func codexAddingAppendsABlockAfterExistingTables() {
+    let result = CodexConfigEditor.adding(command: helper, to: codexExisting)
+    #expect(result.hasPrefix(codexExisting))
+    #expect(result.hasSuffix("""
+    [mcp_servers.recordcall]
+    command = "\(helper)"
+    args = []
+
+    """))
+    #expect(CodexConfigEditor.command(in: result) == helper)
+}
+
+@Test func codexAddingReplacesAnExistingBlock() {
+    let stale = CodexConfigEditor.adding(command: "/old/recordcall-mcp", to: codexExisting)
+    let fresh = CodexConfigEditor.adding(command: helper, to: stale)
+    #expect(fresh.components(separatedBy: "[mcp_servers.recordcall]").count == 2)
+    #expect(CodexConfigEditor.command(in: fresh) == helper)
+    #expect(fresh == CodexConfigEditor.adding(command: helper, to: codexExisting))
+}
+
+@Test func codexAddThenRemoveIsIdentity() {
+    let noFinalNewline = String(codexExisting.dropLast())
+    let severalBlankLines = codexExisting + "\n\n"
+    for original in [codexExisting, noFinalNewline, severalBlankLines, "model = \"gpt-5\"", "# only a comment\n"] {
+        #expect(CodexConfigEditor.removing(from: CodexConfigEditor.adding(command: helper, to: original)) == original)
+    }
+    // Nothing of ours in the file: nothing changes.
+    #expect(CodexConfigEditor.removing(from: codexExisting) == codexExisting)
+}
+
+@Test func removingTakesSubtablesToo() {
+    let text = """
+    [mcp_servers.unity_mcp]
+    command = "/Users/me/relay"
+
+    [mcp_servers.recordcall]
+    command = "/old/recordcall-mcp"
+    args = []
+
+    [mcp_servers.recordcall.env]
+    A = "b"
+
+    [mcp_servers.whatsapp]
+    command = "/usr/local/bin/uv"
+
+    """
+    #expect(CodexConfigEditor.removing(from: text) == """
+    [mcp_servers.unity_mcp]
+    command = "/Users/me/relay"
+
+    [mcp_servers.whatsapp]
+    command = "/usr/local/bin/uv"
+
+    """)
+}
+
+@Test func removingLastBlockWithoutTrailingNewline() {
+    let text = "model = \"gpt-5\"\n\n[mcp_servers.recordcall]\ncommand = \"/old\"\nargs = []"
+    #expect(CodexConfigEditor.removing(from: text) == "model = \"gpt-5\"")
+}
+
+@Test func codexRemovingLeavesSimilarNamesAlone() {
+    let text = """
+    [mcp_servers.recordcall_old]
+    command = "/a"
+
+    [mcp_servers.recordcall2]
+    command = "/b"
+
+    """
+    #expect(CodexConfigEditor.command(in: text) == nil)
+    #expect(CodexConfigEditor.removing(from: text) == text)
+    #expect(CodexConfigEditor.removing(from: CodexConfigEditor.adding(command: helper, to: text)) == text)
+}
+
+@Test func codexHeaderToleratesSpacesAndComments() {
+    let text = "  [ mcp_servers.recordcall ]  # ours\ncommand = '/single/quoted'\n"
+    #expect(CodexConfigEditor.command(in: text) == "/single/quoted")
+    #expect(CodexConfigEditor.removing(from: text) == "")
+}
+
+@Test func codexCommandReadsTheRegisteredPath() {
+    #expect(CodexConfigEditor.command(in: nil) == nil)
+    #expect(CodexConfigEditor.command(in: codexExisting) == nil)
+    #expect(CodexConfigEditor.command(in: CodexConfigEditor.adding(command: helper, to: codexExisting)) == helper)
+}
+
+// MARK: - Both
+
+@Test func pathWithQuotesAndAccentsRoundTrips() throws {
+    #expect(ClaudeConfigEditor.command(in: try ClaudeConfigEditor.adding(command: awkward, to: claudeExisting)) == awkward)
+    #expect(CodexConfigEditor.command(in: CodexConfigEditor.adding(command: awkward, to: codexExisting)) == awkward)
+    #expect(CodexConfigEditor.removing(from: CodexConfigEditor.adding(command: awkward, to: codexExisting)) == codexExisting)
+}
+
+@Test func snippetIsValidJsonWithOurEntry() throws {
+    let snippet = AssistantConfigSnippet.json(command: awkward)
+    let servers = try #require(try object(snippet)["mcpServers"] as? [String: [String: Any]])
+    #expect(servers["recordcall"]?["command"] as? String == awkward)
+    #expect(snippet.contains("\n"))
+}
